@@ -3,7 +3,7 @@ import "@fontsource-variable/hanken-grotesk";
 import "./style.css";
 import "./wetter.css";
 import { codeText, lagen, lageVon, type Lage } from "./daten/lage.ts";
-import type { Ortswetter, Vorhersage, Wetterort } from "./daten/orte.ts";
+import { ortsdatei, wetterorte, type Ortswetter, type Vorhersage, type Wetterort } from "./daten/orte.ts";
 import { STUNDE } from "./daten/zeit.ts";
 import { datumUhrzeit, eine, ganz, ortszeit, stundeText as deutscheZeit } from "./format.ts";
 import { Globusschilder } from "./globusschilder.ts";
@@ -30,7 +30,6 @@ const tageszeiten = [
 ] as const satisfies { id: string; name: string; sonne: Sonnenstand }[];
 type Tageszeit = (typeof tageszeiten)[number]["id"];
 
-let vorhersage: Vorhersage | null = null;
 let ort: Ortswetter | null = null;
 let welt: Wetterwelt | null = null;
 let schilder: Globusschilder | null = null;
@@ -45,7 +44,8 @@ let lage: Lage | null = null;
 let tageszeit: Tageszeit | null = null;
 
 const zeile = () => vorschau ?? gewaehlt;
-const echteSonne = () => sonnenstand(vorhersage!.zeit[zeile()] + STUNDE / 2, ort!.breite, ort!.laenge);
+const zeitVon = (i: number) => ort!.beginn + i * STUNDE;
+const echteSonne = () => sonnenstand(zeitVon(zeile()) + STUNDE / 2, ort!.breite, ort!.laenge);
 const wert = (feld: keyof Ortswetter["werte"], i = zeile()) => ort!.werte[feld][i];
 const mitEinheit = (w: number | null, text: (w: number) => string, einheit: string) => (w === null ? "–" : `${text(w)}${einheit}`);
 
@@ -59,7 +59,7 @@ function meldeFehler(text: string | null) {
 const diagramm = new Vorhersagebild(
   $("diagramm"),
   (i) =>
-    `${stundeText(vorhersage!.zeit[i])}: ${mitEinheit(wert("temperatur", i), ganz, " Grad")}, Niederschlagswahrscheinlichkeit ${mitEinheit(wert("chance", i), ganz, " %")}, ` +
+    `${stundeText(zeitVon(i))}: ${mitEinheit(wert("temperatur", i), ganz, " Grad")}, Niederschlagswahrscheinlichkeit ${mitEinheit(wert("chance", i), ganz, " %")}, ` +
     `UV-Index ${mitEinheit(wert("uv", i), eine, "")}`,
   (neu, fest) => {
     vorschau = fest ? null : neu;
@@ -77,9 +77,9 @@ const tabelle = new Stundentabelle($("stunden"), (neu) => {
 // ---- Anzeige ----
 
 function zeige() {
-  if (!vorhersage || !ort) return;
+  if (!ort) return;
   const i = zeile();
-  const zeit = vorhersage.zeit[i];
+  const zeit = zeitVon(i);
   const muster = lage && lagen.find(({ id }) => id === lage)!;
   const sonne = tageszeiten.find(({ id }) => id === tageszeit)?.sonne ?? echteSonne();
   welt?.zeige(muster ? vorlagen[muster.id] : szeneAus(ort, zeit, i), sonne);
@@ -123,19 +123,31 @@ function zeigeWarnungen(zeit: number | null) {
         gilt ? { class: "gilt" } : {},
         html("summary", {}, gilt ? w.titel : `${w.titel}, ab ${stundeText(w.von)}`),
         html("p", {}, w.text),
-        html("p", {}, `Gültig von ${stundeText(w.von)} bis ${stundeText(w.bis)}. Quelle: Deutscher Wetterdienst, abgerufen am ${datumUhrzeit(vorhersage!.geholt)}.`),
+        html("p", {}, `Gültig von ${stundeText(w.von)} bis ${stundeText(w.bis)}. Quelle: Deutscher Wetterdienst, abgerufen am ${datumUhrzeit(ort!.geholt)}.`),
       );
     }),
   );
 }
 
 function setzeOrt(neu: Ortswetter) {
+  // Die gewählte Uhrzeit bleibt beim Wechsel, auch wenn die Dateien zu verschiedenen Stunden beginnen.
+  const bisher = ort && gewaehlt !== jetzt ? zeitVon(gewaehlt) : null;
   ort = neu;
+  const stunden = neu.werte.temperatur.map((_, i) => zeitVon(i));
+  const nummer = (zeit: number) => Math.max(0, Math.min(stunden.length - 1, Math.floor((zeit - neu.beginn) / STUNDE)));
+  const nun = Date.now() / 1000;
+  jetzt = nummer(nun);
+  gewaehlt = bisher === null ? jetzt : nummer(bisher);
+  vorschau = null;
+  $("stand").textContent = `Zuletzt abgerufen am ${datumUhrzeit(neu.geholt)}. Amtliche Warnungen gibt es hier nur für Deutschland.`;
+  // Neue Daten kommen viermal am Tag.
+  if (nun - neu.geholt > 14 * STUNDE)
+    meldeFehler(`Die Vorhersage ist veraltet, sie stammt vom ${datumUhrzeit(neu.geholt)}. Warnungen können fehlen.`);
   $<HTMLSelectElement>("ortswahl").value = neu.name;
   ({ stundeText, uhrzeit, wochentagKurz } = ortszeit(neu.zone));
-  diagramm.setze(vorhersage!.zeit, jetzt, neu.werte, wochentagKurz, (zeit) => `${wochentagKurz(zeit).split(",")[0]}, ${uhrzeit(zeit)} Uhr`);
+  diagramm.setze(stunden, jetzt, neu.werte, wochentagKurz, (zeit) => `${wochentagKurz(zeit).split(",")[0]}, ${uhrzeit(zeit)} Uhr`);
   tabelle.setze(
-    vorhersage!.zeit.map((zeit, i) => ({
+    stunden.map((zeit, i) => ({
       zeit,
       code: neu.werte.code[i],
       temperatur: neu.werte.temperatur[i],
@@ -149,9 +161,35 @@ function setzeOrt(neu: Ortswetter) {
   zeige();
 }
 
+/** Der Ort, der zuletzt verlangt wurde. Kommt eine ältere Datei später an, zählt sie nicht mehr. */
+let verlangt = "";
+
+/** Lädt die Vorhersage einer Stadt und zeigt sie. Meldet, ob es geklappt hat. */
+async function waehleOrt(ziel: Wetterort): Promise<boolean> {
+  if (ziel.name === ort?.name) return true;
+  verlangt = ziel.name;
+  try {
+    const antwort = await fetch(`./wetter/${ortsdatei(ziel.name)}`, { cache: "no-cache" });
+    if (!antwort.ok) throw new Error(`Vorhersage: Status ${antwort.status}`);
+    const daten = (await antwort.json()) as Vorhersage;
+    if (verlangt !== ziel.name) return false;
+    meldeFehler(null);
+    setzeOrt({ ...ziel, ...daten });
+    return true;
+  } catch (fehler) {
+    console.error(fehler);
+    if (verlangt === ziel.name) {
+      verlangt = "";
+      meldeFehler(`Die Vorhersage für ${ziel.name} konnte nicht geladen werden. Bitte versuche es noch einmal.`);
+      if (ort) $<HTMLSelectElement>("ortswahl").value = ort.name;
+    }
+    return false;
+  }
+}
+
 $("ortswahl").addEventListener("change", (e) => {
-  const neu = vorhersage?.orte.find(({ name }) => name === (e.target as HTMLSelectElement).value);
-  if (neu) setzeOrt(neu);
+  const neu = wetterorte.find(({ name }) => name === (e.target as HTMLSelectElement).value);
+  if (neu) void waehleOrt(neu);
 });
 $("echt").addEventListener("click", () => {
   if (lage || tageszeit) lage = tageszeit = null;
@@ -225,30 +263,34 @@ beiKnopf("schichten", (wahl) => {
 zeigeSchichten();
 
 function zeichneSchilder() {
-  if (!vorhersage || !welt?.globus || !welt.karte) return;
+  if (!welt?.globus || !welt.karte) return;
   if (!schilder) {
-    schilder = new Globusschilder($("schilder"), welt.globus, welt.karte, vorhersage.orte);
+    schilder = new Globusschilder($("schilder"), welt.globus, welt.karte, wetterorte);
     schilder.zahlen = an.has("temperatur");
   }
   schilder.zeichne();
 }
 
 /** Fliegt vom Globus hinunter in eine Stadt. */
-function fliegeNach(ziel: Wetterort) {
-  const neu = vorhersage?.orte.find(({ name }) => name === ziel.name);
-  if (!neu || welt?.ansicht !== "globus") return;
+async function fliegeNach(ziel: Wetterort) {
+  if (welt?.ansicht !== "globus" || flugziel === ziel.name) return;
+  flugziel = ziel.name;
   gewaehlt = jetzt;
-  setzeOrt(neu);
-  welt.fliege("boden");
+  const da = await waehleOrt(ziel);
+  if (flugziel !== ziel.name) return;
+  flugziel = null;
+  if (da && welt?.ansicht === "globus") welt.fliege("boden");
 }
+/** Dorthin geht es, sobald die Vorhersage da ist. */
+let flugziel: string | null = null;
 
 /** Land am zuletzt gewählten Punkt. Seine Städte stehen in der Suche oben. */
 let landAmPunkt: string | undefined;
-verbindeSuche<Ortswetter>($<HTMLInputElement>("suche"), $("treffer"), {
-  orte: () => vorhersage?.orte ?? [],
+verbindeSuche<Wetterort>($<HTMLInputElement>("suche"), $("treffer"), {
+  orte: () => wetterorte,
   land: () => landAmPunkt,
   bild: (name) => welt?.boden.plan(name).bild ?? "",
-  waehle: fliegeNach,
+  waehle: (ziel) => void fliegeNach(ziel),
 });
 
 /** Zeigt Land und Wetter an einem Punkt des Globus. Die Stelle geht von -1 bis 1. */
@@ -298,11 +340,11 @@ $("flug").addEventListener("click", () => welt?.fliege(welt.ansicht === "globus"
 /** Ganz nah am Globus geht es hinunter in die nächste Stadt, wenn eine in der Nähe ist. */
 function lande() {
   const mitte = welt?.globus?.trifft(0, 0);
-  if (!mitte || !vorhersage) return;
-  const weite = (o: Ortswetter) =>
+  if (!mitte) return;
+  const weite = (o: Wetterort) =>
     Math.hypot((((o.laenge - mitte.laenge + 540) % 360) - 180) * Math.cos((mitte.breite * Math.PI) / 180), o.breite - mitte.breite);
-  const naechster = vorhersage.orte.reduce((a, b) => (weite(b) < weite(a) ? b : a));
-  if (weite(naechster) < 6) fliegeNach(naechster);
+  const naechster = wetterorte.reduce((a, b) => (weite(b) < weite(a) ? b : a));
+  if (weite(naechster) < 6) void fliegeNach(naechster);
 }
 
 function zoome(faktor: number) {
@@ -345,7 +387,7 @@ leinwand.addEventListener("pointermove", (e) => {
 const loslassen = (e: PointerEvent) => {
   if (e.type === "pointerup" && gezogen < 6 && welt?.ansicht === "globus") {
     const stadt = schilder?.stadtBei(e.clientX, e.clientY);
-    if (stadt) fliegeNach(stadt);
+    if (stadt) void fliegeNach(stadt);
     else zeigePunkt(...stelle(e));
   }
   finger.delete(e.pointerId);
@@ -416,28 +458,10 @@ function ohneBild() {
 
 async function starte() {
   void ladeWelt();
-  try {
-    const antwort = await fetch("./wetter/vorhersage.json", { cache: "no-cache" });
-    if (!antwort.ok) throw new Error(`Vorhersage: Status ${antwort.status}`);
-    vorhersage = (await antwort.json()) as Vorhersage;
-  } catch (fehler) {
-    console.error(fehler);
-    meldeFehler("Die Vorhersage konnte nicht geladen werden. Bitte lade die Seite neu.");
-    return;
-  }
-  const nun = Date.now() / 1000;
-  jetzt = gewaehlt = Math.max(0, vorhersage.zeit.findLastIndex((zeit) => zeit <= nun));
-  const gruppe = (titel: string, orte: Ortswetter[]) =>
-    html("optgroup", { label: titel }, ...orte.map(({ name }) => html("option", {}, name)));
-  const inland = (o: Ortswetter) => o.land === "Deutschland";
-  const [hier, fern] = [vorhersage.orte.filter(inland), vorhersage.orte.filter((o) => !inland(o))];
-  $("ortswahl").append(gruppe("Deutschland", hier), gruppe("Welt", fern.sort((a, b) => a.name.localeCompare(b.name, "de"))));
-  $("stand").textContent = `Zuletzt abgerufen am ${datumUhrzeit(vorhersage.geholt)}. Amtliche Warnungen gibt es hier nur für Deutschland.`;
-  // Neue Daten kommen viermal am Tag.
-  if (nun - vorhersage.geholt > 14 * STUNDE)
-    meldeFehler(`Die Vorhersage ist veraltet, sie stammt vom ${datumUhrzeit(vorhersage.geholt)}. Warnungen können fehlen.`);
-  setzeOrt(vorhersage.orte[0]);
-  $("seite").setAttribute("aria-busy", "false");
+  const fern = [...new Set(wetterorte.map((o) => o.land))].filter((land) => land !== "Deutschland").sort((a, b) => a.localeCompare(b, "de"));
+  const inLand = (land: string) => wetterorte.filter((o) => o.land === land).map(({ name }) => html("option", {}, name));
+  $("ortswahl").append(...["Deutschland", ...fern].map((land) => html("optgroup", { label: land }, ...inLand(land))));
+  if (await waehleOrt(wetterorte[0])) $("seite").setAttribute("aria-busy", "false");
 }
 
 void starte();

@@ -1,16 +1,34 @@
 import type { Wetterort } from "./daten/orte.ts";
 import { html } from "./svg.ts";
 
-/** Andere Namen, unter denen man eine Stadt suchen könnte. */
+/** Andere Namen, unter denen man eine Stadt suchen könnte, auch bekannte Ziele in der Nähe. */
 const auchBekanntAls: Record<string, string> = {
-  "New York": "NYC USA Amerika Manhattan", "San Francisco": "USA Amerika Kalifornien", London: "England Großbritannien UK",
-  München: "Munich", Köln: "Cologne", Westerland: "Sylt", Rom: "Rome Roma", Lissabon: "Lisbon", Wien: "Vienna", Prag: "Prague Praha",
-  Warschau: "Warsaw", Kopenhagen: "Copenhagen", Athen: "Athens", Moskau: "Moscow", Kairo: "Cairo", Kapstadt: "Cape Town",
-  Peking: "Beijing", Tokio: "Tokyo", Singapur: "Singapore", Dubai: "VAE Emirate", "Mexiko-Stadt": "Mexico City", Mumbai: "Bombay",
+  "New York": "NYC Manhattan Broadway", "San Francisco": "Kalifornien Frisco", "Los Angeles": "LA Hollywood Kalifornien", "Washington, D.C.": "Washington DC", "Las Vegas": "Nevada",
+  Miami: "Florida", Honolulu: "Hawaii Waikiki", Anchorage: "Alaska", Houston: "Texas", Dallas: "Texas", Phoenix: "Arizona Monument Valley",
+  Québec: "Quebec City", Vancouver: "British Columbia", "Mexiko-Stadt": "Mexico City", Mérida: "Chichén Itzá Yucatán Cancún", Havanna: "Havana", "Santo Domingo": "Punta Cana",
+  Cusco: "Machu Picchu Cuzco", "Puerto Iguazú": "Iguaçu Iguassu", Ushuaia: "Feuerland Patagonien", Uyuni: "Salar", "Salvador da Bahia": "Pelourinho", Manaus: "Amazonas",
+  München: "Munich", Köln: "Cologne", Nürnberg: "Nuremberg", Hannover: "Hanover", Westerland: "Sylt", "Garmisch-Partenkirchen": "Zugspitze",
+  Rom: "Rome Roma", Mailand: "Milan Milano", Venedig: "Venice Venezia", Florenz: "Florence Firenze", Neapel: "Naples Napoli", Turin: "Torino", Palermo: "Sizilien Sicily",
+  Lissabon: "Lisbon Lisboa", Sevilla: "Seville", Granada: "Andalusien", "Palma de Mallorca": "Mallorca Malle Balearen", "Santa Cruz de Tenerife": "Teneriffa Kanaren", Nizza: "Nice Côte d’Azur", Straßburg: "Strasbourg",
+  Wien: "Vienna", Zürich: "Zurich", Genf: "Geneva Genève", Luzern: "Lucerne", Prag: "Prague Praha", Warschau: "Warsaw Warszawa", Krakau: "Krakow Kraków", Danzig: "Gdansk Gdańsk",
+  Brüssel: "Brussels", Brügge: "Bruges", Kopenhagen: "Copenhagen", Athen: "Athens", Thessaloniki: "Saloniki", Santorin: "Santorini", Belgrad: "Belgrade", Bukarest: "Bucharest",
+  Kyjiw: "Kiew Kiev Kyiv", Odesa: "Odessa", Moskau: "Moscow Moskva", "Sankt Petersburg": "Saint Petersburg Leningrad", Wladiwostok: "Vladivostok", Jakutsk: "Sibirien", Nowosibirsk: "Sibirien",
+  Tiflis: "Tbilisi", Eriwan: "Yerevan Jerewan", Nevşehir: "Kappadokien Cappadocia", Izmir: "Ephesus Ephesos", Trabzon: "Sumela", Maskat: "Muscat", Riad: "Riyadh", Mekka: "Mecca", Dschidda: "Jeddah Jidda",
+  Damaskus: "Damascus", Bagdad: "Baghdad", Teheran: "Tehran", Karatschi: "Karachi", Mumbai: "Bombay", Delhi: "Neu-Delhi New Delhi", Agra: "Tadsch Mahal", Kolkata: "Kalkutta Calcutta", Chennai: "Madras",
+  Bengaluru: "Bangalore", Varanasi: "Benares", Kochi: "Kerala Cochin", Kathmandu: "Everest Himalaya", Rangun: "Yangon", "Siem Reap": "Angkor Wat", "Ho-Chi-Minh-Stadt": "Saigon Ho Chi Minh City", "Da Nang": "Hoi An",
+  "George Town": "Penang", Singapur: "Singapore", Denpasar: "Bali", Yogyakarta: "Borobudur", Peking: "Beijing", Guangzhou: "Kanton Canton", "Xi’an": "Xian Terrakotta", Chengdu: "Panda",
+  Qinhuangdao: "Chinesische Mauer Große Mauer", Zhangjiajie: "Avatar", Lhasa: "Tibet", Sanya: "Hainan", Taipeh: "Taipei", Pjöngjang: "Pyongyang", Tokio: "Tokyo", Fujiyoshida: "Fuji Fudschi", Ulaanbaatar: "Ulan Bator",
+  Taschkent: "Tashkent", Kairo: "Cairo Gizeh Giza", Algier: "Algiers", Marrakesch: "Marrakech Marrakesh", Kapstadt: "Cape Town", Arusha: "Kilimandscharo Kilimanjaro Serengeti", Sansibar: "Zanzibar",
+  Daressalam: "Dar es Salaam", Antananarivo: "Tana", "Victoria Falls": "Viktoriafälle", Jaunde: "Yaoundé", "Alice Springs": "Ayers Rock Outback", Cairns: "Korallenriff", Papeete: "Tahiti Bora Bora", Queenstown: "Milford",
+};
+/** Andere Namen für Länder. */
+const landAuch: Record<string, string> = {
+  "Vereinigte Staaten": "USA Amerika", "Vereinigtes Königreich": "England Großbritannien UK Schottland", "Vereinigte Arabische Emirate": "VAE UAE Emirate", Niederlande: "Holland", Myanmar: "Burma Birma",
+  Tschechien: "Tschechische Republik", Belarus: "Weißrussland", Moldawien: "Moldau", Eswatini: "Swasiland", Elfenbeinküste: "Côte d’Ivoire", "Demokratische Republik Kongo": "Zaire", Osttimor: "Timor-Leste", Türkei: "Turkey", "Kap Verde": "Cabo Verde",
 };
 
 /** Klein, ohne Akzente: „Zürich“ wird „zurich“. */
-const schlicht = (text: string) => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/ß/g, "ss");
+const schlicht = (text: string) => text.toLowerCase().normalize("NFD").replace(/[\p{M}’ʻ'.]/gu, "").replace(/ß/g, "ss").replace(/ı/g, "i").replace(/ø/g, "o");
 /** Umlaute findet man auch als ae, oe und ue. */
 const umschrieben = (text: string) => schlicht(text.toLowerCase().normalize("NFC").replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue"));
 const beide = (text: string) => `${schlicht(text)} ${umschrieben(text)}`;
@@ -20,16 +38,20 @@ export function sucheStaedte<T extends Wetterort>(eingabe: string, orte: T[], la
   const frage = schlicht(eingabe.trim());
   const rang = (o: T): number => {
     if (!frage) return o.land === land ? 0 : 1;
-    const felder = [o.name, auchBekanntAls[o.name] ?? "", o.land, bild(o.name)].map(beide);
+    const felder = [o.name, auchBekanntAls[o.name] ?? "", `${o.land} ${landAuch[o.land] ?? ""}`, bild(o.name)].map(beide);
+    // Ein bekanntes Kürzel zählt am meisten: „LA“ ist Los Angeles, nicht La Paz.
+    if (felder[1].split(" ").includes(frage)) return -1;
     if (felder[0].startsWith(frage)) return 0;
     const amWortanfang = felder.findIndex((f) => ` ${f}`.replace(/-/g, " ").includes(` ${frage}`));
     if (amWortanfang >= 0) return 1 + amWortanfang;
     return felder[0].includes(frage) ? 5 : Infinity;
   };
+  // Bei Treffern über das Land bleibt die Reihenfolge der Liste: Die wichtigste Stadt steht dort vorn.
+  const wieListe = frage ? 3 : 0;
   return orte
     .map((o) => ({ o, r: rang(o) }))
     .filter(({ r }) => r < Infinity)
-    .sort((a, b) => a.r - b.r || a.o.name.localeCompare(b.o.name, "de"))
+    .sort((a, b) => a.r - b.r || (a.r === wieListe ? 0 : a.o.name.localeCompare(b.o.name, "de")))
     .map(({ o }) => o);
 }
 

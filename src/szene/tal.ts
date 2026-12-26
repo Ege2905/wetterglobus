@@ -2,9 +2,11 @@ import * as THREE from "three";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { himmel } from "./glsl.ts";
 import { beleuchtung, faerbe, zufallsfolge, type Gemeinsam } from "./material.ts";
-import { SEE, seeabstand, talhoehe, wegmitte } from "./talform.ts";
+import { baumformen, type Baumart } from "./baeume.ts";
+import { LANDHOEHE, SEE, seeabstand, talhoehe, wegmitte } from "./talform.ts";
 
-export type Boden = Record<"uBerge" | "uNass" | "uPfuetzen" | "uEis" | "uWind" | "uRegen" | "uFallzeit" | "uSand", THREE.IUniform<number>>;
+export type Boden = Record<"uBerge" | "uNass" | "uPfuetzen" | "uEis" | "uWind" | "uRegen" | "uFallzeit" | "uSand" | "uStrand" | "uLand" | "uMeer" | "uPflaster", THREE.IUniform<number>> &
+  Record<"uSandton" | "uWiese" | "uPflasterton" | "uTief", THREE.IUniform<THREE.Color>>;
 
 export const neuerBoden = (): Boden => ({
   uBerge: { value: 0 }, // Hügelland oder Hochgebirge
@@ -15,6 +17,14 @@ export const neuerBoden = (): Boden => ({
   uRegen: { value: 0 },
   uFallzeit: { value: 0 }, // Echte Sekunden, für Ringe im Wasser
   uSand: { value: 0 }, // 1 macht aus der Wiese Wüste
+  uStrand: { value: 0 }, // Sand nur am Ufer
+  uLand: { value: 0 }, // 1 füllt den See mit Land auf
+  uMeer: { value: 0 }, // 1 nimmt das andere Ufer weg
+  uPflaster: { value: 0 },
+  uSandton: { value: new THREE.Color(0.4, 0.3, 0.185) },
+  uWiese: { value: new THREE.Color(1, 1, 1) }, // Färbt Wiese und Gras
+  uPflasterton: { value: new THREE.Color(0.2, 0.19, 0.18) },
+  uTief: { value: new THREE.Color(0.01, 0.026, 0.03) }, // Farbe des Wassers von oben
 });
 
 /** Ringe, die Regentropfen im Wasser machen. Ergibt die Neigung der Oberfläche. */
@@ -150,16 +160,20 @@ function baueBoden(gemeinsam: Gemeinsam, boden: Boden): THREE.Mesh {
       side: THREE.DoubleSide,
       vertexShader: /* glsl */ `
         attribute vec3 aSteil, aSteilnormale;
-        uniform float uBerge;
+        uniform float uBerge, uLand, uMeer;
         varying vec3 vOrt, vNormale;
         void main() {
           vOrt = mix(position, aSteil, uBerge);
           vNormale = mix(normal, aSteilnormale, uBerge);
+          vNormale = mix(vNormale, vec3(0.0, 1.0, 0.0), uLand * smoothstep(${LANDHOEHE + 0.5}, ${LANDHOEHE}, vOrt.y));
+          vOrt.y = mix(vOrt.y, max(vOrt.y, ${LANDHOEHE}), uLand);
+          vOrt.y = mix(vOrt.y, min(vOrt.y, -5.0), uMeer * smoothstep(-24.0, -44.0, vOrt.z + sin(vOrt.x * 0.045) * 4.0));
           gl_Position = projectionMatrix * viewMatrix * vec4(vOrt, 1.0);
         }`,
       fragmentShader: /* glsl */ `
         varying vec3 vOrt, vNormale;
-        uniform float uSchnee, uBerge, uNass, uSand;
+        uniform float uSchnee, uBerge, uNass, uSand, uStrand, uPflaster;
+        uniform vec3 uSandton, uWiese, uPflasterton;
         ${himmel}
         ${beleuchtung}
         ${wasserwerte}
@@ -175,14 +189,27 @@ function baueBoden(gemeinsam: Gemeinsam, boden: Boden): THREE.Mesh {
 
           float grob = gestein(p * 0.9), fein = gestein(p * 9.0);
           vec3 wiese = mix(vec3(0.026, 0.050, 0.014), vec3(0.070, 0.086, 0.026), rauschen(p * 0.05) * 0.6 + rauschen(p * 0.4) * 0.4);
-          wiese = mix(wiese, mix(vec3(0.30, 0.215, 0.125), vec3(0.40, 0.30, 0.185), rauschen(p * 0.3) * 0.5 + fein * 0.5), uSand);
+          float sandig = max(uSand, uStrand * smoothstep(5.2, 4.0, vOrt.y) * smoothstep(75.0, 55.0, weite));
+          wiese = mix(wiese * uWiese, uSandton * (0.72 + 0.28 * (rauschen(p * 0.3) * 0.5 + fein * 0.5)), sandig);
           vec3 fels = mix(vec3(0.055, 0.053, 0.052), vec3(0.13, 0.12, 0.115), gestein(p * 0.012 + vOrt.y * 0.02));
-          vec3 erde = mix(vec3(0.040, 0.030, 0.021), vec3(0.105, 0.085, 0.064), fein * 0.7 + grob * 0.3) * (1.0 + 2.0 * uSand);
-          float weg = smoothstep(1.9, 0.8, abs(p.x - sin(p.y * 0.11) * 1.1) + (grob - 0.5) * 1.3) * smoothstep(90.0, 30.0, weite);
+          vec3 erde = mix(vec3(0.040, 0.030, 0.021), vec3(0.105, 0.085, 0.064), fein * 0.7 + grob * 0.3);
+          erde = mix(erde, uSandton * (0.55 + 0.35 * fein), sandig);
+          float weg = smoothstep(1.9, 0.8, abs(p.x - sin(p.y * 0.11) * 1.1) + (grob - 0.5) * 1.3) * smoothstep(90.0, 30.0, weite) * (1.0 - 0.85 * uStrand);
           float ufer = smoothstep(1.3, 0.25, vOrt.y + (grob - 0.5) * 0.5) * smoothstep(900.0, 300.0, weite);
           float kahl = max(weg, ufer);
           vec3 farbe = mix(wiese, erde, kahl);
           farbe = mix(farbe, fels, smoothstep(0.16, 0.36, steil + (rauschen(p * 0.02) - 0.5) * 0.1) * smoothstep(300.0, 700.0, weite));
+          // Steinplatten, jede zweite Reihe versetzt. In der Ferne verschwinden die Fugen.
+          float platz = uPflaster * max(smoothstep(1.16, 1.12, length(vec2(p.x / 1.35, p.y + 235.0)) / 205.0), smoothstep(75.0, 66.0, length(p)));
+          if (platz > 0.0) {
+            vec2 q = p / vec2(1.5, 0.95);
+            q.x += 0.5 * mod(floor(q.y), 2.0);
+            vec2 rand = min(fract(q), 1.0 - fract(q)) * vec2(1.5, 0.95);
+            float fuge = smoothstep(0.012, 0.03, min(rand.x, rand.y));
+            vec3 platte = uPflasterton * (0.80 + 0.3 * zufall(floor(q)) * exp(-weite * 0.02) + 0.22 * fein * nah + 0.12 * rauschen(p * 0.06));
+            farbe = mix(farbe, platte * mix(1.0, fuge * 0.65 + 0.35, exp(-weite * 0.04)), platz);
+            kahl = max(kahl * (1.0 - platz), platz * 0.3);
+          }
           // Kleine Unebenheiten aus dem Rauschen, sonst wirkt der Boden wie Plastik.
           float e = 0.02;
           vec2 huckel = vec2(gestein((p + vec2(e, 0.0)) * 9.0) - fein, gestein((p + vec2(0.0, e)) * 9.0) - fein) / e;
@@ -217,10 +244,9 @@ function baueBoden(gemeinsam: Gemeinsam, boden: Boden): THREE.Mesh {
 }
 
 /** Der See. Er bekommt ein zweites, gespiegeltes Bild der Landschaft und verzerrt es mit seinen Wellen. */
-function baueSee(gemeinsam: Gemeinsam, boden: Boden, spiegel: THREE.Texture, spiegelmatrix: THREE.Matrix4): THREE.Mesh {
-  const netz = new THREE.Mesh(
-    new THREE.PlaneGeometry(SEE.radius * 3.4, SEE.radius * 2.6).rotateX(-Math.PI / 2).translate(0, 0, SEE.z),
-    new THREE.ShaderMaterial({
+/** Für das offene Meer gibt es dieselbe Fläche noch einmal bis zum Horizont. */
+function baueWasser(gemeinsam: Gemeinsam, boden: Boden, spiegel: THREE.Texture, spiegelmatrix: THREE.Matrix4) {
+  const material = new THREE.ShaderMaterial({
       uniforms: { ...gemeinsam, ...boden, uSpiegel: { value: spiegel }, uSpiegelung: { value: spiegelmatrix } },
       vertexShader: /* glsl */ `
         varying vec3 vOrt;
@@ -229,7 +255,8 @@ function baueSee(gemeinsam: Gemeinsam, boden: Boden, spiegel: THREE.Texture, spi
         varying vec3 vOrt;
         uniform sampler2D uSpiegel;
         uniform mat4 uSpiegelung;
-        uniform float uWind, uRegen, uEis, uSchnee, uFallzeit, uNebel;
+        uniform float uWind, uRegen, uEis, uSchnee, uFallzeit, uNebel, uMeer;
+        uniform vec3 uTief;
         ${himmel}
         ${beleuchtung}
         ${wolkenspiegel}
@@ -259,22 +286,27 @@ function baueSee(gemeinsam: Gemeinsam, boden: Boden, spiegel: THREE.Texture, spi
           vec4 wolke = wolkenspiegel(vOrt, r);
           vec3 spiegel = mix(bild.rgb, wolke.rgb, wolke.a * (1.0 - bild.a));
           float fresnel = 0.04 + 0.96 * pow(1.0 - max(dot(-blick, n), 0.0), 4.0);
-          vec3 tief = beleuchte(vec3(0.010, 0.026, 0.030), vec3(0, 1, 0), blick, 0.0);
-          vec3 farbe = mix(tief, spiegel, clamp(fresnel * 1.15, 0.0, 1.0));
+          vec3 tief = beleuchte(uTief, vec3(0, 1, 0), blick, 0.0);
+          float helles = clamp(dot(uTief, vec3(1.0)) - 0.07, 0.0, 0.4); // Helles Wasser zeigt mehr von seiner eigenen Farbe.
+          vec3 farbe = mix(tief, spiegel, clamp(fresnel * 1.15, 0.0, 1.0) * (1.0 - helles * 1.4));
           float zurSonne = max(dot(r, uSonne), 0.0);
           farbe += sonnenlicht() * (pow(zurSonne, 700.0) * 3.0 + pow(zurSonne, 80.0) * 0.10) * (1.0 - uDecke * 0.8);
           // Bei Frost friert der See vom Rand her zu.
           float e = length(vec2(p.x / ${SEE.streckung.toFixed(2)}, p.y - ${SEE.z.toFixed(1)})) / ${SEE.radius.toFixed(1)};
           float frost = max(uEis * 0.6, uSchnee * 0.42);
           float eis = smoothstep(1.02 - frost * 0.24, 1.05 - frost * 0.24, e + (rauschen(p * 0.05) - 0.5) * 0.22 + (rauschen(p * 0.4) - 0.5) * 0.05) * step(0.05, frost);
+          eis *= 1.0 - uMeer * smoothstep(-38.0, -60.0, p.y + (rauschen(p * 0.05) - 0.5) * 24.0); // Das Meer friert nur am Strand.
           vec3 platte = beleuchte(mix(vec3(0.30, 0.38, 0.45), vec3(0.66, 0.70, 0.76), max(uSchnee * 0.75, rauschen(p * 0.3) * 0.4)), vec3(0, 1, 0), blick, 0.0);
           farbe = mix(farbe, mix(platte, spiegel, fresnel * 0.25), eis);
           gl_FragColor = vec4(farbe, 1.0);
         }`,
-    }),
-  );
-  netz.frustumCulled = false;
-  return netz;
+    });
+  const flaeche = (b: number, t: number, z: number) => {
+    const netz = new THREE.Mesh(new THREE.PlaneGeometry(b, t).rotateX(-Math.PI / 2).translate(0, 0, z), material);
+    netz.frustumCulled = false;
+    return netz;
+  };
+  return { see: flaeche(SEE.radius * 3.4, SEE.radius * 2.6, SEE.z), meer: flaeche(26000, 13000, -6480) };
 }
 
 /** Gras rund um die Kamera. Jeder Halm ist ein schmales, gebogenes Band. */
@@ -334,10 +366,11 @@ function baueGras(gemeinsam: Gemeinsam, boden: Boden, menge: number): THREE.Mesh
         varying vec3 vOrt, vNormale;
         varying float vHoehe, vLos;
         uniform float uSchnee, uEis, uNass;
+        uniform vec3 uWiese;
         ${himmel}
         ${beleuchtung}
         void main() {
-          vec3 farbe = mix(vec3(0.020, 0.042, 0.010), mix(vec3(0.085, 0.130, 0.030), vec3(0.150, 0.130, 0.052), vLos * vLos), vHoehe);
+          vec3 farbe = mix(vec3(0.020, 0.042, 0.010), mix(vec3(0.085, 0.130, 0.030), vec3(0.150, 0.130, 0.052), vLos * vLos), vHoehe) * uWiese;
           farbe *= 1.0 - 0.30 * uNass;
           farbe = mix(farbe, vec3(0.50, 0.54, 0.60), clamp(uEis * (0.25 + 0.75 * vHoehe) + uSchnee * 0.55, 0.0, 1.0));
           vec3 blick = normalize(vOrt - cameraPosition);
@@ -352,86 +385,7 @@ function baueGras(gemeinsam: Gemeinsam, boden: Boden, menge: number): THREE.Mesh
   return netz;
 }
 
-/** Eine Palme: schlanker Stamm und ein Schopf aus gebogenen Wedeln. Höhe 1 wie bei der Fichte. */
-function palme(): THREE.BufferGeometry {
-  const orte: number[] = [];
-  const farben: number[] = [];
-  const eck = (p: number[], f: number[]) => {
-    orte.push(...p);
-    farben.push(...f);
-  };
-  const viereck = (a: number[], b: number[], c: number[], d: number[], f: number[]) => [a, b, c, a, c, d].forEach((p) => eck(p, f));
-  const stamm = (t: number, w: number) => {
-    const r = 0.017 * (1.25 - 0.5 * t);
-    return [Math.cos(w) * r + 0.05 * t * t, t * 0.86, Math.sin(w) * r];
-  };
-  for (let i = 0; i < 8; i++)
-    for (let k = 0; k < 7; k++) {
-      const [w0, w1] = [k, k + 1].map((n) => (n / 7) * Math.PI * 2);
-      viereck(stamm(i / 8, w0), stamm(i / 8, w1), stamm((i + 1) / 8, w1), stamm((i + 1) / 8, w0), i % 2 ? [0.12, 0.09, 0.06] : [0.09, 0.07, 0.045]);
-    }
-  for (let i = 0; i < 17; i++) {
-    const w = i * 2.4;
-    const steil = 0.16 - (i % 4) * 0.075;
-    const [c, s] = [Math.cos(w), Math.sin(w)];
-    const mitte = (t: number) => [0.05 + c * 0.33 * t, 0.86 + steil * Math.sin(t * 2.4) - 0.2 * t * t, s * 0.33 * t];
-    for (let k = 0; k < 6; k++) {
-      const [t0, t1] = [k / 6, (k + 1) / 6];
-      const seite = (t: number, z: number) => {
-        const [x, y, zz] = mitte(t);
-        const b = 0.05 * Math.sin(Math.min(1, t * 1.15 + 0.06) * Math.PI) ** 0.6;
-        return [x - s * b * z, y - b * 0.55 * Math.abs(z), zz + c * b * z];
-      };
-      for (const z of [-1, 1]) viereck(seite(t0, 0), seite(t1, 0), seite(t1, z), seite(t0, z), [0.045, 0.085, 0.022]);
-    }
-  }
-  const form = new THREE.BufferGeometry();
-  form.setAttribute("position", new THREE.BufferAttribute(new Float32Array(orte), 3));
-  form.setAttribute("color", new THREE.BufferAttribute(new Float32Array(farben), 3));
-  form.computeVertexNormals();
-  return form;
-}
-
-/** Eine Fichte aus gezackten Kegeln. Die Oberseiten bekommen im Winter Schnee. */
-function fichte(ecken: number, etagen: number): THREE.BufferGeometry {
-  const zufall = zufallsfolge(3);
-  const orte: number[] = [];
-  const farben: number[] = [];
-  const punkt = (r: number, y: number, w: number, hell: number) => {
-    orte.push(Math.cos(w) * r, y, Math.sin(w) * r);
-    farben.push(0.022 * hell, 0.040 * hell, 0.020 * hell);
-  };
-  for (let e = 0; e < etagen; e++) {
-    const unten = 0.10 + (e / etagen) * 0.82;
-    const oben = Math.min(1, unten + 0.12 + 1.05 / etagen);
-    const radius = 0.21 * (1 - e / etagen) ** 0.85 + 0.018;
-    const dreh = zufall() * 6;
-    for (let i = 0; i < ecken; i++) {
-      const [w0, w1] = [i, i + 1].map((k) => dreh + (k / ecken) * Math.PI * 2);
-      const mitte = (w0 + w1) / 2;
-      const r = radius * (0.82 + zufall() * 0.36);
-      punkt(0, oben, 0, 1.1);
-      punkt(r, unten - 0.02, mitte, 1.5);
-      punkt(radius * 0.52, unten + 0.03, w0, 0.6);
-      punkt(0, oben, 0, 1.1);
-      punkt(radius * 0.52, unten + 0.03, w1, 0.6);
-      punkt(r, unten - 0.02, mitte, 1.5);
-    }
-  }
-  const form = new THREE.BufferGeometry();
-  form.setAttribute("position", new THREE.BufferAttribute(new Float32Array(orte), 3));
-  form.setAttribute("color", new THREE.BufferAttribute(new Float32Array(farben), 3));
-  form.computeVertexNormals();
-  // Nach oben gedrehte Normalen: So fängt der Schnee an den Ästen das Licht.
-  const n = form.getAttribute("normal");
-  for (let i = 0; i < n.count; i++) {
-    const v = new THREE.Vector3(orte[i * 3], 0.09, orte[i * 3 + 2]).normalize();
-    n.setXYZ(i, v.x, v.y, v.z);
-  }
-  return form;
-}
-
-function baueWald(material: THREE.Material): { wald: THREE.Object3D; setzeBaum: (art: "nadel" | "palme") => void } {
+function baueWald(material: THREE.Material): { wald: THREE.Object3D; setzeBaum: (art: Baumart | null, meer: boolean) => void } {
   const zufall = zufallsfolge(21);
   // Vier Bäume von Hand gesetzt, sie rahmen den Blick auf den See.
   const stellen: [number, number, number][] = [[16.5, -21, 13], [21, -23, 17], [24, -19, 11], [-22, -22, 15]];
@@ -450,12 +404,24 @@ function baueWald(material: THREE.Material): { wald: THREE.Object3D; setzeBaum: 
     stellen.push([x, z, drueben ? 6 + zufall() * 5 : 9 + zufall() ** 1.5 * 15]);
   }
   // Die nahen Bäume haben mehr Äste, bei den fernen sieht man den Unterschied nicht.
+  const nadel = baumformen("nadel");
+  const vorne = (z: number) => z > -24;
+  const [nah, diesseits, drueben] = [
+    pflanze(stellen.slice(0, 4), nadel.nah, material, zufall),
+    pflanze(stellen.slice(4).filter(([, z]) => vorne(z)), nadel.fern, material, zufall),
+    pflanze(stellen.slice(4).filter(([, z]) => !vorne(z)), nadel.fern, material, zufall),
+  ];
   const wald = new THREE.Group();
-  const [nah, fern] = [fichte(26, 19), fichte(9, 7)];
-  const wedel = palme();
-  const gruppen = [pflanze(stellen.slice(0, 4), nah, material, zufall), pflanze(stellen.slice(4), fern, material, zufall)];
-  wald.add(...gruppen);
-  const setzeBaum = (art: "nadel" | "palme") => gruppen.forEach((g, i) => (g.geometry = art === "palme" ? wedel : [nah, fern][i]));
+  wald.add(nah, diesseits, drueben);
+  /** `null` heißt: keine Bäume. Im offenen Meer stehen nur die am Strand. */
+  const setzeBaum = (art: Baumart | null, meer: boolean) => {
+    wald.visible = art !== null;
+    drueben.visible = !meer;
+    if (!art) return;
+    const formen = baumformen(art);
+    nah.geometry = formen.nah;
+    diesseits.geometry = drueben.geometry = formen.fern;
+  };
   return { wald, setzeBaum };
 }
 
@@ -477,12 +443,13 @@ function pflanze(stellen: [number, number, number][], form: THREE.BufferGeometry
 export function baueTal(gemeinsam: Gemeinsam, boden: Boden, spiegel: THREE.Texture, spiegelmatrix: THREE.Matrix4, baummaterial: THREE.Material, handy: boolean) {
   const nurDirekt = new THREE.Group();
   const gras = baueGras(gemeinsam, boden, handy ? 14000 : 34000);
-  nurDirekt.add(baueSee(gemeinsam, boden, spiegel, spiegelmatrix), gras);
+  const { see, meer } = baueWasser(gemeinsam, boden, spiegel, spiegelmatrix);
+  nurDirekt.add(see, meer, gras);
   const steine = baueSteine(baummaterial);
   const objekt = new THREE.Group();
   const { wald, setzeBaum } = baueWald(baummaterial);
   objekt.add(baueBoden(gemeinsam, boden), wald, steine);
-  return { objekt, nurDirekt, gras, setzeBaum };
+  return { objekt, nurDirekt, gras, see, meer, setzeBaum };
 }
 
 /** Ein paar Findlinge am Ufer. */

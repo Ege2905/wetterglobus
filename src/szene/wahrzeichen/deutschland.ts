@@ -27,6 +27,7 @@ function leuchtturm(b: Bau, h: number, farben: [ReturnType<typeof strahler>, Ret
 export const deutschland: Record<string, Bauplan> = {
   Berlin: {
     bild: "Fernsehturm und Brandenburger Tor",
+    baum: "laub",
     baue(b) {
       b.bei(205, -800, () => {
         b.profil([[17, -6], [12, 6], [8.5, 30], [6.4, 90], [4.8, 198]], 0, 0, 0, beton);
@@ -52,6 +53,7 @@ export const deutschland: Record<string, Bauplan> = {
   },
   Bremen: {
     bild: "Bremer Dom und Rathaus",
+    baum: "birke", wasser: "gruen",
     baue(b) {
       b.bei(130, -500, () => kirche(b, { turm: 98, tuerme: 2, breite: 15, schiff: [80, 28], helm: "spitz", helmhoehe: 34, wand: sandstein, dach: kupfer }));
       b.bei(48, -480, () => {
@@ -65,6 +67,7 @@ export const deutschland: Record<string, Bauplan> = {
   },
   Dortmund: {
     bild: "Dortmunder U und Florianturm",
+    baum: "herbst",
     baue(b) {
       b.bei(90, -500, () => {
         b.quader(46, 28, 40, 0, -4, 0, fenster(0.24, 0.1, 0.06));
@@ -84,6 +87,7 @@ export const deutschland: Record<string, Bauplan> = {
   },
   Dresden: {
     bild: "Frauenkirche",
+    baum: "laub", boden: "saftig",
     baue(b) {
       b.bei(125, -490, () => {
         b.quader(42, 30, 42, 0, 0, 0, sandstein);
@@ -102,6 +106,7 @@ export const deutschland: Record<string, Bauplan> = {
   },
   Erfurt: {
     bild: "Mariendom und Severikirche",
+    baum: "herbst", boden: "saftig",
     baue(b) {
       b.berg(110, -540, 120, 90, 20, (r) => Math.max(0, 1 - r ** 4), () => [0.07, 0.09, 0.03]);
       b.bei(85, -540, () => {
@@ -119,6 +124,7 @@ export const deutschland: Record<string, Bauplan> = {
   },
   "Frankfurt am Main": {
     bild: "Skyline mit Commerzbank und Messeturm",
+    baum: "laub", wasser: "gruen",
     baue(b) {
       const buero = fenster(0.3, 0.29, 0.27);
       b.bei(120, -700, () => { // Commerzbank
@@ -153,6 +159,7 @@ export const deutschland: Record<string, Bauplan> = {
   Freiburg: {
     bild: "Freiburger Münster",
     berge: 0.35,
+    baum: "nadel", boden: "saftig", wasser: "blau",
     baue(b) {
       b.bei(120, -490, () => {
         kirche(b, { turm: 70, tuerme: 1, breite: 16, schiff: [90, 30], helm: "flach", helmhoehe: 0, wand: ziegel, dach: dachrot });
@@ -172,6 +179,7 @@ export const deutschland: Record<string, Bauplan> = {
   "Garmisch-Partenkirchen": {
     bild: "Alpen mit Pfarrkirche St. Martin",
     berge: 1,
+    baum: "nadel", wasser: "tuerkis",
     baue(b) {
       b.bei(120, -470, () => kirche(b, { turm: 62, tuerme: 1, breite: 10, schiff: [38, 17], helm: "haube", helmhoehe: 24, wand: putz, haube: kupfer, dach: dachrot }));
       b.stadt("altstadt", 90, [7, 11], [[95, 145, -540, -420]]);
@@ -179,6 +187,7 @@ export const deutschland: Record<string, Bauplan> = {
   },
   Hamburg: {
     bild: "Elbphilharmonie und Michel",
+    baum: "laub", wasser: "blau",
     baue(b) {
       b.bei(95, -452, () => {
         b.quader(108, 41, 44, 0, -4, 0, fenster(0.23, 0.09, 0.055));
@@ -205,6 +214,7 @@ export const deutschland: Record<string, Bauplan> = {
   },
   Hannover: {
     bild: "Neues Rathaus",
+    baum: "kirsche",
     baue(b) {
       b.bei(110, -480, () => {
         b.quader(116, 26, 40, 0, 0, 0, fenster(0.36, 0.3, 0.2));
@@ -220,6 +230,7 @@ export const deutschland: Record<string, Bauplan> = {
   },
   Kassel: {
     bild: "Herkules im Bergpark Wilhelmshöhe",
+    baum: "herbst", wasser: "gruen",
     baue(b) {
       b.berg(150, -1000, 520, 420, 190, (r) => (Math.cos(Math.min(1, r) * Math.PI) + 1) / 2, (y) => (y > 1 ? [0.045, 0.075, 0.025] : [0.06, 0.09, 0.03]));
       b.bei(150, -960, () => {
@@ -237,6 +248,7 @@ export const deutschland: Record<string, Bauplan> = {
   },
   Köln: {
     bild: "Kölner Dom und Hohenzollernbrücke",
+    baum: "laub", wasser: "braun",
     baue(b) {
       b.bei(150, -590, () => {
         kirche(b, { turm: 157, tuerme: 2, breite: 25, schiff: [120, 44], helm: "spitz", helmhoehe: 62, wand: dunkelstein, haube: dunkelstein });
@@ -259,6 +271,7 @@ export const deutschland: Record<string, Bauplan> = {
   },
   Leipzig: {
     bild: "Völkerschlachtdenkmal",
+    baum: "birke",
     baue(b) {
       b.bei(130, -540, () => {
         for (let i = 0; i < 9; i++) b.quader(120 - i * 7, 3.4, 90 - i * 6, 0, i * 3.4 - 4, 0, dunkelstein);
@@ -274,6 +287,7 @@ export const deutschland: Record<string, Bauplan> = {
   },
   Magdeburg: {
     bild: "Magdeburger Dom",
+    baum: "laub", boden: "trocken",
     baue(b) {
       b.bei(125, -510, () => kirche(b, { turm: 104, tuerme: 2, breite: 17, schiff: [100, 32], helm: "spitz", helmhoehe: 30, wand: stein }), { dreh: 0.35, mass: 1.1 });
       b.stadt("hell", 230, [12, 24], [[70, 190, -640, -420]]);
@@ -282,6 +296,7 @@ export const deutschland: Record<string, Bauplan> = {
   München: {
     bild: "Frauenkirche und Olympiaturm",
     berge: 0.5,
+    baum: "laub", boden: "saftig", wasser: "gruen",
     baue(b) {
       b.bei(105, -500, () => kirche(b, { turm: 99, tuerme: 2, breite: 14, schiff: [100, 34], helm: "haube", helmhoehe: 22, wand: ziegel, haube: kupfer, dach: dachrot }), { dreh: 0.3, mass: 1.1 });
       b.bei(275, -880, () => {
@@ -296,6 +311,7 @@ export const deutschland: Record<string, Bauplan> = {
   },
   Nürnberg: {
     bild: "Kaiserburg",
+    baum: "herbst", boden: "trocken",
     baue(b) {
       b.berg(130, -540, 170, 100, 34, (r) => Math.max(0, 1 - r ** 3), (y) => (y > 8 ? [0.16, 0.12, 0.08] : [0.07, 0.09, 0.03]));
       b.bei(130, -530, () => {
@@ -310,6 +326,7 @@ export const deutschland: Record<string, Bauplan> = {
   },
   Rostock: {
     bild: "Leuchtturm Warnemünde",
+    baum: "pinie", boden: "strand", wasser: "blau",
     baue(b) {
       b.bei(95, -452, () => leuchtturm(b, 37, [putz, putz], 6), { mass: 2 });
       b.bei(150, -458, () => { // Teepott mit geschwungenem Dach
@@ -321,6 +338,7 @@ export const deutschland: Record<string, Bauplan> = {
   },
   Saarbrücken: {
     bild: "Ludwigskirche",
+    baum: "laub", boden: "saftig", wasser: "braun",
     baue(b) {
       b.bei(115, -480, () => {
         b.quader(38, 22, 34, 0, 0, 0, putz); b.quader(17, 24, 60, 0, 0, 0, putz);
@@ -333,6 +351,7 @@ export const deutschland: Record<string, Bauplan> = {
   },
   Stuttgart: {
     bild: "Fernsehturm Stuttgart",
+    baum: "birke", boden: "saftig",
     baue(b) {
       b.berg(180, -900, 420, 300, 90, (r) => (Math.cos(Math.min(1, r) * Math.PI) + 1) / 2, () => [0.045, 0.08, 0.025]);
       b.bei(180, -880, () => {
@@ -346,6 +365,7 @@ export const deutschland: Record<string, Bauplan> = {
   },
   Westerland: {
     bild: "Leuchtturm in Kampen auf Sylt",
+    baum: null, boden: "strand",
     baue(b) {
       b.berg(115, -480, 130, 60, 13, (r) => Math.max(0, 1 - r * r), () => [0.32, 0.29, 0.19]);
       b.bei(115, -478, () => leuchtturm(b, 40, [putz, matt(0.03, 0.03, 0.035)], 3), { y: 15, mass: 1.7 });

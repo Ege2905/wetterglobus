@@ -3,6 +3,11 @@ export const SEE = { z: -235, radius: 205, streckung: 1.35 };
 /** So hoch liegt der Platz, auf dem die Kamera steht, über dem See. */
 export const UFERHOEHE = 4.2;
 
+/** Was vor der Kamera liegt: See, Land, gepflasterter Platz oder offenes Meer. */
+export type Grund = "see" | "land" | "platz" | "meer";
+/** Ohne See ist die Mulde bis zu dieser Höhe aufgefüllt. */
+export const LANDHOEHE = 4.05;
+
 const glatt = (a: number, b: number, x: number) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -59,4 +64,11 @@ export function talhoehe(x: number, z: number, berge: number): number {
   const huegel = glatt(1.3, 5.5, e) * (3 + 12 * schichten(x * 0.0022, z * 0.0022, 4)) - glatt(1.3, 2, e);
   const gebirge = berge > 0 ? glatt(1000, 2700, weite) * (120 + 1150 * schichten(x * 0.00085 + 4.2, z * 0.00085, 7, true)) : 0;
   return ufer + buckel + weg + Math.max(0, huegel) + gebirge * berge;
+}
+
+/** Höhe, auf der Gebäude stehen. Im Meer ist das der Wasserspiegel. */
+export function standhoehe(x: number, z: number, grund: Grund): number {
+  if (grund === "meer" && z < -30) return 0;
+  const tal = talhoehe(x, z, 0);
+  return grund === "land" || grund === "platz" ? Math.max(tal, LANDHOEHE) : tal;
 }

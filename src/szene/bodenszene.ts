@@ -8,7 +8,7 @@ import { Niederschlag } from "./niederschlag.ts";
 import { baueStrasse } from "./strasse.ts";
 import { baueTal, neuerBoden } from "./tal.ts";
 import { talhoehe } from "./talform.ts";
-import { bauplaene, Wahrzeichen } from "./wahrzeichen/index.ts";
+import { bauplaene, bodenarten, Wahrzeichen, wasserfarben } from "./wahrzeichen/index.ts";
 import { vorlagen, type Szenenwetter } from "./wetterlage.ts";
 
 /** Höhe und Richtung der Sonne in Grad. Richtung 0 liegt vor der Kamera. */
@@ -44,6 +44,8 @@ export class Bodenszene {
   private sonne: Sonnenstand = { hoehe: 20, richtung: 0 };
   private frisch = true;
   private vorbereitet = false;
+  /** Liegt Wasser vor der Kamera? Sonst braucht es kein Spiegelbild. */
+  private wasser = true;
   private blick = { x: 0, y: 0, zx: 0, zy: 0 };
   /** Anteil der Höhe, den die Tafeln unten verdecken. Das Motiv rückt entsprechend nach oben. */
   verdeckt = 0;
@@ -88,9 +90,22 @@ export class Bodenszene {
     tal.objekt.visible = !plan.strasse;
     this.strasse.material.uniforms.uKreuzung.value = plan.strasse === "shibuya" ? 1 : 0;
     this.menge.visible = plan.strasse === "shibuya";
-    tal.gras.visible = !plan.sand;
-    tal.setzeBaum(plan.baum ?? "nadel");
-    boden.uSand.value = plan.sand ? 1 : 0;
+    const grund = plan.grund ?? "see";
+    const { sand, strand, ton, wiese } = bodenarten[plan.boden ?? "wiese"];
+    this.wasser = grund === "see" || grund === "meer";
+    tal.see.visible = grund === "see";
+    tal.meer.visible = grund === "meer";
+    tal.gras.visible = !sand && !strand && grund !== "platz";
+    tal.setzeBaum(plan.baum === undefined ? "nadel" : plan.baum, grund === "meer");
+    boden.uSand.value = sand ? 1 : 0;
+    boden.uStrand.value = strand ? 1 : 0;
+    boden.uSandton.value.setRGB(...(ton ?? bodenarten.wueste.ton!));
+    boden.uWiese.value.setRGB(...(wiese ?? [1, 1, 1]));
+    boden.uLand.value = this.wasser ? 0 : 1;
+    boden.uMeer.value = grund === "meer" ? 1 : 0;
+    boden.uPflaster.value = grund === "platz" ? 1 : 0;
+    boden.uPflasterton.value.setRGB(...(plan.pflaster ?? [0.2, 0.19, 0.18]));
+    boden.uTief.value.setRGB(...wasserfarben[plan.wasser ?? "klar"]);
     Object.assign(this.blick, { x: 0, y: 0, zx: 0, zy: 0 });
     this.frisch = true;
   }
@@ -190,7 +205,8 @@ export class Bodenszene {
     linse.setze("uTropfen", ruhig ? 0 : jetzt.regen * (1 - flug));
     linse.setze("uFrost", jetzt.eis * (1 - flug));
     linse.setze("uSekunden", boden.uFallzeit.value);
-    if (flug < 0.5) this.spiegle(renderer);
+    if (flug < 0.5 && (this.wasser || plan.strasse)) this.spiegle(renderer);
+    else this.tal.nurDirekt.visible = !plan.strasse;
     if (!this.vorbereitet) {
       // Übersetzt auch die Shader der Straßen im Hintergrund, sonst stockt der erste Besuch in Tokio oder New York.
       this.vorbereitet = true;
@@ -210,6 +226,8 @@ export class Bodenszene {
     k.lookAt(k.position.x + vorne.x, k.position.y - vorne.y, k.position.z + vorne.z);
     k.updateMatrixWorld();
     k.projectionMatrix.copy(kamera.projectionMatrix);
+    // Das Spiegelbild ist seitenverkehrt, also auch die Verschiebung zur Seite.
+    k.projectionMatrix.elements[8] *= -1;
     this.spiegelmatrix
       .set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1)
       .multiply(k.projectionMatrix)

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { zufallsfolge } from "../material.ts";
-import { seeabstand, talhoehe } from "../talform.ts";
+import { seeabstand, standhoehe, type Grund } from "../talform.ts";
 
 export type Farbe = [number, number, number];
 /** Wie eine Fläche aussieht: matt, mit Fenstern, aus Glas, nachts angestrahlt, Leuchtreklame, selbst leuchtend oder Videowand. */
@@ -29,16 +29,42 @@ export const schiefer = matt(0.07, 0.075, 0.085);
 export const glasblau = glas(0.05, 0.075, 0.1);
 
 type Punkt = [number, number, number];
-type Stadtart = "altstadt" | "hell" | "sand" | "hochhaus";
+/** Hellste Farbe einer Wand. */
+const HELL = 0.5;
+type Dach = { form: "sattel" | "zelt" | "flach"; farben: Farbe[]; hoch?: number };
+/** Wände und Dächer der Häuserarten. `mass` macht Häuser schmaler oder breiter. */
+const stadtarten = {
+  altstadt: { waende: [[0.4, 0.33, 0.22], [0.34, 0.2, 0.13], [0.42, 0.38, 0.31], [0.24, 0.2, 0.17]], dach: { form: "sattel", farben: [[0.25, 0.075, 0.04], [0.25, 0.075, 0.04], [0.07, 0.075, 0.085]] } },
+  hell: { waende: [[0.5, 0.47, 0.42], [0.46, 0.4, 0.31], [0.4, 0.39, 0.38]] },
+  sand: { waende: [[0.4, 0.31, 0.2], [0.44, 0.36, 0.26], [0.33, 0.25, 0.17]] },
+  hochhaus: { waende: [[0.07, 0.09, 0.115], [0.2, 0.2, 0.2], [0.11, 0.12, 0.13], [0.26, 0.23, 0.19]] },
+  weiss: { waende: [[0.72, 0.71, 0.68], [0.66, 0.66, 0.65], [0.7, 0.67, 0.6]], mass: 0.75 },
+  bunt: { waende: [[0.62, 0.28, 0.06], [0.12, 0.32, 0.42], [0.55, 0.12, 0.14], [0.66, 0.5, 0.12], [0.2, 0.42, 0.24], [0.5, 0.26, 0.42]], mass: 0.7 },
+  buntdach: { waende: [[0.62, 0.36, 0.14], [0.2, 0.36, 0.42], [0.6, 0.24, 0.2], [0.64, 0.56, 0.34]], dach: { form: "sattel", farben: [[0.3, 0.1, 0.05], [0.24, 0.09, 0.05]], hoch: 0.7 }, mass: 0.8 },
+  holz: { waende: [[0.3, 0.05, 0.035], [0.5, 0.35, 0.09], [0.08, 0.17, 0.25], [0.55, 0.54, 0.5], [0.11, 0.2, 0.13]], dach: { form: "sattel", farben: [[0.05, 0.05, 0.055], [0.12, 0.1, 0.1]], hoch: 1.3 }, mass: 0.65 },
+  lehm: { waende: [[0.3, 0.17, 0.09], [0.35, 0.21, 0.12], [0.27, 0.15, 0.08]], mass: 0.7 },
+  ziegelrot: { waende: [[0.27, 0.11, 0.07], [0.32, 0.14, 0.085], [0.22, 0.095, 0.065]], mass: 0.7 },
+  blech: { waende: [[0.4, 0.33, 0.24], [0.24, 0.32, 0.33], [0.42, 0.26, 0.16], [0.36, 0.36, 0.34]], dach: { form: "zelt", farben: [[0.24, 0.085, 0.05], [0.2, 0.2, 0.21], [0.12, 0.2, 0.26], [0.28, 0.15, 0.08]], hoch: 0.6 }, mass: 0.7 },
+  tropen: { waende: [[0.6, 0.55, 0.44], [0.62, 0.42, 0.3], [0.44, 0.54, 0.5], [0.62, 0.52, 0.24]], dach: { form: "zelt", farben: [[0.34, 0.09, 0.05], [0.3, 0.08, 0.045], [0.1, 0.17, 0.13]], hoch: 1 }, mass: 0.8 },
+  asia: { waende: [[0.58, 0.56, 0.5], [0.2, 0.12, 0.08], [0.45, 0.42, 0.36]], dach: { form: "sattel", farben: [[0.045, 0.048, 0.055], [0.075, 0.075, 0.08]], hoch: 1.1 }, mass: 0.85 },
+  ziegeldach: { waende: [[0.62, 0.58, 0.48], [0.58, 0.47, 0.32], [0.54, 0.5, 0.42]], dach: { form: "zelt", farben: [[0.36, 0.14, 0.07], [0.31, 0.12, 0.06]], hoch: 0.7 }, mass: 0.85 },
+} satisfies Record<string, { waende: Farbe[]; dach?: Dach; mass?: number }>;
+export type Stadtart = keyof typeof stadtarten;
 
 /** Baukasten: setzt einfache Körper zu Gebäuden zusammen. Maße in Metern, `y` ist immer die Unterkante. */
 export class Bau {
   private teile: THREE.BufferGeometry[] = [];
   private lage = new THREE.Matrix4();
-  readonly zufall = zufallsfolge(4711);
+  readonly zufall: () => number;
+  readonly grund: Grund;
 
-  /** Alles in `tu` steht relativ zu diesem Platz am anderen Ufer. */
-  bei(x: number, z: number, tu: () => void, { dreh = 0, mass = 1, y = talhoehe(x, z, 0) } = {}) {
+  constructor(grund: Grund = "see", saat = 4711) {
+    this.grund = grund;
+    this.zufall = zufallsfolge(saat);
+  }
+
+  /** Alles in `tu` steht relativ zu diesem Platz. */
+  bei(x: number, z: number, tu: () => void, { dreh = 0, mass = 1, y = standhoehe(x, z, this.grund) } = {}) {
     const vorher = this.lage.clone();
     this.lage
       .multiply(new THREE.Matrix4().makeTranslation(x, y, z))
@@ -58,7 +84,13 @@ export class Bau {
     g.deleteAttribute("uv");
     const ort = g.getAttribute("position");
     const [farben, sorte] = [new Float32Array(ort.count * 3), new Float32Array(ort.count).fill(arten[art])];
-    for (let i = 0; i < ort.count; i++) farben.set(typeof farbe === "function" ? farbe(ort.getY(i), ort.getX(i)) : farbe, i * 3);
+    // Reines Weiß würde in der Sonne überstrahlen. Leuchtendes darf heller sein.
+    const grenze = art === "matt" || art === "fenster" || art === "strahler" ? HELL : Infinity;
+    for (let i = 0; i < ort.count; i++) {
+      const f = typeof farbe === "function" ? farbe(ort.getY(i), ort.getX(i)) : farbe;
+      const mal = Math.min(1, grenze / Math.max(...f));
+      farben.set(f.map((w) => w * mal), i * 3);
+    }
     g.setAttribute("color", new THREE.BufferAttribute(farben, 3));
     g.setAttribute("aArt", new THREE.BufferAttribute(sorte, 1));
     g.applyMatrix4(this.lage);
@@ -145,31 +177,94 @@ export class Bau {
     }, { farbe, art: "matt" });
   }
 
-  /** Häuser am anderen Ufer. In den freien Rechtecken [x0, x1, z0, z1] steht nichts. */
-  stadt(art: Stadtart, anzahl: number, [niedrig, hoch]: [number, number], frei: [number, number, number, number][] = []) {
+  /** Ein Haus der gewählten Art. Ohne `y` steht es auf dem Boden. */
+  haus(artname: Stadtart, x: number, z: number, h: number, dreh = 0, y?: number, mass = 1) {
     const { zufall } = this;
-    const waende: Record<Stadtart, Farbe[]> = {
-      altstadt: [[0.4, 0.33, 0.22], [0.34, 0.2, 0.13], [0.42, 0.38, 0.31], [0.24, 0.2, 0.17]],
-      hell: [[0.5, 0.47, 0.42], [0.46, 0.4, 0.31], [0.4, 0.39, 0.38]],
-      sand: [[0.4, 0.31, 0.2], [0.44, 0.36, 0.26], [0.33, 0.25, 0.17]],
-      hochhaus: [[0.07, 0.09, 0.115], [0.2, 0.2, 0.2], [0.11, 0.12, 0.13], [0.26, 0.23, 0.19]],
-    };
+    const art: { waende: Farbe[]; dach?: Dach; mass?: number } = stadtarten[artname];
+    const m = (art.mass ?? 1) * mass;
+    const [b, t] = [(10 + zufall() * 16) * m, (10 + zufall() * 14) * m];
+    const farbe = art.waende[Math.floor(zufall() * art.waende.length)];
+    this.bei(x, z, () => {
+      if (artname === "hochhaus" && h > 45) return this.turmhaus(b + h * 0.09, h, t + h * 0.09, farbe);
+      this.quader(b, h + 8, t, 0, -8, 0, { farbe, art: "fenster" });
+      if (!art.dach) return;
+      const { form, farben, hoch = 1 } = art.dach;
+      const ziegel: Stoff = { farbe: farben[Math.floor(zufall() * farben.length)], art: "matt" };
+      if (form === "zelt") this.pyramide(b + 1.2, (2 + b * 0.25) * hoch, t + 1.2, 0, h, 0, ziegel, 0.12);
+      else this.dach(b + 0.8, (3 + b * 0.27) * hoch, t + 0.8, 0, h, 0, ziegel, zufall() < 0.5);
+    }, { dreh, ...(y === undefined ? {} : { y }) });
+  }
+
+  /** Hochhaus in einer von sechs Bauarten. */
+  private turmhaus(b: number, h: number, t: number, farbe: Farbe) {
+    const { zufall } = this;
+    const s: Stoff = { farbe, art: zufall() < 0.6 ? "glas" : "fenster" };
+    const dunkel = matt(0.1, 0.1, 0.11);
+    const los = Math.floor(zufall() * 6);
+    if (los === 0) {
+      this.zylinder(b * 0.55, b * 0.55, h + 8, 0, -8, 0, s, 24);
+      this.zylinder(b * 0.3, b * 0.3, 5, 0, h, 0, dunkel, 16);
+    } else if (los === 1) {
+      for (const [m, bis] of [[1, 0.6], [0.76, 0.86], [0.5, 1]]) this.quader(b * m, h * bis + 8, t * m, 0, -8, 0, s);
+    } else if (los === 2) {
+      this.quader(b, h * 0.92 + 8, t, 0, -8, 0, s);
+      this.pyramide(b, h * 0.13, t, 0, h * 0.92, 0, s, 0.15);
+    } else if (los === 3) {
+      this.pyramide(b * 1.15, h + 8, t * 1.15, 0, -8, 0, s, 0.68);
+      this.zylinder(0.9, 0.2, h * 0.16, 0, h, 0, stahl, 6);
+    } else {
+      this.quader(b, h + 8, t, 0, -8, 0, s);
+      this.quader(b * 0.5, 5, t * 0.5, 0, h, 0, dunkel);
+      if (los === 4) this.quader(b * 0.6, h * 0.8, t * 0.5, b * 0.6, 0, 0, s);
+    }
+  }
+
+  /** Häuser rund um das Wahrzeichen. In den freien Rechtecken [x0, x1, z0, z1] steht nichts. */
+  stadt(art: Stadtart, anzahl: number, [niedrig, hoch]: [number, number], frei: [number, number, number, number][] = []) {
+    const { zufall, grund } = this;
+    const nah = grund === "land" || grund === "platz";
     for (let i = 0, versuch = 0; i < anzahl && versuch < anzahl * 12; versuch++) {
-      const z = -330 - zufall() ** 1.4 * 900;
+      const z = nah ? -170 - zufall() ** 1.4 * 900 : -330 - zufall() ** 1.4 * 900;
       const x = (zufall() - 0.5) * -z * 2.5;
-      const e = seeabstand(x, z);
-      if (e < 1.07 || frei.some(([a, b, c, d]) => x > a && x < b && z > c && z < d)) continue;
+      if (!nah && seeabstand(x, z) < 1.07) continue;
+      // An Land steht das Wahrzeichen näher. Der Blick darauf bleibt frei.
+      if (nah && z > -330 && Math.abs(x + z * 0.27) < 62) continue;
+      if (frei.some(([a, b, c, d]) => x > a && x < b && z > c && z < d)) continue;
       i++;
-      const h = niedrig + (hoch - niedrig) * zufall() ** (art === "hochhaus" ? 2.2 : 1.2);
-      const [b, t] = [10 + zufall() * 16, 10 + zufall() * 14];
-      const wand = waende[art][Math.floor(zufall() * waende[art].length)];
-      this.bei(x, z, () => {
-        const turm = art === "hochhaus" && h > 45;
-        const [breit, tief] = turm ? [b + h * 0.09, t + h * 0.09] : [b, t];
-        this.quader(breit, h + 8, tief, 0, -8, 0, { farbe: wand, art: turm && zufall() < 0.6 ? "glas" : "fenster" });
-        if (art === "altstadt") this.dach(b + 0.8, 4 + b * 0.25, t + 0.8, 0, h, 0, zufall() < 0.7 ? dachrot : schiefer, zufall() < 0.5);
-        else if (turm) this.quader(breit * 0.5, 5, tief * 0.5, 0, h, 0, matt(0.1, 0.1, 0.11));
-      }, { dreh: (zufall() - 0.5) * 0.5 });
+      this.haus(art, x, z, niedrig + (hoch - niedrig) * zufall() ** (art === "hochhaus" ? 2.2 : 1.2), (zufall() - 0.5) * 0.5);
+    }
+  }
+
+  /** Häuser in einem Rechteck [x0, x1, z0, z1], zum Beispiel auf einer Insel oder an einer Straße. */
+  viertel(art: Stadtart, anzahl: number, [niedrig, hoch]: [number, number], [x0, x1, z0, z1]: [number, number, number, number], y?: number, mass = 1) {
+    const { zufall } = this;
+    for (let i = 0; i < anzahl; i++) this.haus(art, x0 + (x1 - x0) * zufall(), z0 + (z1 - z0) * zufall(), niedrig + (hoch - niedrig) * zufall(), (zufall() - 0.5) * 0.4, y, mass);
+  }
+
+  /** Häuserzeile Wand an Wand von x0 bis x1. */
+  zeile(art: Stadtart, x0: number, x1: number, z: number, [niedrig, hoch]: [number, number], tief = 14) {
+    const { zufall } = this;
+    const { waende, dach }: { waende: Farbe[]; dach?: Dach } = stadtarten[art];
+    for (let x = x0, i = 0; x < x1; i++) {
+      const [b, h] = [8 + zufall() * 7, niedrig + zufall() * (hoch - niedrig)];
+      this.bei(x + b / 2, z, () => {
+        this.quader(b, h + 4, tief, 0, -4, 0, { farbe: waende[i % waende.length], art: "fenster" });
+        if (dach) this.dach(b, b * 0.45 * (dach.hoch ?? 1), tief, 0, h, 0, { farbe: dach.farben[i % dach.farben.length], art: "matt" }, i % 3 !== 0);
+        else this.quader(b + 0.4, 0.6, tief + 0.6, 0, h - 0.6, 0, matt(0.4, 0.38, 0.34));
+      });
+      x += b;
+    }
+  }
+
+  /** Hügel, an dem Häuser hochklettern. */
+  hangstadt(art: Stadtart, anzahl: number, [niedrig, hoch]: [number, number], hang: { x: number; z: number; rx: number; rz: number; h: number; farbe?: Farbe; mass?: number }) {
+    const { zufall } = this;
+    const { x, z, rx, rz, h, farbe = [0.06, 0.09, 0.035], mass } = hang;
+    const form = (r: number) => (Math.cos(Math.min(1, r) * Math.PI) + 1) / 2;
+    this.berg(x, z, rx, rz, h, form, () => farbe);
+    for (let i = 0; i < anzahl; i++) {
+      const [w, r] = [zufall() * Math.PI, 0.12 + zufall() ** 0.7 * 0.8];
+      this.haus(art, x + Math.cos(w) * r * rx, z + Math.sin(w) * r * rz, niedrig + (hoch - niedrig) * zufall(), (zufall() - 0.5) * 0.6, h * form(r * 1.04) - 2, mass);
     }
   }
 

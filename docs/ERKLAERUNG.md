@@ -6,7 +6,7 @@ Das Dashboard zeigt, woher der deutsche Strom kommt und wie das Wetter ihn verä
 
 Im Hintergrund liegt eine 3D-Landschaft. Scrollen bewegt die Kamera, und die Daten steuern Wind, Sonne, Wolken, Regen, Schnee und Dampf.
 
-Die Wetterseite ist eine zweite Seite im selben Projekt. Dort steht die Kamera vor den Wahrzeichen einer Stadt und zeigt deren Vorhersage. Zur Wahl stehen 20 deutsche Orte und 34 Großstädte weltweit. Von dort kommt man zu einem Globus mit dem Wetter der ganzen Welt.
+Die Wetterseite ist eine zweite Seite im selben Projekt. Dort steht die Kamera vor den Wahrzeichen einer Stadt und zeigt deren Vorhersage. Zur Wahl stehen 418 Städte in 204 Ländern und Gebieten, davon 27 in Deutschland. Von dort kommt man zu einem Globus mit dem Wetter der ganzen Welt.
 
 ## Der Weg der Daten
 
@@ -53,9 +53,12 @@ Für die Wetterseite kommen dazu:
 | `src/daten/grib.ts` | Liest das Dateiformat der Wetterdienste |
 | `src/daten/lage.ts` | Entscheidet aus den Werten, welche Wetterlage gilt |
 | `src/szene/wetterlage.ts` | Macht aus der Lage Zahlen für das Bild |
-| `src/szene/talform.ts`, `tal.ts` | Form des Tals, See, Gras, Bäume, Pfützen |
+| `src/daten/staedte.ts` | Die Liste aller Städte mit Lage und Zeitzone |
+| `src/szene/talform.ts`, `tal.ts` | Form des Tals, See, Meer, Gras, Pfützen |
+| `src/szene/baeume.ts` | Die Baumarten, von der Tanne bis zum Kaktus |
 | `src/szene/wahrzeichen/bau.ts` | Baukasten: Quader, Zylinder, Kuppeln, Kirchen, Brücken |
-| `src/szene/wahrzeichen/deutschland.ts`, `welt.ts` | Der Bauplan jeder Stadt |
+| `src/szene/wahrzeichen/teile.ts` | Größere Bauteile: Moschee, Pagode, Palast, Vulkan, Insel, Boot |
+| `src/szene/wahrzeichen/deutschland.ts`, `europa.ts`, `ostasien.ts` und weitere | Die Baupläne, nach Weltgegend sortiert. In `welt.ts` stehen die ersten Weltstädte |
 | `src/szene/wahrzeichen/material.ts` | Fenster, Licht und Werbung an den Gebäuden |
 | `src/szene/strasse.ts` | Die Straßen am Times Square und in Shibuya, auch nass und vereist |
 | `src/szene/menge.ts` | Die Menschen auf der Shibuya-Kreuzung |
@@ -133,7 +136,7 @@ Jedes Solarmodul weiß, in welche Richtung es zeigt. Der Shader spiegelt den Bli
 
 | Was | Quelle | Wie |
 |---|---|---|
-| Vorhersage je Stunde | Open-Meteo | JSON für 54 Orte |
+| Vorhersage je Stunde | Open-Meteo | JSON für 418 Orte, eine kleine Datei je Stadt |
 | Amtliche Warnungen | Deutscher Wetterdienst, über Bright Sky | Text, unverändert, nur für deutsche Orte |
 | Weltwetter | GFS, das Modell des amerikanischen Wetterdienstes NOAA | GRIB2, wird zu Bildern umgerechnet |
 
@@ -162,7 +165,10 @@ Es gibt keine fertigen 3D-Modelle. Jede Stadt hat einen Bauplan im Code, der ein
 
 - **Ein Stück:** Alle Teile einer Stadt werden zu einem einzigen Netz verschmolzen. Die Grafikkarte zeichnet es in einem Durchgang, das ist viel schneller als Tausende Einzelteile.
 - **Jede Fläche weiß, was sie ist:** Stein, Fenster, Glas, Werbetafel oder Lampe. Der Shader malt daraus Fensterreihen und lässt nachts einen Teil davon leuchten.
-- **Häuser im Hintergrund** verteilt der Zufall. Er startet immer mit derselben Zahl, deshalb sieht eine Stadt bei jedem Besuch gleich aus.
+- **Häuser im Hintergrund** verteilt der Zufall. Jede Stadt hat ihre eigene Startzahl. Deshalb sieht sie bei jedem Besuch gleich aus, aber anders als alle anderen.
+- **Schauplatz:** Im Bauplan steht auch, was davor liegt: See, Meer, Land oder Platz, dazu Bodenfarbe, Wasserfarbe und Baumart. Alice Springs hat rote Erde ohne Baum, Uyuni eine Salzfläche mit Kakteen.
+- **Nichts doppelt:** Ein Test misst für jede Stadt den Umriss vor dem Himmel, in 48 Spalten. Dann vergleicht er alle Städte miteinander. Sind sich zwei zu ähnlich, schlägt er fehl.
+- **Nur eine Stadt im Speicher:** Erst wenn du eine Stadt wählst, wird sie gebaut und ihre Vorhersage geladen. Auf meinem Rechner dauert das Bauen höchstens eine halbe Sekunde.
 - **Times Square** hat statt des Sees eine Straße. Bei Regen spiegelt sie die Tafeln. Die Werbung male ich im Browser selbst, damit keine echten Marken vorkommen.
 - **Shibuya:** Bis zu 340 Menschen gehen über die Kreuzung. Im Speicher liegt nur eine Figur, und die Grafikkarte zeichnet sie für jede Person neu: mit eigenem Weg, eigener Größe und Kleidung. Das heißt Instancing. Auch Schritte und Armschwung rechnet der Shader. Bei Regen und Schnee haben die meisten einen Schirm.
 - **Videowand:** Der Shader schiebt alle paar Sekunden das nächste gemalte Bild herein. Ein echtes Video gibt es nicht.
@@ -183,7 +189,7 @@ Das Skript holt für jedes halbe Grad der Erde Wolken, Temperatur, Niederschlag 
 - **Wind:** Bis zu 5.200 Punkte treiben mit dem echten Wind und ziehen eine Spur. Nach höchstens vier Sekunden starten sie woanders, sonst sammeln sie sich alle an denselben Stellen.
 - **Temperatur:** Farbe und Zahl zeigen dasselbe. Um 0 Grad ist die Karte dunkel, zur Kälte hin wird sie blau, zur Wärme hin orange und rot. Die Zahlen liest das Programm aus derselben Datei wie die Farben.
 - **Schilder:** Namen und Gradzahlen sind normaler Text über dem Bild. Für jedes Schild wird berechnet, wo sein Ort gerade liegt. Würden sich zwei überdecken, bleibt nur das wichtigere.
-- **Suche:** Sie findet Städte auch ohne Umlaute, auf Englisch, über das Land oder das Wahrzeichen. „Munchen“, „Tokyo“ und „Big Ben“ funktionieren alle. Dafür vergleicht `sucheStaedte()` Texte ohne Akzente und sortiert nach dem besten Treffer.
+- **Suche:** Sie findet Städte auch ohne Umlaute, auf Englisch, über das Land oder das Wahrzeichen. „Munchen“, „Tokyo“ und „Big Ben“ funktionieren alle, auch „LA“, „Mallorca“ oder „Machu Picchu“. Dafür vergleicht `sucheStaedte()` Texte ohne Akzente und sortiert nach dem besten Treffer.
 - **Landen:** Die Suche, ein Klick auf eine Stadt oder weites Hineinzoomen startet den Flug nach unten.
 - **Tag und Nacht:** Berechnet aus Datum und Uhrzeit, über welchem Ort die Sonne senkrecht steht.
 - **Ländername:** Vom geklickten Punkt geht ein gedachter Strahl nach Osten. Kreuzt er die Grenze eines Landes ungerade oft, liegt der Punkt darin.
@@ -267,7 +273,7 @@ Die Zahlen sind die der Vorhersage. Das Bild übersetzt sie: Mehr Regen heißt m
 Nein, nur vereinfacht. Man soll sie an der Form erkennen. Größen und Abstände habe ich so gewählt, dass alles ins Bild passt.
 
 **Warum nimmst du keine fertigen 3D-Modelle?**
-54 Städte wären viele Megabyte zum Laden, und bei jedem Modell müsste ich die Lizenz prüfen. Die Baupläne sind nur Text und wiegen fast nichts.
+418 Städte wären sehr viele Megabyte zum Laden, und bei jedem Modell müsste ich die Lizenz prüfen. Die Baupläne sind nur Text und wiegen zusammen weniger als ein paar Fotos.
 
 **Warum zeigt der Globus manchmal ein Grad mehr als die Stadt?**
 Der Globus nutzt ein amerikanisches Modell mit einem Wert alle halbe Grad, das sind bis zu 55 Kilometer. Die Vorhersage der Stadt kommt von Open-Meteo und ist feiner.
@@ -287,5 +293,5 @@ Die Wetterorte nach der Leistung gewichten, die dort wirklich steht. Danach käm
 2. Ändere in `quellen.ts` eine Gruppe, zum Beispiel Braunkohle und Steinkohle getrennt. Welche Stellen musst du anpassen?
 3. Füge in `index.html` einen Knopf für 90 Tage hinzu. Wann nimmt `main.ts` Stunden, wann Tage?
 4. Ergänze in `auswertung.ts` den Tag mit dem höchsten Anteil von Wind und Sonne und schreibe einen Test dafür.
-5. Füge in `orte.ts` deine Stadt hinzu, baue ihr in `deutschland.ts` ein Wahrzeichen und führe `npm run wetter` aus. Welcher Test sagt dir, wenn etwas fehlt?
+5. Füge in `staedte.ts` deine Stadt hinzu, baue ihr in der Datei ihrer Weltgegend ein Wahrzeichen und führe `npm run wetter` aus. Welcher Test sagt dir, wenn etwas fehlt?
 6. Ändere in `lage.ts` die Schneehöhe, ab der alles weiß wird. Welcher Test prüft das?

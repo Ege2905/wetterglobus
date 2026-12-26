@@ -4,9 +4,9 @@ Wie viel deutscher Strom kommt aus Wind und Sonne, und was passiert, wenn beides
 
 ![Die Kamera fliegt aus den Wolken zum Windrad, dann über ein Solarfeld und in die Dämmerung mit dem Strommix](docs/vorschau.webp)
 
-Auf der Wetterseite stehst du vor den Wahrzeichen von 54 Städten, vom Berliner Fernsehturm bis zur Shibuya-Kreuzung in Tokio. Die Vorhersage bestimmt, was passiert: Es regnet, blitzt, schneit oder friert. Von dort fliegst du durch die Wolken hinauf zum Globus und in eine andere Stadt wieder hinunter.
+Auf der Wetterseite stehst du vor den Wahrzeichen von 418 Städten in 204 Ländern und Gebieten, vom Weißen Haus über das Tadsch Mahal bis zur Shibuya-Kreuzung in Tokio. Jede Stadt hat ihr eigenes Bild. Die Vorhersage bestimmt, was passiert: Es regnet, blitzt, schneit oder friert. Von dort fliegst du durch die Wolken hinauf zum Globus und in eine andere Stadt wieder hinunter.
 
-![Shibuya-Kreuzung und Times Square im Regen, London am Abend, Frankfurt bei Nacht, Paris im Schnee und der Globus mit Gradzahlen](docs/wetter.webp)
+![Weißes Haus in Washington, Shibuya-Kreuzung im Regen, Tadsch Mahal am Abend, Québec im Schnee, Bungalows in der Südsee, die Chinesische Mauer, Moskau bei Nacht und der Globus mit Gradzahlen](docs/wetter.webp)
 
 Es gibt keinen eigenen Server. Ein Skript holt die Daten viermal am Tag bei GitHub und legt sie als Dateien zur Seite. Beide Landschaften entstehen live auf der Grafikkarte mit [three.js](https://threejs.org), ohne Fotos, Videos oder fertige 3D-Modelle. Die Diagramme sind selbst geschrieben, ohne Diagrammbibliothek.
 
@@ -26,8 +26,9 @@ Es gibt keinen eigenen Server. Ein Skript holt die Daten viermal am Tag bei GitH
 
 **Wetterseite**
 
-- Vorhersage für 7 Tage an 20 deutschen Orten und in 34 Großstädten weltweit, jeweils in Ortszeit
-- Jede Stadt mit ihrem Wahrzeichen, zum Beispiel Big Ben, Eiffelturm oder die Skyline von Frankfurt
+- Vorhersage für 7 Tage für 418 Städte, davon 27 in Deutschland, jeweils in Ortszeit
+- Jede Stadt mit eigenem Wahrzeichen, zum Beispiel das Hadrianstor in Antalya, Machu Picchu bei Cusco oder der Uluru bei Alice Springs
+- Passende Landschaft dazu: See, Meer, Wiese, Wüste oder Stadtplatz, mit Bäumen von der Birke bis zum Baobab
 - Amtliche Warnungen des Deutschen Wetterdienstes im Wortlaut, nur für die deutschen Orte
 - Acht Wetterlagen und vier Tageszeiten, auch frei wählbar über das Menü
 - Bei einer Glättewarnung geht die Kamera in ein Fischauge knapp über gefrorenen Pfützen
@@ -89,9 +90,9 @@ Wie das Programm funktioniert, steht in [`docs/ERKLAERUNG.md`](docs/ERKLAERUNG.m
 - Die Daten sind nicht live. Angezeigt wird bis zum letzten Tag, für den alle Werte da sind. Das kann ein bis zwei Tage zurückliegen.
 - Gezählt wird nur Strom, der ins öffentliche Netz fließt. Was Fabriken oder Haushalte selbst erzeugen und verbrauchen, fehlt.
 - Das Wetter ist ein einfacher Mittelwert aus wenigen Orten und stammt aus Wettermodellen, nicht aus Messungen am Windrad.
-- Die Wahrzeichen sind vereinfacht und aus einfachen Formen gebaut. Größe und Abstände stimmen nicht, und fast alle Städte liegen hier an einem See. Die Werbung am Times Square und in Shibuya ist erfunden. Berge erscheinen bei Schnee auch in Hamburg, und der Mond steht nicht an seiner echten Stelle.
+- Die Wahrzeichen sind vereinfacht und aus einfachen Formen gebaut. Größe und Abstände stimmen nicht, und viele Städte liegen hier an einem Wasser, das es dort nicht gibt. Manche Ziele stehen für die ganze Gegend: Bei Arusha siehst du den Kilimandscharo, bei Papeete den Berg von Bora Bora. Die Werbung am Times Square und in Shibuya ist erfunden. Berge erscheinen bei Schnee auch in Hamburg, und der Mond steht nicht an seiner echten Stelle.
 - Warnungen werden nur viermal am Tag geholt. Für wichtige Entscheidungen zählt [dwd.de](https://www.dwd.de/).
-- Nicht jedes Land hat eine Stadt zum Hinfliegen.
+- Ein paar kleine Inselgebiete haben keine Stadt zum Hinfliegen.
 - Die Gradzahlen auf der Karte kommen aus einem anderen Wettermodell als die Vorhersage einer Stadt. Sie können etwas abweichen.
 - Der Globus zeigt einen berechneten Zeitpunkt, keine Satellitenbilder. Feine Wolkenränder sind Zufall, nur die Verteilung ist echt.
 - Die Quellen korrigieren Werte nachträglich. Neu geholt werden nur die letzten drei Monate.

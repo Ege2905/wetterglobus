@@ -2,84 +2,14 @@ import {
   beton, dachrot, dunkelstein, fenster, glas, glasblau, gold, haengebruecke, kirche, kupfer, kuppel, licht, marmor, matt, putz, rot,
   saeulen, sandstein, schiefer, stahl, stein, strahler, ziegel, type Bau, type Farbe, type Stoff,
 } from "./bau.ts";
+import { eiffelturm, gruen, huegel, minarett, pagodendach, rote, schale, zifferblatt, zwiebel } from "./teile.ts";
 import type { Bauplan } from "./index.ts";
 import { kachelFuer } from "./material.ts";
-
-const gruen: Farbe = [0.045, 0.085, 0.025];
-const huegel = (r: number) => (Math.cos(Math.min(1, r) * Math.PI) + 1) / 2;
-const rote = (): Stoff => strahler(0.5, 0.13, 0.05);
-
-/** Zwiebelturm der Basilius-Kathedrale. */
-function zwiebel(b: Bau, x: number, z: number, schaft: number, r: number, farbe: Stoff) {
-  b.zylinder(r * 0.95, r * 0.8, schaft, x, 0, z, ziegel, 8);
-  b.zylinder(r * 1.05, r * 1.05, 1.4, x, schaft - 1, z, putz, 8);
-  b.profil([[r * 0.7, 0], [r * 1.15, r * 0.5], [r * 1.25, r], [r * 1.05, r * 1.6], [r * 0.5, r * 2.3], [r * 0.12, r * 2.9], [0, r * 3.5]], x, schaft, z, farbe, 20);
-  for (const s of [0, 1]) b.quader(s ? 0.25 : r * 0.5, s ? r * 0.9 : 0.25, 0.25, x, schaft + r * (s ? 3.4 : 3.9), z, gold);
-}
-
-/** Minarett mit Balkonen. */
-function minarett(b: Bau, x: number, z: number, h: number, s: Stoff) {
-  b.zylinder(2.6, 1.9, h * 0.78, x, 0, z, s, 14);
-  for (const y of [0.42, 0.6, 0.77]) b.zylinder(2.4, 3.3, 1.8, x, h * y, z, s, 14);
-  b.zylinder(1.9, 0.1, h * 0.22, x, h * 0.78, z, schiefer, 14);
-}
-
-/** Asiatisches Dach mit hochgezogenen Ecken. */
-function pagodendach(b: Bau, breit: number, h: number, tief: number, y: number, s: Stoff) {
-  for (const [dreh, w, t] of [[0, breit, tief], [Math.PI / 2, tief, breit], [Math.PI, breit, tief], [-Math.PI / 2, tief, breit]] as const)
-    b.teil(0, y, 0, () => b.flaeche(14, 6, (u, v) => {
-      const q = u * 2 - 1;
-      const eng = 1 - v * 0.72;
-      return [(q * w * eng) / 2, h * v ** 1.5 + (1 - v) ** 2 * Math.abs(q) ** 4 * h * 0.35, (t * (1 - v * 0.95)) / 2];
-    }, s), dreh);
-}
-
-/** Gebogene Schale des Opernhauses. */
-function schale(b: Bau, l: number, h: number, breit: number, s: Stoff) {
-  b.flaeche(20, 20, (u, v) => {
-    const a = (v - 0.5) * Math.PI;
-    const grat = [l * u, h * Math.sin((u * Math.PI) / 2)];
-    return [grat[0] * (1 - 0.35 * Math.abs(Math.sin(a))), grat[1] * Math.cos(a) ** 0.85, breit * u ** 0.6 * Math.sin(a)];
-  }, s);
-}
-
-function eiffelturm(b: Bau, h: number, s: Stoff, unten: number) {
-  const weite = (y: number) => unten * Math.exp((-y / h) * 3.6) + 1.2;
-  const stufen = 26;
-  for (let i = 0; i < stufen; i++) {
-    const [y0, y1] = [i, i + 1].map((k) => h * 0.92 * (k / stufen) ** 1.25);
-    const [w0, w1] = [weite(y0), weite(y1)];
-    const dick = 1 + 1.5 * (1 - i / stufen) ** 2;
-    for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-      b.balken([sx * w0, y0, sz * w0], [sx * w1, y1, sz * w1], dick, s, 4);
-      // Unten hat jedes Bein vier Kanten, oben laufen sie zusammen.
-      const innen = Math.max(0, 1 - y0 / (h * 0.36)) * 0.42;
-      if (innen > 0) {
-        const f = 1 - innen;
-        const g = 1 - Math.max(0, 1 - y1 / (h * 0.36)) * 0.42;
-        b.balken([sx * w0 * f, y0, sz * w0], [sx * w1 * g, y1, sz * w1], dick * 0.8, s, 4);
-        b.balken([sx * w0, y0, sz * w0 * f], [sx * w1, y1, sz * w1 * g], dick * 0.8, s, 4);
-        b.balken([sx * w0 * f, y0, sz * w0], [sx * w1, y1, sz * w1], dick * 0.4, s, 4);
-        b.balken([sx * w0, y0, sz * w0 * f], [sx * w1, y1, sz * w1], dick * 0.4, s, 4);
-      } else {
-        b.balken([sx * w0, y0, sz * w0], [-sx * w1, y1, sz * w1], dick * 0.45, s, 4);
-        b.balken([sx * w0, y0, sz * w0], [sx * w1, y1, -sz * w1], dick * 0.45, s, 4);
-      }
-    }
-  }
-  for (const [y, dick] of [[0.18, 6], [0.36, 5], [0.86, 5]]) { const w = weite(y * h) * 2 + 5; b.quader(w, dick, w, 0, y * h, 0, s); }
-  b.zylinder(1.6, 0.2, h * 0.08, 0, h * 0.92, 0, s, 8);
-  for (let seite = 0; seite < 4; seite++) b.teil(0, 0, 0, () => {
-    for (let i = 0; i < 12; i++) {
-      const p = (k: number): [number, number, number] => { const w = (k / 12) * Math.PI; return [Math.cos(w) * unten * 0.62, h * 0.03 + Math.sin(w) * h * 0.125, unten * 0.72]; };
-      b.balken(p(i), p(i + 1), 1.5, s, 4);
-    }
-  }, (seite * Math.PI) / 2);
-}
 
 export const welt: Record<string, Bauplan> = {
   London: {
     bild: "Big Ben, Parlament und London Eye",
+    baum: "laub", wasser: "braun",
     baue(b) {
       const gelb = strahler(0.42, 0.32, 0.17);
       b.bei(70, -462, () => { // Elizabeth Tower
@@ -127,6 +57,7 @@ export const welt: Record<string, Bauplan> = {
   },
   Paris: {
     bild: "Eiffelturm",
+    baum: "laub", wasser: "gruen",
     baue(b) {
       b.bei(140, -620, () => eiffelturm(b, 330, strahler(0.3, 0.19, 0.1), 61), { dreh: 0.35 });
       b.berg(-200, -1500, 420, 260, 85, huegel, () => [0.2, 0.18, 0.14]);
@@ -136,6 +67,7 @@ export const welt: Record<string, Bauplan> = {
   },
   Rom: {
     bild: "Kolosseum und Petersdom",
+    baum: "pinie", boden: "trocken", wasser: "gruen",
     baue(b) {
       b.bei(150, -510, () => {
         const n = 40;
@@ -160,6 +92,7 @@ export const welt: Record<string, Bauplan> = {
   Barcelona: {
     bild: "Sagrada Família",
     baum: "palme",
+    boden: "strand", wasser: "blau",
     baue(b) {
       b.bei(140, -560, () => {
         const zapfen = (x: number, z: number, h: number, r: number) => {
@@ -179,6 +112,7 @@ export const welt: Record<string, Bauplan> = {
   },
   Lissabon: {
     bild: "Ponte 25 de Abril und Torre de Belém",
+    baum: "pinie", wasser: "blau",
     baue(b) {
       b.bei(70, -520, () => haengebruecke(b, 420, 125, 46, strahler(0.5, 0.1, 0.05)), { y: 0, dreh: 0.12 });
       b.bei(125, -438, () => {
@@ -190,6 +124,7 @@ export const welt: Record<string, Bauplan> = {
   },
   Amsterdam: {
     bild: "Grachtenhäuser und Windmühle",
+    baum: "birke", wasser: "gruen",
     baue(b) {
       const wand: Farbe[] = [[0.27, 0.09, 0.055], [0.12, 0.1, 0.09], [0.36, 0.26, 0.16], [0.2, 0.07, 0.05], [0.4, 0.36, 0.3]];
       let x = -230;
@@ -222,6 +157,7 @@ export const welt: Record<string, Bauplan> = {
   },
   Wien: {
     bild: "Stephansdom und Riesenrad",
+    baum: "herbst", wasser: "blau",
     baue(b) {
       b.bei(65, -520, () => {
         kirche(b, { turm: 66, tuerme: 2, breite: 12, schiff: [100, 32], helm: "spitz", helmhoehe: 22, wand: stein, dach: matt(0.2, 0.18, 0.07) });
@@ -243,6 +179,7 @@ export const welt: Record<string, Bauplan> = {
   Zürich: {
     bild: "Grossmünster und Alpen",
     berge: 0.75,
+    wasser: "tuerkis", boden: "saftig",
     baue(b) {
       b.bei(130, -480, () => {
         for (const x of [-9, 9]) { b.quader(11, 46, 11, x, 0, 0, stein); b.profil([[6, 0], [6.3, 5], [6, 9], [3.4, 13], [2, 15], [2, 18], [0, 26]], x, 46, 0, stein, 8); }
@@ -254,6 +191,7 @@ export const welt: Record<string, Bauplan> = {
   },
   Prag: {
     bild: "Karlsbrücke und Prager Burg",
+    baum: "laub", boden: "saftig",
     baue(b) {
       b.berg(120, -720, 420, 200, 62, huegel, (y) => (y > 40 ? [0.12, 0.11, 0.07] : gruen));
       b.bei(120, -690, () => {
@@ -267,6 +205,7 @@ export const welt: Record<string, Bauplan> = {
   },
   Warschau: {
     bild: "Kulturpalast",
+    baum: "birke",
     baue(b) {
       const w = fenster(0.4, 0.33, 0.23);
       b.bei(130, -640, () => {
@@ -281,6 +220,7 @@ export const welt: Record<string, Bauplan> = {
   },
   Kopenhagen: {
     bild: "Nyhavn",
+    baum: null, wasser: "blau",
     baue(b) {
       const bunt: Farbe[] = [[0.55, 0.3, 0.04], [0.45, 0.08, 0.05], [0.1, 0.2, 0.34], [0.5, 0.46, 0.36], [0.5, 0.2, 0.05], [0.13, 0.27, 0.2]];
       let x = -230;
@@ -299,6 +239,7 @@ export const welt: Record<string, Bauplan> = {
   },
   Stockholm: {
     bild: "Stadshuset und Gamla Stan",
+    baum: "birke", wasser: "blau",
     baue(b) {
       b.bei(140, -460, () => {
         b.quader(16, 82, 16, 45, -3, 0, ziegel); b.quader(10, 12, 10, 45, 79, 0, kupfer); b.pyramide(11, 7, 11, 45, 91, 0, kupfer, 0.3); b.zylinder(2, 0.2, 8, 45, 98, 0, gold, 8);
@@ -311,6 +252,7 @@ export const welt: Record<string, Bauplan> = {
   },
   Athen: {
     bild: "Akropolis mit Parthenon",
+    baum: "zypresse", boden: "trocken",
     baue(b) {
       b.berg(120, -600, 190, 110, 78, (r) => (r < 0.62 ? 1 : Math.max(0, 1 - ((r - 0.62) / 0.38) ** 0.8)), (y) => (y > 18 ? [0.3, 0.25, 0.18] : [0.12, 0.12, 0.06]));
       b.bei(105, -590, () => {
@@ -327,6 +269,7 @@ export const welt: Record<string, Bauplan> = {
   },
   Istanbul: {
     bild: "Hagia Sophia und Blaue Moschee",
+    baum: "zypresse", wasser: "blau",
     baue(b) {
       const blei = strahler(0.27, 0.31, 0.35);
       const moschee = (x: number, z: number, wand: Stoff, m: number, minarette: [number, number][]) => b.bei(x, z, () => {
@@ -343,6 +286,7 @@ export const welt: Record<string, Bauplan> = {
   },
   Moskau: {
     bild: "Basilius-Kathedrale und Kreml",
+    baum: "birke", boden: "saftig",
     baue(b) {
       const [blau, gruenlich, gelb] = [strahler(0.08, 0.2, 0.42), strahler(0.08, 0.3, 0.16), strahler(0.6, 0.38, 0.08)];
       b.bei(90, -475, () => {
@@ -365,6 +309,7 @@ export const welt: Record<string, Bauplan> = {
   "New York": { bild: "Times Square", strasse: "broadway", baue: timesSquare },
   Toronto: {
     bild: "CN Tower",
+    baum: "herbst", wasser: "blau",
     baue(b) {
       b.bei(150, -920, () => {
         for (const w of [0, 1, 2]) b.teil(0, 0, 0, () => b.flaeche(1, 20, (u, v) => [(u - 0.5) * 6, v * 330, 3 + 26 * (1 - v) ** 2.4], beton), (w * Math.PI * 2) / 3);
@@ -379,6 +324,7 @@ export const welt: Record<string, Bauplan> = {
   },
   "San Francisco": {
     bild: "Golden Gate Bridge",
+    baum: "zypresse", boden: "trocken", wasser: "blau",
     baue(b) {
       b.berg(420, -1000, 420, 420, 190, huegel, (y) => (y > 30 ? [0.16, 0.13, 0.06] : gruen));
       b.berg(-60, -1500, 760, 380, 230, huegel, () => [0.13, 0.115, 0.055]);
@@ -388,6 +334,7 @@ export const welt: Record<string, Bauplan> = {
   "Mexiko-Stadt": {
     bild: "Engel der Unabhängigkeit",
     berge: 0.4,
+    baum: "kaktus", boden: "trocken",
     baue(b) {
       b.bei(125, -450, () => {
         for (let i = 0; i < 4; i++) b.zylinder(14 - i * 2, 14 - i * 2, 1.4, 0, i * 1.4, 0, stein, 32);
@@ -402,6 +349,7 @@ export const welt: Record<string, Bauplan> = {
   "Rio de Janeiro": {
     bild: "Christusstatue und Zuckerhut",
     baum: "palme",
+    boden: "strand", wasser: "blau",
     baue(b) {
       const fels = (y: number): Farbe => (y > 90 ? [0.17, 0.14, 0.12] : gruen);
       b.berg(260, -900, 150, 170, 290, (r) => Math.max(0, 1 - r ** 2.6) ** 0.75, fels);
@@ -418,6 +366,7 @@ export const welt: Record<string, Bauplan> = {
   },
   "Buenos Aires": {
     bild: "Obelisk",
+    baum: "laub", wasser: "braun",
     baue(b) {
       b.bei(115, -460, () => { b.quader(9, 4, 9, 0, 0, 0, putz); b.pyramide(6.8, 60, 6.8, 0, 4, 0, putz, 0.52); b.pyramide(3.55, 4, 3.55, 0, 64, 0, putz); }, { mass: 1.9 });
       b.stadt("hell", 330, [22, 50], [[60, 170, -640, -400]]);
@@ -426,7 +375,7 @@ export const welt: Record<string, Bauplan> = {
   },
   Kairo: {
     bild: "Pyramiden von Gizeh und Sphinx",
-    sand: true,
+    boden: "wueste",
     baum: "palme",
     baue(b) {
       const kalk = strahler(0.42, 0.31, 0.18);
@@ -444,6 +393,7 @@ export const welt: Record<string, Bauplan> = {
   },
   Kapstadt: {
     bild: "Tafelberg",
+    baum: "pinie", wasser: "blau",
     baue(b) {
       // Steile Wand mit flachem Rücken
       b.berg(120, -2100, 1150, 520, 560, (r) => (r < 0.72 ? 1 - r * 0.03 : Math.max(0, 1 - ((r - 0.72) / 0.28) ** 0.55 * 0.66 - Math.max(0, r - 0.72))), (y) => (y > 230 ? [0.2, 0.175, 0.15] : y > 120 ? [0.12, 0.12, 0.06] : gruen));
@@ -455,6 +405,7 @@ export const welt: Record<string, Bauplan> = {
   },
   Nairobi: {
     bild: "Kenyatta-Konferenzzentrum",
+    baum: "akazie", boden: "savanne",
     baue(b) {
       b.bei(130, -560, () => {
         b.zylinder(18, 18, 96, 0, 0, 0, fenster(0.32, 0.2, 0.13), 32); b.zylinder(23, 23, 6, 0, 92, 0, beton, 32); b.zylinder(23, 14, 6, 0, 98, 0, stein, 32);
@@ -466,8 +417,9 @@ export const welt: Record<string, Bauplan> = {
   },
   Dubai: {
     bild: "Burj Khalifa und Burj al Arab",
-    sand: true,
+    boden: "wueste",
     baum: "palme",
+    wasser: "tuerkis",
     baue(b) {
       const silber = glas(0.15, 0.19, 0.24);
       b.bei(120, -1330, () => {
@@ -486,6 +438,7 @@ export const welt: Record<string, Bauplan> = {
   Mumbai: {
     bild: "Gateway of India und Taj Mahal Palace",
     baum: "palme",
+    wasser: "braun", boden: "trocken",
     baue(b) {
       const basalt = strahler(0.42, 0.29, 0.15);
       b.bei(90, -450, () => {
@@ -502,6 +455,7 @@ export const welt: Record<string, Bauplan> = {
   },
   Peking: {
     bild: "Himmelstempel",
+    baum: "laub", wasser: "gruen",
     baue(b) {
       const blau = strahler(0.05, 0.12, 0.3);
       b.bei(130, -480, () => {
@@ -519,6 +473,7 @@ export const welt: Record<string, Bauplan> = {
   },
   Shanghai: {
     bild: "Oriental Pearl Tower und Shanghai Tower",
+    baum: "bambus", wasser: "braun",
     baue(b) {
       const rosa = strahler(0.45, 0.12, 0.2);
       b.bei(75, -760, () => {
@@ -545,6 +500,7 @@ export const welt: Record<string, Bauplan> = {
   },
   Seoul: {
     bild: "N Seoul Tower und Palast Gyeongbokgung",
+    baum: "kirsche",
     baue(b) {
       b.berg(200, -1050, 520, 330, 240, huegel, () => gruen);
       b.bei(200, -1050, () => { b.zylinder(6, 4.5, 110, 0, 0, 0, beton); b.profil([[5, 0], [14, 6], [14, 22], [10, 28], [4, 30]], 0, 98, 0, stahl); b.zylinder(14.3, 14.3, 4, 0, 108, 0, licht(0.4, 0.9, 1.3)); b.zylinder(3, 0.4, 100, 0, 128, 0, putz, 8); }, { y: 232 });
@@ -560,6 +516,7 @@ export const welt: Record<string, Bauplan> = {
   Singapur: {
     bild: "Marina Bay Sands",
     baum: "palme",
+    boden: "saftig", wasser: "gruen",
     baue(b) {
       b.bei(150, -560, () => {
         for (const x of [-95, 0, 95]) for (const s of [-1, 1]) b.fuege(b.scheibe([[s * 4, 0], [s * 24, 0], [s * 11, 95], [s * 8, 190], [0, 190], [0, 95]], 42).rotateY(Math.PI / 2 + x * 0.0016).translate(x, 0, 0), glas(0.16, 0.2, 0.23));
@@ -575,6 +532,7 @@ export const welt: Record<string, Bauplan> = {
   Bangkok: {
     bild: "Wat Arun",
     baum: "palme",
+    boden: "saftig", wasser: "braun",
     baue(b) {
       const prang = (x: number, z: number, h: number, r: number) => {
         for (let i = 0; i < 7; i++) b.quader(r * (2 - i * 0.16), h * 0.06, r * (2 - i * 0.16), x, i * h * 0.06, z, i % 2 ? marmor : putz);
@@ -589,7 +547,7 @@ export const welt: Record<string, Bauplan> = {
   },
   "Kuala Lumpur": {
     bild: "Petronas Towers",
-    baum: "palme",
+    baum: "dschungel", boden: "saftig",
     baue(b) {
       const g = glas(0.2, 0.23, 0.25);
       for (const x of [105, 205]) b.bei(x, -900, () => {
@@ -605,6 +563,7 @@ export const welt: Record<string, Bauplan> = {
   },
   Sydney: {
     bild: "Opernhaus und Harbour Bridge",
+    baum: "laub", wasser: "blau",
     baue(b) {
       const weiss = strahler(0.72, 0.7, 0.65);
       b.bei(155, -430, () => {
@@ -630,12 +589,6 @@ export const welt: Record<string, Bauplan> = {
     },
   },
 };
-
-/** Runde Scheibe an der Vorderseite eines Turms. */
-function zifferblatt(b: Bau, r: number, tief: number, z: number) {
-  const kreis = Array.from({ length: 32 }, (_, i): [number, number] => [Math.cos((i / 32) * Math.PI * 2) * r, Math.sin((i / 32) * Math.PI * 2) * r]);
-  return b.scheibe(kreis, tief).translate(0, 0, z);
-}
 
 type Tafelmasse = [breit: number, h: number, x: number, y: number, z: number, dreh: number];
 /** Leuchtende Werbetafel mit Rahmen. */
@@ -743,7 +696,7 @@ function shibuya(b: Bau) {
 }
 
 /** Auto aus wenigen Flächen, entlang der z-Achse. Man sieht entweder die Scheinwerfer oder die Rücklichter. */
-function auto(b: Bau, x: number, z: number, lack: Stoff, taxi: boolean, vorne: boolean) {
+export function auto(b: Bau, x: number, z: number, lack: Stoff, taxi: boolean, vorne: boolean) {
   b.bei(x, z, () => {
     b.fuege(b.scheibe([[-2.4, 0.4], [2.4, 0.4], [2.45, 0.85], [1.5, 0.98], [0.85, 1.5], [-1.1, 1.52], [-1.9, 1.02], [-2.4, 0.95]], 1.8).rotateY(Math.PI / 2), lack);
     b.fuege(b.scheibe([[1.25, 1.02], [0.78, 1.42], [-1.02, 1.44], [-1.65, 1.04]], 1.84).rotateY(Math.PI / 2), matt(0.012, 0.014, 0.018));

@@ -2,10 +2,10 @@
  * Holt die Daten der Wetterseite: Vorhersage, amtliche Warnungen und die Weltkarte für den Globus.
  * Läuft bei GitHub vor jedem Bau der Seite. Von Hand: `npm run wetter`
  */
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { crc32, deflateSync } from "node:zlib";
 import { leseGrib, type Karte } from "../src/daten/grib.ts";
-import { vorhersagefelder, weltgrenzen, wetterorte, type Vorhersage, type Vorhersagefeld, type Warnung } from "../src/daten/orte.ts";
+import { ortsdatei, vorhersagefelder, weltgrenzen, wetterorte, type Vorhersage, type Vorhersagefeld, type Warnung, type Wetterort } from "../src/daten/orte.ts";
 import { STUNDE } from "../src/daten/zeit.ts";
 import { hole, holeJson } from "./abruf.ts";
 
@@ -19,10 +19,13 @@ type Alarm = Record<"headline_de" | "description_de" | "event_de" | "onset" | "e
   event_code: number | null;
 };
 
-async function holeVorhersage(): Promise<Vorhersage> {
+/** So viele Orte passen in eine Anfrage. Alle auf einmal wären eine zu lange Adresse. */
+const PAKET = 100;
+
+async function holeVorhersagen(orte: Wetterort[]): Promise<Vorhersage[]> {
   const frage = new URLSearchParams({
-    latitude: wetterorte.map((o) => o.breite).join(),
-    longitude: wetterorte.map((o) => o.laenge).join(),
+    latitude: orte.map((o) => o.breite).join(),
+    longitude: orte.map((o) => o.laenge).join(),
     hourly: Object.values(vorhersagefelder).join(),
     wind_speed_unit: "ms",
     timeformat: "unixtime",
@@ -30,11 +33,12 @@ async function holeVorhersage(): Promise<Vorhersage> {
     forecast_hours: "168",
   });
   const antwort = (await holeJson(`https://api.open-meteo.com/v1/forecast?${frage}`)) as Meteo[];
-  if (!Array.isArray(antwort) || antwort.length !== wetterorte.length)
+  if (!Array.isArray(antwort) || antwort.length !== orte.length)
     throw new Error("Open-Meteo hat ein unbekanntes Format geliefert");
-  const zeit = antwort[0].hourly.time as number[];
-  const orte = await Promise.all(
-    wetterorte.map(async (ort, i) => {
+  return Promise.all(
+    orte.map(async (ort, i) => {
+      const zeit = antwort[i].hourly.time as number[];
+      if (zeit.some((z, k) => z !== zeit[0] + k * STUNDE)) throw new Error(`Open-Meteo: Stunden fehlen für ${ort.name}`);
       const felder = Object.entries(vorhersagefelder) as [Vorhersagefeld, string][];
       const werte = Object.fromEntries(
         felder.map(([feld, name]) => {
@@ -43,10 +47,20 @@ async function holeVorhersage(): Promise<Vorhersage> {
           return [feld, liste];
         }),
       ) as Record<Vorhersagefeld, (number | null)[]>;
-      return { ...ort, werte, warnungen: ort.land === "Deutschland" ? await holeWarnungen(ort.breite, ort.laenge) : [] };
+      const warnungen = ort.land === "Deutschland" ? await holeWarnungen(ort.breite, ort.laenge) : [];
+      return { geholt: jetzt, beginn: zeit[0], werte, warnungen };
     }),
   );
-  return { geholt: jetzt, zeit, orte };
+}
+
+/** Holt alle Orte nacheinander in Paketen und schreibt erst, wenn alles da ist. */
+async function holeOrte() {
+  const alle: Vorhersage[] = [];
+  for (let i = 0; i < wetterorte.length; i += PAKET) alle.push(...(await holeVorhersagen(wetterorte.slice(i, i + PAKET))));
+  await rm(new URL("orte/", ORDNER), { recursive: true, force: true });
+  await mkdir(new URL("orte/", ORDNER), { recursive: true });
+  await Promise.all(alle.map((v, i) => writeFile(new URL(ortsdatei(wetterorte[i].name), ORDNER), JSON.stringify(v) + "\n")));
+  console.log(`Vorhersage: ${alle.length} Orte, ${alle.reduce((n, v) => n + v.warnungen.length, 0)} Warnungen`);
 }
 
 async function holeWarnungen(breite: number, laenge: number): Promise<Warnung[]> {
@@ -164,6 +178,4 @@ async function holeWelt() {
 }
 
 await mkdir(ORDNER, { recursive: true });
-const [vorhersage] = await Promise.all([holeVorhersage(), holeWelt()]);
-await writeFile(new URL("vorhersage.json", ORDNER), JSON.stringify(vorhersage) + "\n");
-console.log(`Vorhersage: ${vorhersage.orte.length} Orte, ${vorhersage.orte.reduce((n, o) => n + o.warnungen.length, 0)} Warnungen`);
+await Promise.all([holeOrte(), holeWelt()]);

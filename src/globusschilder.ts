@@ -4,6 +4,25 @@ import type { Globus } from "./szene/globus.ts";
 import type { Weltkarte } from "./szene/weltkarte.ts";
 import { html } from "./svg.ts";
 
+/** Diese Städte bekommen ihr Schild zuerst, wenn es eng wird. */
+const zuerst = [
+  "Berlin", "London", "Paris", "Rom", "Madrid", "Moskau", "Istanbul", "Kairo", "New York", "Mexiko-Stadt", "Bogotá", "Lima", "Santiago de Chile",
+  "Buenos Aires", "São Paulo", "Lagos", "Nairobi", "Kapstadt", "Riad", "Delhi", "Peking", "Tokio", "Singapur", "Sydney", "Auckland",
+];
+
+/** Reihenfolge der Schilder: große Namen, dann die Hauptmarke jedes Landes, dann seine zweite Stadt und so weiter. */
+export function schildfolge<T extends Wetterort>(orte: T[]): T[] {
+  const imLand = new Map<string, number>();
+  const rang = orte.map((ort) => {
+    const platz = zuerst.indexOf(ort.name);
+    // Deutsche Städte stehen alphabetisch in der Liste. Sie sollen den Nachbarländern nicht den Platz nehmen.
+    const nummer = (imLand.get(ort.land) ?? 0) + (ort.land === "Deutschland" ? 0.5 : 0);
+    imLand.set(ort.land, (imLand.get(ort.land) ?? 0) + 1);
+    return { ort, rang: platz >= 0 ? platz - zuerst.length : nummer };
+  });
+  return rang.sort((a, b) => a.rang - b.rang).map(({ ort }) => ort);
+}
+
 type Kasten = [links: number, oben: number, rechts: number, unten: number];
 type Schild = { laenge: number; breite: number; ort: Wetterort | null; element: HTMLElement; b: number; h: number; sichtbar: boolean };
 
@@ -32,9 +51,7 @@ export class Globusschilder {
     this.huelle = huelle;
     this.globus = globus;
     this.karte = karte;
-    // Zuerst die Hauptmarken der Länder, damit bei wenig Platz nicht nur deutsche Städte zu sehen sind.
-    const wichtig = (o: Wetterort) => (o.land !== "Deutschland" || o.name === "Berlin" ? 0 : 1);
-    this.staedte = [...orte].sort((a, b) => wichtig(a) - wichtig(b)).map((ort) => {
+    this.staedte = schildfolge(orte).map((ort) => {
       const grad = html("b", {}, this.grad(ort.laenge, ort.breite));
       return this.neu(ort.laenge, ort.breite, ort, html("span", { class: "stadt" }, html("i", {}), `${ort.name} `, grad));
     });
