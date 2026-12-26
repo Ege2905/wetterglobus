@@ -1,0 +1,83 @@
+name: Daten holen, prüfen und veröffentlichen
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Zeiten in UTC. Krumme Minuten, weil zur vollen Stunde viele Aufgaben warten.
+    - cron: "23 4,16 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Zwei Läufe auf demselben Zweig dürfen sich nicht überholen.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  daten:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run daten
+      # Fehlerhafte Daten werden nicht gespeichert, dann bleibt die Seite beim alten Stand.
+      - run: npm test
+      - name: Neue Daten speichern
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/daten
+          git diff --cached --quiet || git commit -m "Neue Daten"
+          git pull --rebase
+          git push
+
+  pruefen:
+    needs: daten
+    # Bei einem Push wird "daten" übersprungen, das ist in Ordnung.
+    if: ${{ !cancelled() && needs.daten.result != 'failure' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Nach dem Holen zählt der neueste Stand von main, nicht der vom Start des Laufs.
+          ref: ${{ needs.daten.result == 'success' && 'main' || github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: dist
+
+  veroeffentlichen:
+    needs: pruefen
+    if: ${{ !cancelled() && needs.pruefen.result == 'success' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4

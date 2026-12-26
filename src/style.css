@@ -1,0 +1,594 @@
+:root {
+  --nacht: #07080d;
+  --flaeche: #0d0f17;
+  --perle: #f1ece2;
+  --leise: #a9aab6;
+  --linie: rgb(241 236 226 / 0.2);
+  --gitter: rgb(241 236 226 / 0.1);
+  --wind: #6c8ff7;
+  --sonne: #c98a10;
+  --erneuerbar: #17a084;
+  --kohle: #c8553d;
+  --gas: #9b72d6;
+  --sonstige: #6f7690;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--nacht);
+  color: var(--perle);
+  font: 400 1rem/1.5 "Hanken Grotesk Variable", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+main {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 2rem clamp(1.25rem, 4vw, 3rem) 3rem;
+}
+
+h1,
+h2,
+h3,
+p,
+figure,
+ol {
+  margin: 0;
+  padding: 0;
+  text-wrap: pretty;
+}
+
+h1 {
+  font: 400 2.15rem/1 "Bodoni Moda Variable", serif;
+  font-variation-settings: "opsz" 28;
+  letter-spacing: -0.03em;
+}
+
+h2 {
+  font-size: 1.1875rem;
+  font-weight: 400;
+}
+
+h3 {
+  font-size: 1.1875rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+a {
+  color: var(--perle);
+  text-underline-offset: 0.2em;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--perle);
+  outline-offset: 4px;
+}
+
+.leise {
+  color: var(--leise);
+  font-size: 0.9375rem;
+}
+
+.unsichtbar {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.textknopf {
+  text-decoration: underline;
+  text-decoration-color: var(--linie);
+  text-underline-offset: 0.25em;
+}
+
+.textknopf:hover {
+  text-decoration-color: currentcolor;
+}
+
+/* Beim Laden bleibt das alte Bild stehen, nur blasser. */
+main > section {
+  transition: opacity 0.2s;
+}
+
+main[aria-busy="true"] > section {
+  opacity: 0.4;
+}
+
+/* ---- Kopf ---- */
+
+header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1.25rem 2rem;
+  align-items: end;
+  margin-bottom: 2.25rem;
+}
+
+h1,
+.meldung {
+  grid-column: 1 / -1;
+}
+
+.kernzahl {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  max-width: 28rem;
+  font-size: 1.1875rem;
+  line-height: 1.35;
+}
+
+.kernzahl strong {
+  flex: none;
+  font-size: 4.5rem;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.zeitraum {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: end;
+}
+
+.laengen {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  border: 1px solid var(--linie);
+  background: var(--linie);
+}
+
+.laengen button {
+  padding: 0.5rem 1.1rem;
+  background: var(--nacht);
+  white-space: nowrap;
+  transition:
+    background 0.3s,
+    color 0.3s;
+}
+
+.laengen button:hover {
+  background: #1f212a;
+}
+
+.laengen button[aria-pressed="true"] {
+  background: var(--perle);
+  color: var(--nacht);
+}
+
+.blaettern {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-right: -0.75rem;
+}
+
+.blaettern span {
+  text-wrap: balance;
+  min-width: 17rem;
+  text-align: center;
+}
+
+.blaettern button {
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.meldung {
+  padding: 0.75rem 1rem;
+  background: var(--flaeche);
+}
+
+.meldung button {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+/* ---- Farben der Gruppen ---- */
+
+.wind {
+  --farbe: var(--wind);
+}
+
+.sonne {
+  --farbe: var(--sonne);
+}
+
+.erneuerbar {
+  --farbe: var(--erneuerbar);
+}
+
+.kohle {
+  --farbe: var(--kohle);
+}
+
+.gas {
+  --farbe: var(--gas);
+}
+
+.sonstige {
+  --farbe: var(--sonstige);
+}
+
+/* ---- Strommix ---- */
+
+.mix {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19rem;
+  gap: 2.5rem;
+}
+
+svg {
+  display: block;
+}
+
+.verlauf {
+  min-height: 33rem;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+svg text {
+  fill: var(--leise);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+svg .titel {
+  fill: var(--perle);
+}
+
+svg .rechts {
+  text-anchor: end;
+}
+
+svg .mitte {
+  text-anchor: middle;
+}
+
+svg .gitter {
+  stroke: var(--gitter);
+}
+
+svg .flaeche {
+  fill: var(--farbe);
+}
+
+svg .rand {
+  stroke: var(--nacht);
+  stroke-width: 1;
+}
+
+svg .verbrauch {
+  fill: none;
+  stroke: var(--perle);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+svg .linie {
+  fill: none;
+  stroke: var(--farbe);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+svg .zeiger {
+  stroke: var(--perle);
+  pointer-events: none;
+}
+
+.aufteilung {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+}
+
+.balken {
+  display: flex;
+  gap: 2px;
+  height: 1.75rem;
+}
+
+.balken i {
+  flex: 0 1 0;
+  min-width: 0;
+  background: var(--farbe);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+th {
+  font-weight: 400;
+  text-align: left;
+}
+
+td,
+thead th + th {
+  text-align: right;
+}
+
+.aufteilung th,
+.aufteilung td {
+  padding: 0.2rem 0;
+}
+
+.aufteilung td:last-child,
+.aufteilung th:last-child {
+  width: 3.75rem;
+}
+
+.aufteilung thead {
+  color: var(--leise);
+  font-size: 0.8125rem;
+}
+
+.aufteilung tbody th i,
+.strich {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: 0.65rem;
+  background: var(--farbe);
+}
+
+.strich {
+  height: 2px;
+  background: var(--perle);
+  vertical-align: middle;
+}
+
+.aufteilung tfoot tr:first-child > * {
+  border-top: 1px solid var(--linie);
+}
+
+.aufteilung tbody tr:last-child > * {
+  padding-bottom: 0.5rem;
+}
+
+.aufteilung tfoot tr:first-child > * {
+  padding-top: 0.5rem;
+}
+
+#differenz {
+  min-height: 2.8rem;
+}
+
+#loslassen {
+  justify-self: start;
+}
+
+#loslassen.weg {
+  visibility: hidden;
+}
+
+/* ---- Wetter ---- */
+
+.wetter {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.5rem;
+  margin-top: 3rem;
+}
+
+figcaption {
+  margin-bottom: 1rem;
+}
+
+.achsenname {
+  font-size: 0.8125rem;
+}
+
+.feld {
+  min-height: 16rem;
+  touch-action: pan-y;
+}
+
+.wolke circle {
+  fill: var(--farbe);
+  fill-opacity: 0.5;
+}
+
+svg .schnitt,
+svg .schnittrand {
+  fill: none;
+  stroke: var(--perle);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+svg .schnittrand {
+  stroke: var(--nacht);
+  stroke-width: 6;
+}
+
+svg .gewaehlt {
+  fill: var(--farbe);
+  stroke: var(--perle);
+  stroke-width: 2;
+}
+
+/* ---- Erkenntnisse ---- */
+
+.erkenntnisse {
+  margin-top: 3.5rem;
+}
+
+.erkenntnisse ol {
+  margin-top: 0.75rem;
+  list-style: none;
+}
+
+.erkenntnisse li {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 0.5rem 2.5rem;
+  padding-block: 1.25rem;
+  border-top: 1px solid var(--linie);
+}
+
+.erkenntnisse li p {
+  max-width: 38rem;
+}
+
+.erkenntnisse li button {
+  grid-column: 2;
+  justify-self: start;
+}
+
+/* ---- Tabelle und Fuß ---- */
+
+details {
+  padding-block: 1.25rem;
+  border-block: 1px solid var(--linie);
+}
+
+summary {
+  cursor: pointer;
+}
+
+.rollen {
+  overflow: auto;
+  max-height: 26rem;
+  margin-top: 1rem;
+}
+
+.rollen caption {
+  padding-bottom: 0.5rem;
+  color: var(--leise);
+  text-align: left;
+}
+
+.rollen th,
+.rollen td {
+  padding: 0.3rem 0.75rem;
+  white-space: nowrap;
+}
+
+.rollen thead th {
+  position: sticky;
+  top: 0;
+  background: var(--flaeche);
+}
+
+footer {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 52rem;
+  margin-top: 1.5rem;
+  color: var(--leise);
+  font-size: 0.9375rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+@media (max-width: 60rem) {
+  header,
+  .mix {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .zeitraum {
+    justify-items: start;
+  }
+
+  /* Der Balken steht über dem Verlauf. So sieht man ihn, während der Finger darüberfährt. */
+  .mix {
+    gap: 1rem;
+  }
+
+  .aufteilung {
+    display: contents;
+  }
+
+  #wann,
+  .balken {
+    order: -1;
+  }
+
+  .blaettern {
+    margin-left: -0.75rem;
+  }
+}
+
+@media (max-width: 44rem) {
+  main {
+    padding-top: 1.5rem;
+  }
+
+  .kernzahl strong {
+    font-size: 3.5rem;
+  }
+
+  .zeitraum,
+  .laengen,
+  .blaettern {
+    width: 100%;
+  }
+
+  .laengen button {
+    padding-inline: 0.25rem;
+  }
+
+  .blaettern {
+    justify-content: space-between;
+    width: calc(100% + 1.5rem);
+  }
+
+  .blaettern span {
+    min-width: 0;
+  }
+
+  .verlauf {
+    min-height: 28rem;
+  }
+
+  .wetter,
+  .erkenntnisse li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .erkenntnisse li button {
+    grid-column: 1;
+  }
+}
