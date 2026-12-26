@@ -169,13 +169,18 @@
     visibility 0.7s;
 }
 
+/* Hinter der Schrift leuchten dort bunte Tafeln. */
+.bodenansicht.bunt {
+  background: linear-gradient(to right, rgb(7 8 13 / 0.82), rgb(7 8 13 / 0.6) 20rem, transparent 34rem);
+}
+
 .weg-geblendet {
   visibility: hidden;
   opacity: 0;
 }
 
 .bodenansicht :is(select, button, .warnungen, .verlauf),
-.globusansicht :is(button) {
+.globusansicht :is(button, select) {
   pointer-events: auto;
 }
 
@@ -272,6 +277,75 @@ svg .wert {
 }
 
 /* ---- Globus ---- */
+
+.schilder {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  text-shadow: 0 0 3px #07080d, 0 0 6px rgb(7 8 13 / 0.9), 0 1px 2px #07080d;
+}
+
+.schilder span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.schilder .gradzahl {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.schilder .stadt {
+  font-size: 0.9375rem;
+}
+
+.schilder .stadt b {
+  font-weight: 700;
+}
+
+.schilder .stadt i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 0.35rem;
+  border: 2px solid var(--perle);
+  border-radius: 50%;
+  background: var(--nacht);
+}
+
+.punkt dl + .leise {
+  margin-top: 0.7rem;
+}
+
+.punkt .staedte {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.9rem;
+}
+
+.punkt .staedte button {
+  min-height: 1.9rem;
+  text-decoration: underline;
+  text-decoration-color: rgb(241 236 226 / 0.4);
+  text-underline-offset: 0.25em;
+}
+
+.punkt .staedte select {
+  min-height: 2.5rem;
+  padding: 0 0.7rem;
+  border: 1px solid rgb(241 236 226 / 0.45);
+  background: #16181f;
+  color: var(--perle);
+  font: inherit;
+}
+
+.punkt .staedte button:hover {
+  text-decoration-color: currentcolor;
+}
 
 .globusansicht .ort {
   max-width: 22rem;
@@ -392,6 +466,19 @@ svg .wert {
 
   .punkt {
     margin-top: 0.4rem;
+  }
+
+  .legende {
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 0.9rem;
+    width: 100%;
+    font-size: 0.8125rem;
+  }
+
+  .legende i,
+  .legende .enden {
+    width: 100%;
   }
 }
 

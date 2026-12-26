@@ -138,7 +138,7 @@ export class Bild extends Pass {
           if (tiefe < 1.0) {
             float weite = length(ende - uKamera);
             float tief = exp(-max(ende.y, 0.0) / 190.0); // Im Tal liegt mehr Dunst.
-            float dunst = 1.0 - exp(-weite * ((0.00010 + 0.00022 * tief) * uDunst + uNebel * uNebel * 0.020));
+            float dunst = 1.0 - exp(-weite * ((0.00010 + 0.00022 * tief) * uDunst + uNebel * uNebel * 0.0060));
             farbe = mix(farbe, himmelsfarbe(vec3(r.x, min(r.y, 0.03), r.z)), dunst);
           }
           // Die kleinen Wolken weich vergrößern.

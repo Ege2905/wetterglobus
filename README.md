@@ -4,9 +4,9 @@ Wie viel deutscher Strom kommt aus Wind und Sonne, und was passiert, wenn beides
 
 ![Die Kamera fliegt aus den Wolken zum Windrad, dann über ein Solarfeld und in die Dämmerung mit dem Strommix](docs/vorschau.webp)
 
-Auf der Wetterseite stehst du an einem See, und die Vorhersage bestimmt, was passiert: Es regnet, blitzt, schneit oder friert. Von dort fliegst du durch die Wolken hinauf zum Globus.
+Auf der Wetterseite stehst du vor den Wahrzeichen von 54 Städten, vom Berliner Fernsehturm bis zum Times Square. Die Vorhersage bestimmt, was passiert: Es regnet, blitzt, schneit oder friert. Von dort fliegst du durch die Wolken hinauf zum Globus und in eine andere Stadt wieder hinunter.
 
-![Regen, Gewitter, Schnee mit Bergen, Glatteis im Fischauge und der Globus mit Wind und Wolken](docs/wetter.webp)
+![Times Square im Regen, London am Abend, Frankfurt bei Nacht, Paris im Schnee und der Globus mit Gradzahlen](docs/wetter.webp)
 
 Es gibt keinen eigenen Server. Ein Skript holt die Daten viermal am Tag bei GitHub und legt sie als Dateien zur Seite. Beide Landschaften entstehen live auf der Grafikkarte mit [three.js](https://threejs.org), ohne Fotos, Videos oder fertige 3D-Modelle. Die Diagramme sind selbst geschrieben, ohne Diagrammbibliothek.
 
@@ -26,12 +26,15 @@ Es gibt keinen eigenen Server. Ein Skript holt die Daten viermal am Tag bei GitH
 
 **Wetterseite**
 
-- Vorhersage für 7 Tage an 20 Orten, dazu amtliche Warnungen des Deutschen Wetterdienstes im Wortlaut
+- Vorhersage für 7 Tage an 20 deutschen Orten und in 34 Großstädten weltweit, jeweils in Ortszeit
+- Jede Stadt mit ihrem Wahrzeichen, zum Beispiel Big Ben, Eiffelturm oder die Skyline von Frankfurt
+- Amtliche Warnungen des Deutschen Wetterdienstes im Wortlaut, nur für die deutschen Orte
 - Acht Wetterlagen und vier Tageszeiten, auch frei wählbar über das Menü
 - Bei einer Glättewarnung geht die Kamera in ein Fischauge knapp über gefrorenen Pfützen
 - Bei Schnee stehen Berge um den zugeschneiten See
 - Diagramme für Niederschlagswahrscheinlichkeit und UV-Index, jede Stunde zeigt ihr Wetter im Bild
-- Globus mit Wolken, Wind, Niederschlag und Temperatur, Ländernamen und Werten für jeden Punkt der Erde
+- Globus mit Wolken, Wind, Niederschlag und Temperatur. Die Gradzahlen stehen direkt auf der Karte
+- Vom Globus aus in jede der 54 Städte hineinfliegen
 
 ## Bedienung
 
@@ -50,8 +53,9 @@ Auf der Wetterseite:
 |---|---|
 | Menü oben links | Wetterlage und Tageszeit wählen |
 | Ziehen oder Pfeiltasten im Bild | Umsehen, auf dem Globus drehen |
-| Mausrad oder zwei Finger | Herauszoomen zum Globus, über Deutschland wieder hinein |
-| Klick auf den Globus | Land und Wetter an diesem Punkt |
+| Mausrad oder zwei Finger | Herauszoomen zum Globus, nah an einer Stadt wieder hinein |
+| Klick auf einen Städtenamen | In diese Stadt fliegen |
+| Klick auf den Globus | Land, Wetter und Städte dort |
 | Maus oder Pfeiltasten im Diagramm | Andere Stunde zeigen, ein Klick hält sie fest |
 
 ## Lokal starten
@@ -82,8 +86,10 @@ Wie das Programm funktioniert, steht in [`docs/ERKLAERUNG.md`](docs/ERKLAERUNG.m
 - Die Daten sind nicht live. Angezeigt wird bis zum letzten Tag, für den alle Werte da sind. Das kann ein bis zwei Tage zurückliegen.
 - Gezählt wird nur Strom, der ins öffentliche Netz fließt. Was Fabriken oder Haushalte selbst erzeugen und verbrauchen, fehlt.
 - Das Wetter ist ein einfacher Mittelwert aus wenigen Orten und stammt aus Wettermodellen, nicht aus Messungen am Windrad.
-- Die Seite am See gibt es nicht wirklich. Berge erscheinen bei Schnee auch in Hamburg, und der Mond steht nicht an seiner echten Stelle.
+- Die Wahrzeichen sind vereinfacht und aus einfachen Formen gebaut. Größe und Abstände stimmen nicht, und fast alle Städte liegen hier an einem See. Die Werbung am Times Square ist erfunden. Berge erscheinen bei Schnee auch in Hamburg, und der Mond steht nicht an seiner echten Stelle.
 - Warnungen werden nur viermal am Tag geholt. Für wichtige Entscheidungen zählt [dwd.de](https://www.dwd.de/).
+- Nicht jedes Land hat eine Stadt zum Hinfliegen.
+- Die Gradzahlen auf der Karte kommen aus einem anderen Wettermodell als die Vorhersage einer Stadt. Sie können etwas abweichen.
 - Der Globus zeigt einen berechneten Zeitpunkt, keine Satellitenbilder. Feine Wolkenränder sind Zufall, nur die Verteilung ist echt.
 - Die Quellen korrigieren Werte nachträglich. Neu geholt werden nur die letzten drei Monate.
 

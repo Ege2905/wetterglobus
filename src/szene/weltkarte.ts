@@ -28,6 +28,21 @@ export function findeLand(laender: Land[], laenge: number, breite: number): Land
   );
 }
 
+export function leseLaender(topologie: Topology): Land[] {
+  const sammlung = topologie.objects.laender as GeometryCollection<{ name: string }>;
+  return feature(topologie, sammlung).features.flatMap(({ geometry: g, properties }) => {
+    const flaechen = (g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : []) as Ring[][];
+    if (!flaechen.length) return [];
+    const alle = flaechen.flatMap((f) => f[0]);
+    const grenze = (k: 0 | 1, wahl: (a: number, b: number) => number) => alle.reduce((w, p) => wahl(w, p[k]), alle[0][k]);
+    return [{
+      name: properties.name,
+      flaechen,
+      kasten: [grenze(0, Math.min), grenze(1, Math.min), grenze(0, Math.max), grenze(1, Math.max)] as Land["kasten"],
+    }];
+  });
+}
+
 /** Liest einen Wert zwischen vier Bildpunkten. Links ist 180° West, oben der Nordpol. */
 export function lies(bild: Bildpunkte, kanal: number, laenge: number, breite: number): number {
   const x = ((((laenge + 180) / 360) * bild.breite) % bild.breite + bild.breite) % bild.breite;
@@ -69,18 +84,11 @@ export class Weltkarte {
       bildpunkte("welt-wind.png"),
     ]);
     const sammlung = topologie.objects.laender as GeometryCollection<{ name: string }>;
-    const laender = feature(topologie, sammlung).features.flatMap(({ geometry: g, properties }) => {
-      const flaechen = (g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : []) as Ring[][];
-      if (!flaechen.length) return [];
-      const alle = flaechen.flatMap((f) => f[0]);
-      const grenze = (k: 0 | 1, wahl: (a: number, b: number) => number) => alle.reduce((w, p) => wahl(w, p[k]), alle[0][k]);
-      return [{
-        name: properties.name,
-        flaechen,
-        kasten: [grenze(0, Math.min), grenze(1, Math.min), grenze(0, Math.max), grenze(1, Math.max)] as Land["kasten"],
-      }];
-    });
-    return new Weltkarte(stand, laender, mesh(topologie, sammlung).coordinates as Ring[], himmel, wind);
+    return new Weltkarte(stand, leseLaender(topologie), mesh(topologie, sammlung).coordinates as Ring[], himmel, wind);
+  }
+
+  istLand(laenge: number, breite: number): boolean {
+    return findeLand(this.laender, laenge, breite) !== null;
   }
 
   windBei(laenge: number, breite: number): [ost: number, nord: number] {

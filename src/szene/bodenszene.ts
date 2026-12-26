@@ -4,11 +4,13 @@ import { strecke, weich } from "./fahrt.ts";
 import { fischwinkel, type Linse } from "./linse.ts";
 import { matt, neuesGemeinsam, zufallsfolge, type Gemeinsam } from "./material.ts";
 import { Niederschlag } from "./niederschlag.ts";
+import { baueStrasse } from "./strasse.ts";
 import { baueTal, neuerBoden } from "./tal.ts";
 import { talhoehe } from "./talform.ts";
+import { bauplaene, Wahrzeichen } from "./wahrzeichen/index.ts";
 import { vorlagen, type Szenenwetter } from "./wetterlage.ts";
 
-/** Höhe und Richtung der Sonne in Grad. Richtung 0 liegt vor der Kamera, sie schaut nach Süden. */
+/** Höhe und Richtung der Sonne in Grad. Richtung 0 liegt vor der Kamera. */
 export type Sonnenstand = { hoehe: number; richtung: number };
 
 /** Die Landschaft der Wetterseite. Die Kamera steht am Boden und schaut über den See zum Horizont. */
@@ -19,7 +21,9 @@ export class Bodenszene {
   private gemeinsam: Gemeinsam;
   private boden = neuerBoden();
   private niederschlag: Niederschlag;
-  private nurDirekt: THREE.Object3D;
+  private tal: ReturnType<typeof baueTal>;
+  private strasse: THREE.Mesh;
+  private wahrzeichen: Wahrzeichen;
   private linse: Linse;
 
   // Zweite Kamera unter dem Wasserspiegel. Ihr Bild ist die Spiegelung im See.
@@ -47,23 +51,49 @@ export class Bodenszene {
     this.gemeinsam.uDunst.value = 0.3;
     this.gemeinsam.uWolkenhoehe.value = 620;
     this.niederschlag = new Niederschlag(this.gemeinsam, handy);
-    const { objekt, nurDirekt } = baueTal(
+    this.tal = baueTal(
       this.gemeinsam, this.boden, this.spiegelbild.texture, this.spiegelmatrix, matt(this.gemeinsam), handy,
     );
-    this.nurDirekt = nurDirekt;
+    this.strasse = baueStrasse(this.gemeinsam, this.boden, this.spiegelbild.texture, this.spiegelmatrix);
+    this.wahrzeichen = new Wahrzeichen(this.gemeinsam);
     this.blitz = new THREE.Mesh(
       new THREE.BufferGeometry(),
       new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 11, 18), side: THREE.DoubleSide }),
     );
     this.blitz.frustumCulled = false;
     this.blitz.visible = false;
-    this.szene.add(baueHimmel(this.gemeinsam), objekt, nurDirekt, this.niederschlag.objekt, this.blitz);
+    const { objekt, nurDirekt } = this.tal;
+    this.szene.add(baueHimmel(this.gemeinsam), objekt, nurDirekt, this.strasse, this.wahrzeichen.objekt, this.niederschlag.objekt, this.blitz);
     this.bild = new Bild(this.szene, this.kamera, this.gemeinsam, handy);
   }
 
   zeige(wetter: Szenenwetter, sonne: Sonnenstand) {
     this.ziel = wetter;
-    this.sonnenziel = sonne;
+    // Tief steht die Sonne vor der Kamera und färbt den Himmel. Steht sie hoch, scheint sie von hinten rechts,
+    // sonst wären die Gebäude nur dunkle Umrisse. Die Kamera schaut also nicht immer in dieselbe Himmelsrichtung.
+    this.sonnenziel = { hoehe: sonne.hoehe, richtung: sonne.richtung + 118 * weich(strecke(sonne.hoehe, 4, 13)) };
+  }
+
+  /** Baut die Wahrzeichen einer Stadt auf und passt den Boden an. */
+  setzeStadt(name: string) {
+    const { wahrzeichen, tal, boden } = this;
+    wahrzeichen.setze(name, this.grund + 1.7);
+    const { plan } = wahrzeichen;
+    tal.objekt.visible = !plan.strasse;
+    tal.gras.visible = !plan.sand;
+    tal.setzeBaum(plan.baum ?? "nadel");
+    boden.uSand.value = plan.sand ? 1 : 0;
+    Object.assign(this.blick, { x: 0, y: 0, zx: 0, zy: 0 });
+    this.frisch = true;
+  }
+
+  /** Was in einer Stadt zu sehen ist. */
+  plan(name: string) {
+    return bauplaene[name];
+  }
+
+  private get grund() {
+    return this.wahrzeichen.plan.strasse ? 0 : talhoehe(0, 0, 0);
   }
 
   /** Umsehen mit Maus oder Finger, in Bogenmaß. */
@@ -85,10 +115,11 @@ export class Bodenszene {
   /** `flug` hebt die Kamera vom Boden (0) bis in die Wolken (1). */
   zeichne(renderer: THREE.WebGLRenderer, dt: number, ruhig: boolean, flug: number) {
     const { jetzt, ziel, gemeinsam, boden, linse, kamera } = this;
+    const { plan, sicht } = this.wahrzeichen;
     const folge = (tempo: number) => (ruhig || this.frisch ? 1 : 1 - Math.exp(-dt * tempo));
     // Berge wachsen langsamer als der Regen kommt, sonst springt das Bild.
     for (const feld of Object.keys(jetzt) as (keyof Szenenwetter)[])
-      jetzt[feld] += (ziel[feld] - jetzt[feld]) * folge(feld === "berge" ? 1.6 : feld === "eis" ? 2 : 2.4);
+      jetzt[feld] += ((feld === "berge" ? Math.max(ziel.berge, plan.berge ?? 0) : ziel[feld]) - jetzt[feld]) * folge(feld === "berge" ? 1.6 : feld === "eis" ? 2 : 2.4);
     this.sonne.hoehe += (this.sonnenziel.hoehe - this.sonne.hoehe) * folge(2.2);
     this.sonne.richtung += (this.sonnenziel.richtung - this.sonne.richtung) * folge(2.2);
     this.frisch = false;
@@ -127,14 +158,19 @@ export class Bodenszene {
     blick.x += (blick.zx - blick.x) * folge(7);
     blick.y += (blick.zy - blick.y) * folge(7);
     const fisch = weich(strecke(jetzt.eis, 0.25, 1)) * (1 - strecke(flug, 0, 0.25));
-    const grund = talhoehe(0, 0, 0);
+    const { grund } = this;
+    // Hohe Türme sollen ganz ins Bild passen. Frei ist nur der Teil über dem Diagramm.
+    const frei = Math.atan(Math.tan(THREE.MathUtils.degToRad(kamera.aspect < 0.9 ? 29 : 21)) * (1 - this.verdeckt));
+    const hinauf = plan.strasse ? 0.13 : THREE.MathUtils.clamp(sicht - frei + 0.05, 0, 0.3);
+    // Die Wahrzeichen stehen rechts der Mitte, neben dem Text. Am Handy dreht sich die Kamera zu ihnen.
+    const schwenk = kamera.aspect < 0.9 && !plan.strasse ? 0.23 * (1 - fisch) : 0;
     const augen = THREE.MathUtils.lerp(1.7, 0.5, fisch);
     const steigen = flug * flug * 640;
     kamera.position.set(0, grund + augen + steigen, -flug * 60);
     // Am Boden schaut man zum Horizont, bei Glatteis nach unten auf die Pfützen, beim Start in die Wolken.
-    const neigung = THREE.MathUtils.lerp(0.02 + jetzt.berge * 0.05, -0.42, fisch) + blick.y + Math.sin(Math.min(1, flug * 1.4) * Math.PI) * 0.5;
-    kamera.rotation.set(neigung, -blick.x, 0, "YXZ");
-    kamera.fov = THREE.MathUtils.lerp(kamera.aspect < 0.9 ? 66 : 54, fischwinkel(kamera.aspect), fisch);
+    const neigung = THREE.MathUtils.lerp(0.02 + Math.max(jetzt.berge * 0.05, hinauf), -0.42, fisch) + blick.y + Math.sin(Math.min(1, flug * 1.4) * Math.PI) * 0.5;
+    kamera.rotation.set(neigung, -blick.x - schwenk, 0, "YXZ");
+    kamera.fov = THREE.MathUtils.lerp(kamera.aspect < 0.9 ? 58 : 42, fischwinkel(kamera.aspect), fisch);
     const [b, h] = [1000 * kamera.aspect, 1000];
     const hoch = this.verdeckt * 0.5 * h * (1 - fisch) * (1 - flug);
     kamera.setViewOffset(b, h, 0, hoch, b, h);
@@ -171,13 +207,15 @@ export class Bodenszene {
     [e[2], e[6], e[10], e[14]] = [c.x, c.y, c.z + 1, c.w];
     k.projectionMatrixInverse.copy(k.projectionMatrix).invert();
 
-    this.nurDirekt.visible = false;
+    const { strasse } = this.wahrzeichen.plan;
+    this.tal.nurDirekt.visible = this.strasse.visible = false;
     this.niederschlag.objekt.visible = false;
     renderer.setRenderTarget(this.spiegelbild);
     renderer.clear();
     renderer.render(this.szene, k);
     renderer.setRenderTarget(null);
-    this.nurDirekt.visible = true;
+    this.tal.nurDirekt.visible = !strasse;
+    this.strasse.visible = !!strasse;
     this.niederschlag.objekt.visible = true;
   }
 

@@ -1,0 +1,129 @@
+import type { Wetterort } from "./daten/orte.ts";
+import { ganz } from "./format.ts";
+import type { Globus } from "./szene/globus.ts";
+import type { Weltkarte } from "./szene/weltkarte.ts";
+import { html } from "./svg.ts";
+
+type Kasten = [links: number, oben: number, rechts: number, unten: number];
+type Schild = { laenge: number; breite: number; ort: Wetterort | null; element: HTMLElement; b: number; h: number; sichtbar: boolean };
+
+/** Überschneiden sich zwei Kästen? */
+export const stoesst = (a: Kasten, b: Kasten) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+
+/** Alle so viele Grad steht eine Zahl. Nah dran liegen sie enger. */
+export const rasterweite = (abstand: number) => (abstand > 3.4 ? 12 : abstand > 2.3 ? 8 : abstand > 1.7 ? 5 : abstand > 1.35 ? 3 : 2);
+
+/**
+ * Schrift auf dem Globus: Städte mit Temperatur und, wenn gewünscht, Gradzahlen über den Ländern.
+ * Die Schilder sind normales HTML über dem Bild, deshalb bleibt die Schrift scharf.
+ */
+export class Globusschilder {
+  zahlen = false;
+  private huelle: HTMLElement;
+  private globus: Globus;
+  private karte: Weltkarte;
+  private staedte: Schild[];
+  private raster: Schild[] = [];
+  private weite = 0;
+  private landpunkte = new Map<string, boolean>();
+  private stand = "";
+
+  constructor(huelle: HTMLElement, globus: Globus, karte: Weltkarte, orte: Wetterort[]) {
+    this.huelle = huelle;
+    this.globus = globus;
+    this.karte = karte;
+    // Zuerst die Hauptmarken der Länder, damit bei wenig Platz nicht nur deutsche Städte zu sehen sind.
+    const wichtig = (o: Wetterort) => (o.land !== "Deutschland" || o.name === "Berlin" ? 0 : 1);
+    this.staedte = [...orte].sort((a, b) => wichtig(a) - wichtig(b)).map((ort) => {
+      const grad = html("b", {}, this.grad(ort.laenge, ort.breite));
+      return this.neu(ort.laenge, ort.breite, ort, html("span", { class: "stadt" }, html("i", {}), `${ort.name} `, grad));
+    });
+    this.messe(this.staedte);
+  }
+
+  private grad = (laenge: number, breite: number) => `${ganz(this.karte.wetterBei(laenge, breite).temperatur)}°`.replace("-", "−").replace("−0°", "0°");
+
+  private neu(laenge: number, breite: number, ort: Wetterort | null, element: HTMLElement): Schild {
+    element.style.visibility = "hidden";
+    this.huelle.append(element);
+    return { laenge, breite, ort, element, b: 0, h: 0, sichtbar: false };
+  }
+
+  private messe(schilder: Schild[]) {
+    for (const s of schilder) [s.b, s.h] = [s.element.offsetWidth, s.element.offsetHeight];
+  }
+
+  /** Legt die Zahlen neu aus, wenn man näher heran oder weiter weg ist. */
+  private lege(weite: number) {
+    this.weite = weite;
+    for (const { element } of this.raster) element.remove();
+    this.raster = [];
+    const { zl, zb } = this.globus.mitte;
+    // Nur der sichtbare Teil, sonst wären es nah dran Tausende.
+    const reichweite = weite <= 3 ? 40 : 90;
+    for (let breite = -72; breite <= 78; breite += weite) {
+      if (Math.abs(breite - zb) > reichweite) continue;
+      const schritt = weite / Math.max(0.25, Math.cos((breite * Math.PI) / 180));
+      for (let laenge = -180; laenge < 180; laenge += schritt) {
+        if (reichweite < 90 && Math.abs(((laenge - zl + 540) % 360) - 180) > reichweite * 1.6) continue;
+        const schluessel = `${laenge.toFixed(1)}|${breite}`;
+        let land = this.landpunkte.get(schluessel);
+        if (land === undefined) this.landpunkte.set(schluessel, (land = this.karte.istLand(laenge, breite)));
+        if (land) this.raster.push(this.neu(laenge, breite, null, html("span", { class: "gradzahl" }, this.grad(laenge, breite))));
+      }
+    }
+    this.messe(this.raster);
+  }
+
+  /** Setzt alle Schilder an ihren Platz. Wo zwei sich überdecken würden, gewinnt das wichtigere. */
+  zeichne() {
+    const { globus } = this;
+    const { zl, zb } = globus.mitte;
+    const stand = [zl.toFixed(2), zb.toFixed(2), globus.abstand.toFixed(3), innerWidth, innerHeight, this.zahlen].join();
+    if (stand === this.stand) return;
+    this.stand = stand;
+    if (this.zahlen) {
+      const weite = rasterweite(globus.abstand);
+      const verschoben = weite <= 3 && this.legemitte && Math.hypot(zl - this.legemitte[0], zb - this.legemitte[1]) > 12;
+      if (weite !== this.weite || verschoben) {
+        this.legemitte = [zl, zb];
+        this.lege(weite);
+      }
+    }
+    const belegt: Kasten[] = [...document.querySelectorAll("#globusansicht .ort, #legende, #schichten, #flug, #burger")].map((e) => {
+      const r = e.getBoundingClientRect();
+      return [r.left, r.top, r.right, r.bottom];
+    });
+    for (const s of [...this.staedte, ...this.raster]) {
+      const p = s.ort || this.zahlen ? globus.zeigeAuf(s.laenge, s.breite) : null;
+      let da = false;
+      if (p) {
+        const [x, y] = [((p.x + 1) / 2) * innerWidth, ((1 - p.y) / 2) * innerHeight];
+        // Bei Städten sitzt der Punkt links auf dem Ort, Zahlen stehen mittig.
+        const [links, oben] = [s.ort ? x - 4 : x - s.b / 2, y - s.h / 2];
+        const kasten: Kasten = [links - 3, oben - 1, links + s.b + 3, oben + s.h + 1];
+        da = kasten[2] < innerWidth && !belegt.some((k) => stoesst(k, kasten));
+        if (da) {
+          belegt.push(kasten);
+          s.element.style.transform = `translate(${links.toFixed(1)}px,${oben.toFixed(1)}px)`;
+        }
+      }
+      if (da !== s.sichtbar) {
+        s.sichtbar = da;
+        s.element.style.visibility = da ? "visible" : "hidden";
+      }
+    }
+  }
+
+  private legemitte: [number, number] | null = null;
+
+  /** Die Stadt, deren Schild an dieser Stelle steht. */
+  stadtBei(x: number, y: number): Wetterort | null {
+    for (const { ort, element, sichtbar } of this.staedte) {
+      if (!sichtbar) continue;
+      const r = element.getBoundingClientRect();
+      if (x > r.left - 8 && x < r.right + 6 && y > r.top - 8 && y < r.bottom + 8) return ort;
+    }
+    return null;
+  }
+}

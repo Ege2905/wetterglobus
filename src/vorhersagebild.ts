@@ -1,5 +1,4 @@
-import { tagVon } from "./daten/zeit.ts";
-import { ganz, wochentagKurz } from "./format.ts";
+import { ganz } from "./format.ts";
 import { stuecke, svg } from "./svg.ts";
 
 const LINKS = 34;
@@ -16,6 +15,7 @@ export class Vorhersagebild {
   private breite = 0;
   private hoehe = 0;
   private jetzt = 0;
+  private tagname: (zeit: number) => string = String;
   private aktiv = 0;
   private uvmax = 4;
   private zeiger = svg("path", { class: "zeiger" });
@@ -62,8 +62,9 @@ export class Vorhersagebild {
     return Math.max(0, Math.min(this.zeiten.length - 1, zeile));
   }
 
-  setze(zeiten: number[], jetzt: number, chance: (number | null)[], uv: (number | null)[]) {
+  setze(zeiten: number[], jetzt: number, chance: (number | null)[], uv: (number | null)[], tagname: (zeit: number) => string) {
     this.zeiten = zeiten;
+    this.tagname = tagname;
     this.jetzt = jetzt;
     // Bis mindestens 4, damit die Linie ab 3 immer im Bild ist.
     const hoechster = Math.max(4, Math.ceil(uv.reduce<number>((m, w) => Math.max(m, w ?? 0), 0)));
@@ -126,12 +127,12 @@ export class Vorhersagebild {
     });
 
     const unten = oben + 2 * h + abstand;
-    const anfaenge = zeiten.flatMap((zeit, i) => (i > 0 && tagVon(zeit) !== tagVon(zeiten[i - 1]) ? [i] : []));
+    const anfaenge = zeiten.flatMap((zeit, i) => (i > 0 && this.tagname(zeit) !== this.tagname(zeiten[i - 1]) ? [i] : []));
     const jeder = this.innen / (zeiten.length / 24) < 58 ? 2 : 1; // Am Handy ist nur für jeden zweiten Tag Platz.
     for (const [nummer, i] of anfaenge.entries()) {
       const px = LINKS + (i / zeiten.length) * this.innen;
       bild.append(svg("line", { x1: px, x2: px, y1: oben, y2: unten + 5, class: "gitter" }));
-      if (nummer % jeder === 0 && breite - px > 44) bild.append(svg("text", { x: px + 4, y: unten + 18 }, wochentagKurz(zeiten[i])));
+      if (nummer % jeder === 0 && breite - px > 44) bild.append(svg("text", { x: px + 4, y: unten + 18 }, this.tagname(zeiten[i])));
     }
     this.felder = [oben, oben + h + abstand].map((start) => [start - 4, start + h]);
     bild.append(this.zeiger);

@@ -3,6 +3,7 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import type { Ort } from "../daten/quellen.ts";
 import { Bodenszene, type Sonnenstand } from "./bodenszene.ts";
 import { strecke, weich } from "./fahrt.ts";
 import { Globus, type Schicht } from "./globus.ts";
@@ -22,6 +23,8 @@ export class Wetterwelt {
   karte: Weltkarte | null = null;
   /** Meldet, wenn der Flug beginnt (`null`) und wo er endet. */
   beiWechsel: (ansicht: "boden" | "globus" | null) => void = () => {};
+  /** Läuft nach jedem Bild des Globus, zum Beispiel für die Schrift darüber. */
+  nachGlobus: () => void = () => {};
   beiFehler: (fehler: unknown) => void = () => {};
 
   private renderer: THREE.WebGLRenderer;
@@ -40,7 +43,10 @@ export class Wetterwelt {
   private flugziel: 0 | 1 = 0;
   /** Abstand, aus dem der Globus nach dem Start oder vor der Landung zu sehen ist. */
   private fern = 3;
-  private ort = { laenge: 13.4, breite: 52.5 };
+  private ort = { name: "", laenge: 13.4, breite: 52.5 };
+  /** Beim Wechsel der Stadt wird das Bild kurz weiß. Zählt von 1 auf 0, in der Mitte wird umgebaut. */
+  private wechsel = 0;
+  private gebaut = "";
   private schichten: Record<Schicht, boolean> = { wolken: true, wind: true, regen: true, temperatur: false };
   private takt = { bilder: 0, zeit: 0 };
 
@@ -65,9 +71,18 @@ export class Wetterwelt {
     this.boden.zeige(wetter, sonne);
   }
 
-  setzeOrt(laenge: number, breite: number) {
-    this.ort = { laenge, breite };
-    if (this.flug === 0) this.globus?.setzeOrt(laenge, breite);
+  setzeOrt(ort: Ort) {
+    this.ort = ort;
+    if (ort.name === this.gebaut) return;
+    if (this.flug > 0 || !this.gebaut || this.ruhig.matches) this.baueStadt();
+    else this.wechsel = 1;
+  }
+
+  private baueStadt() {
+    if (this.gebaut === this.ort.name) return;
+    this.gebaut = this.ort.name;
+    this.boden.setzeStadt(this.ort.name);
+    if (this.flug === 0) this.globus?.setzeOrt(this.ort.laenge, this.ort.breite);
   }
 
   zeigeSchicht(schicht: Schicht, an: boolean) {
@@ -142,7 +157,12 @@ export class Wetterwelt {
     weiss.setRGB(hell * 0.92, hell * 0.96, hell * 1.04);
     if (this.flug < WECHSEL) {
       const hoch = weich(this.flug / WECHSEL);
-      this.linse.setze("uWeiss", weich(strecke(hoch, 0.55, 0.98)));
+      if (this.wechsel > 0) {
+        this.wechsel = Math.max(0, this.wechsel - dt / 0.9);
+        if (this.wechsel < 0.5) this.baueStadt();
+      }
+      const stadtwechsel = weich(Math.min(1, 1.25 * (1 - Math.abs(this.wechsel * 2 - 1))));
+      this.linse.setze("uWeiss", Math.max(stadtwechsel, weich(strecke(hoch, 0.55, 0.98))));
       this.boden.zeichne(this.renderer, dt, ruhig, hoch);
       this.bodenbild.render(dt);
     } else if (this.globus && this.globusbild) {
@@ -153,6 +173,7 @@ export class Wetterwelt {
       this.renderer.toneMappingExposure = 0.92;
       this.globus.bewege(dt, ruhig);
       this.globusbild.render(dt);
+      if (this.flug === 1) this.nachGlobus();
     }
     this.huelle.dataset.bereit = "";
   }

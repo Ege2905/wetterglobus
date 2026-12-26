@@ -4,7 +4,7 @@ import { himmel } from "./glsl.ts";
 import { beleuchtung, faerbe, zufallsfolge, type Gemeinsam } from "./material.ts";
 import { SEE, seeabstand, talhoehe, wegmitte } from "./talform.ts";
 
-export type Boden = Record<"uBerge" | "uNass" | "uPfuetzen" | "uEis" | "uWind" | "uRegen" | "uFallzeit", THREE.IUniform<number>>;
+export type Boden = Record<"uBerge" | "uNass" | "uPfuetzen" | "uEis" | "uWind" | "uRegen" | "uFallzeit" | "uSand", THREE.IUniform<number>>;
 
 export const neuerBoden = (): Boden => ({
   uBerge: { value: 0 }, // Hügelland oder Hochgebirge
@@ -14,6 +14,7 @@ export const neuerBoden = (): Boden => ({
   uWind: { value: 4 },
   uRegen: { value: 0 },
   uFallzeit: { value: 0 }, // Echte Sekunden, für Ringe im Wasser
+  uSand: { value: 0 }, // 1 macht aus der Wiese Wüste
 });
 
 /** Ringe, die Regentropfen im Wasser machen. Ergibt die Neigung der Oberfläche. */
@@ -49,6 +50,61 @@ vec4 wolkenspiegel(vec3 ort, vec3 r) {
   float n = texture(uRauschen, vec3(oben * 0.00125 + vec2(uZeit * 0.0035, uZeit * 0.0012), 0.4)).r;
   float dicht = smoothstep(1.02 - uDecke, 1.32 - uDecke, n * 1.12) * smoothstep(0.02, 0.12, r.y);
   return vec4(sonnenlicht() * 0.13 + himmelsfarbe(vec3(0, 1, 0)) * 0.95 + vec3(0.65, 0.75, 1.0) * uBlitz * 0.8, dicht * 0.85);
+}
+`;
+
+export const wasserwerte = `uniform float uPfuetzen, uEis, uRegen, uFallzeit;`;
+
+/** Pfützen für Wiese und Straße. Mit `SPIEGEL` zeigen sie das gespiegelte Bild, sonst nur den Himmel. */
+export const pfuetzen = /* glsl */ `
+${wolkenspiegel}
+${ringe}
+#ifdef SPIEGEL
+uniform sampler2D uSpiegel;
+uniform mat4 uSpiegelung;
+#endif
+float gestein(vec2 p) { return rauschen(p) * 0.5 + rauschen(p * 2.7 + 5.0) * 0.3 + rauschen(p * 7.1) * 0.2; }
+// Dünne, geschwungene Linien wie Risse im Eis.
+float risse(vec2 p) {
+  float a = 1.0 - abs(rauschen(p * 1.7 + rauschen(p * 4.0) * 0.6) - 0.5) * 2.0;
+  float b = 1.0 - abs(rauschen(p * 4.3 + 9.0) - 0.5) * 2.0;
+  return pow(a, 46.0) + pow(b, 60.0) * 0.45;
+}
+vec3 mitPfuetzen(vec3 licht, vec2 p, vec3 ort, vec3 blick, float mulde, float platz) {
+  float grenze = 1.02 - uPfuetzen * 0.40;
+  float pfuetze = smoothstep(grenze, grenze + 0.018, mulde) * platz * step(0.02, uPfuetzen);
+  if (pfuetze <= 0.0) return licht;
+  vec2 wellen = (vec2(rauschen(p * 7.0 + uFallzeit * 0.9), rauschen(p * 7.0 - uFallzeit * 0.8 + 20.0)) - 0.5) * 0.020;
+  wellen += ringe(p * 4.5, uFallzeit) * 0.10 * smoothstep(0.0, 0.3, uRegen);
+  vec2 eiswellen = vec2(rauschen(p * 3.0), rauschen(p * 3.0 + 31.0)) - 0.5;
+  vec3 w = normalize(vec3(mix(wellen, eiswellen * 0.07, uEis), 1.0).xzy);
+  vec3 r = reflect(blick, w);
+  r.y = abs(r.y);
+  float fresnel = 0.03 + 0.97 * pow(1.0 - max(dot(-blick, w), 0.0), 5.0);
+  vec3 spiegel = himmelsfarbe(r);
+  vec4 wolke = wolkenspiegel(ort, r);
+  spiegel = mix(spiegel, wolke.rgb, wolke.a);
+  #ifdef SPIEGEL
+    vec4 ziel = uSpiegelung * vec4(ort, 1.0);
+    vec4 bild = texture2D(uSpiegel, clamp(ziel.xy / ziel.w + w.xz * 0.6, 0.002, 0.998));
+    spiegel = mix(spiegel, min(bild.rgb, vec3(4.0)), bild.a);
+    fresnel = max(fresnel, 0.22);
+  #endif
+  float zurSonne = max(dot(r, uSonne), 0.0);
+  spiegel += sonnenlicht() * (pow(zurSonne, 900.0) * 8.0 + pow(zurSonne, 60.0) * 0.08) * (1.0 - uDecke * 0.7);
+  vec3 grund = licht * 0.35;
+  vec3 wasser = mix(grund, spiegel, fresnel);
+  // Eis: milchige Stellen, helle Risse, eingeschlossene Luft und ein weißer Rand.
+  vec3 hell = beleuchte(vec3(0.46, 0.58, 0.68), vec3(0, 1, 0), blick, 0.0);
+  #ifdef SPIEGEL
+    hell += vec3(0.20, 0.17, 0.24) * uNacht;
+  #endif
+  float milch = smoothstep(0.38, 0.80, rauschen(p * 1.5 + 8.0) * 0.6 + rauschen(p * 5.0) * 0.4);
+  float luft = smoothstep(0.16, 0.10, length(fract(p * 13.0) - vec2(zufall(floor(p * 13.0)), zufall(floor(p * 13.0) + 3.0)) * 0.6 - 0.2)) * step(0.62, zufall(floor(p * 13.0) + 7.0));
+  float rand = smoothstep(grenze + 0.10, grenze + 0.01, mulde);
+  float weiss = clamp(milch * 0.55 + risse(p) * 0.85 + luft * 0.35 + rand * 0.75, 0.0, 1.0);
+  vec3 eis = mix(mix(grund * vec3(0.7, 0.95, 1.15), spiegel, fresnel * 0.8 + 0.10), hell, weiss);
+  return mix(licht, mix(wasser, eis, uEis), pfuetze);
 }
 `;
 
@@ -103,18 +159,11 @@ function baueBoden(gemeinsam: Gemeinsam, boden: Boden): THREE.Mesh {
         }`,
       fragmentShader: /* glsl */ `
         varying vec3 vOrt, vNormale;
-        uniform float uSchnee, uBerge, uNass, uPfuetzen, uEis, uRegen, uFallzeit;
+        uniform float uSchnee, uBerge, uNass, uSand;
         ${himmel}
         ${beleuchtung}
-        ${wolkenspiegel}
-        ${ringe}
-        float gestein(vec2 p) { return rauschen(p) * 0.5 + rauschen(p * 2.7 + 5.0) * 0.3 + rauschen(p * 7.1) * 0.2; }
-        // Dünne, geschwungene Linien wie Risse im Eis.
-        float risse(vec2 p) {
-          float a = 1.0 - abs(rauschen(p * 1.7 + rauschen(p * 4.0) * 0.6) - 0.5) * 2.0;
-          float b = 1.0 - abs(rauschen(p * 4.3 + 9.0) - 0.5) * 2.0;
-          return pow(a, 46.0) + pow(b, 60.0) * 0.45;
-        }
+        ${wasserwerte}
+        ${pfuetzen}
         void main() {
           vec2 p = vOrt.xz;
           vec3 blick = vOrt - cameraPosition;
@@ -126,8 +175,9 @@ function baueBoden(gemeinsam: Gemeinsam, boden: Boden): THREE.Mesh {
 
           float grob = gestein(p * 0.9), fein = gestein(p * 9.0);
           vec3 wiese = mix(vec3(0.026, 0.050, 0.014), vec3(0.070, 0.086, 0.026), rauschen(p * 0.05) * 0.6 + rauschen(p * 0.4) * 0.4);
+          wiese = mix(wiese, mix(vec3(0.30, 0.215, 0.125), vec3(0.40, 0.30, 0.185), rauschen(p * 0.3) * 0.5 + fein * 0.5), uSand);
           vec3 fels = mix(vec3(0.055, 0.053, 0.052), vec3(0.13, 0.12, 0.115), gestein(p * 0.012 + vOrt.y * 0.02));
-          vec3 erde = mix(vec3(0.040, 0.030, 0.021), vec3(0.105, 0.085, 0.064), fein * 0.7 + grob * 0.3);
+          vec3 erde = mix(vec3(0.040, 0.030, 0.021), vec3(0.105, 0.085, 0.064), fein * 0.7 + grob * 0.3) * (1.0 + 2.0 * uSand);
           float weg = smoothstep(1.9, 0.8, abs(p.x - sin(p.y * 0.11) * 1.1) + (grob - 0.5) * 1.3) * smoothstep(90.0, 30.0, weite);
           float ufer = smoothstep(1.3, 0.25, vOrt.y + (grob - 0.5) * 0.5) * smoothstep(900.0, 300.0, weite);
           float kahl = max(weg, ufer);
@@ -156,36 +206,8 @@ function baueBoden(gemeinsam: Gemeinsam, boden: Boden): THREE.Mesh {
           float kristall = step(0.996, zufall(floor(p * 90.0) + floor(cameraPosition.xz * 3.0)));
           licht += liegt * kristall * nah * sonnenlicht() * 0.5;
 
-          // ---- Pfützen ----
-          float platz = smoothstep(17.0, 9.0, length(p));
           float mulde = rauschen(p * 0.62 + 3.0) * 0.68 + rauschen(p * 1.9) * 0.24 + fein * 0.08 + weg * 0.34;
-          float grenze = 1.02 - uPfuetzen * 0.40;
-          float pfuetze = smoothstep(grenze, grenze + 0.018, mulde) * platz * step(0.02, uPfuetzen) * (1.0 - liegt);
-          if (pfuetze > 0.0) {
-            vec3 w = vec3(0.0, 1.0, 0.0);
-            vec2 wellen = (vec2(rauschen(p * 7.0 + uFallzeit * 0.9), rauschen(p * 7.0 - uFallzeit * 0.8 + 20.0)) - 0.5) * 0.020;
-            wellen += ringe(p * 4.5, uFallzeit) * 0.10 * smoothstep(0.0, 0.3, uRegen);
-            vec2 eiswellen = vec2(rauschen(p * 3.0), rauschen(p * 3.0 + 31.0)) - 0.5;
-            w = normalize(vec3(mix(wellen, eiswellen * 0.07, uEis), 1.0).xzy);
-            vec3 r = reflect(blick, w);
-            r.y = abs(r.y);
-            float fresnel = 0.03 + 0.97 * pow(1.0 - max(dot(-blick, w), 0.0), 5.0);
-            vec3 spiegel = himmelsfarbe(r);
-            vec4 wolke = wolkenspiegel(vOrt, r);
-            spiegel = mix(spiegel, wolke.rgb, wolke.a);
-            float zurSonne = max(dot(r, uSonne), 0.0);
-            spiegel += sonnenlicht() * (pow(zurSonne, 900.0) * 8.0 + pow(zurSonne, 60.0) * 0.08) * (1.0 - uDecke * 0.7);
-            vec3 grund = licht * 0.35;
-            vec3 wasser = mix(grund, spiegel, fresnel);
-            // Eis: milchige Stellen, helle Risse, eingeschlossene Luft und ein weißer Rand.
-            vec3 hell = beleuchte(vec3(0.46, 0.58, 0.68), vec3(0, 1, 0), blick, 0.0);
-            float milch = smoothstep(0.38, 0.80, rauschen(p * 1.5 + 8.0) * 0.6 + rauschen(p * 5.0) * 0.4);
-            float luft = smoothstep(0.16, 0.10, length(fract(p * 13.0) - vec2(zufall(floor(p * 13.0)), zufall(floor(p * 13.0) + 3.0)) * 0.6 - 0.2)) * step(0.62, zufall(floor(p * 13.0) + 7.0));
-            float rand = smoothstep(grenze + 0.10, grenze + 0.01, mulde);
-            float weiss = clamp(milch * 0.55 + risse(p) * 0.85 + luft * 0.35 + rand * 0.75, 0.0, 1.0);
-            vec3 eis = mix(mix(grund * vec3(0.7, 0.95, 1.15), spiegel, fresnel * 0.8 + 0.10), hell, weiss);
-            licht = mix(licht, mix(wasser, eis, uEis), pfuetze);
-          }
+          licht = mitPfuetzen(licht, p, vOrt, blick, mulde, smoothstep(17.0, 9.0, length(p)) * (1.0 - liegt));
           gl_FragColor = vec4(licht, 1.0);
         }`,
     }),
@@ -207,7 +229,7 @@ function baueSee(gemeinsam: Gemeinsam, boden: Boden, spiegel: THREE.Texture, spi
         varying vec3 vOrt;
         uniform sampler2D uSpiegel;
         uniform mat4 uSpiegelung;
-        uniform float uWind, uRegen, uEis, uSchnee, uFallzeit;
+        uniform float uWind, uRegen, uEis, uSchnee, uFallzeit, uNebel;
         ${himmel}
         ${beleuchtung}
         ${wolkenspiegel}
@@ -232,6 +254,8 @@ function baueSee(gemeinsam: Gemeinsam, boden: Boden, spiegel: THREE.Texture, spi
           vec4 ziel = uSpiegelung * vec4(vOrt, 1.0);
           vec2 stelle = ziel.xy / ziel.w + vec2(w.x * 1.5, w.y * 2.6);
           vec4 bild = texture2D(uSpiegel, clamp(stelle, 0.002, 0.998));
+          // Was im Nebel verschwindet, darf sich auch nicht klar spiegeln. Das andere Ufer ist rund 500 Meter weg.
+          bild.rgb = mix(bild.rgb, himmelsfarbe(vec3(r.x, 0.03, r.z)), 1.0 - exp(-uNebel * uNebel * 3.0));
           vec4 wolke = wolkenspiegel(vOrt, r);
           vec3 spiegel = mix(bild.rgb, wolke.rgb, wolke.a * (1.0 - bild.a));
           float fresnel = 0.04 + 0.96 * pow(1.0 - max(dot(-blick, n), 0.0), 4.0);
@@ -328,6 +352,46 @@ function baueGras(gemeinsam: Gemeinsam, boden: Boden, menge: number): THREE.Mesh
   return netz;
 }
 
+/** Eine Palme: schlanker Stamm und ein Schopf aus gebogenen Wedeln. Höhe 1 wie bei der Fichte. */
+function palme(): THREE.BufferGeometry {
+  const orte: number[] = [];
+  const farben: number[] = [];
+  const eck = (p: number[], f: number[]) => {
+    orte.push(...p);
+    farben.push(...f);
+  };
+  const viereck = (a: number[], b: number[], c: number[], d: number[], f: number[]) => [a, b, c, a, c, d].forEach((p) => eck(p, f));
+  const stamm = (t: number, w: number) => {
+    const r = 0.017 * (1.25 - 0.5 * t);
+    return [Math.cos(w) * r + 0.05 * t * t, t * 0.86, Math.sin(w) * r];
+  };
+  for (let i = 0; i < 8; i++)
+    for (let k = 0; k < 7; k++) {
+      const [w0, w1] = [k, k + 1].map((n) => (n / 7) * Math.PI * 2);
+      viereck(stamm(i / 8, w0), stamm(i / 8, w1), stamm((i + 1) / 8, w1), stamm((i + 1) / 8, w0), i % 2 ? [0.12, 0.09, 0.06] : [0.09, 0.07, 0.045]);
+    }
+  for (let i = 0; i < 17; i++) {
+    const w = i * 2.4;
+    const steil = 0.16 - (i % 4) * 0.075;
+    const [c, s] = [Math.cos(w), Math.sin(w)];
+    const mitte = (t: number) => [0.05 + c * 0.33 * t, 0.86 + steil * Math.sin(t * 2.4) - 0.2 * t * t, s * 0.33 * t];
+    for (let k = 0; k < 6; k++) {
+      const [t0, t1] = [k / 6, (k + 1) / 6];
+      const seite = (t: number, z: number) => {
+        const [x, y, zz] = mitte(t);
+        const b = 0.05 * Math.sin(Math.min(1, t * 1.15 + 0.06) * Math.PI) ** 0.6;
+        return [x - s * b * z, y - b * 0.55 * Math.abs(z), zz + c * b * z];
+      };
+      for (const z of [-1, 1]) viereck(seite(t0, 0), seite(t1, 0), seite(t1, z), seite(t0, z), [0.045, 0.085, 0.022]);
+    }
+  }
+  const form = new THREE.BufferGeometry();
+  form.setAttribute("position", new THREE.BufferAttribute(new Float32Array(orte), 3));
+  form.setAttribute("color", new THREE.BufferAttribute(new Float32Array(farben), 3));
+  form.computeVertexNormals();
+  return form;
+}
+
 /** Eine Fichte aus gezackten Kegeln. Die Oberseiten bekommen im Winter Schnee. */
 function fichte(ecken: number, etagen: number): THREE.BufferGeometry {
   const zufall = zufallsfolge(3);
@@ -367,7 +431,7 @@ function fichte(ecken: number, etagen: number): THREE.BufferGeometry {
   return form;
 }
 
-function baueWald(material: THREE.Material): THREE.Object3D {
+function baueWald(material: THREE.Material): { wald: THREE.Object3D; setzeBaum: (art: "nadel" | "palme") => void } {
   const zufall = zufallsfolge(21);
   // Vier Bäume von Hand gesetzt, sie rahmen den Blick auf den See.
   const stellen: [number, number, number][] = [[16.5, -21, 13], [21, -23, 17], [24, -19, 11], [-22, -22, 15]];
@@ -380,12 +444,19 @@ function baueWald(material: THREE.Material): THREE.Object3D {
     const freieSicht = z < 0 && Math.abs(x) < 13 + -z * 0.42 && e < 1.2 && z > -90;
     const dichte = Math.sin(x * 0.021 + 1) + Math.sin(z * 0.027) + Math.sin((x + z) * 0.011);
     if (e < 1.05 || freieSicht || (dichte < 0.35 && zufall() > 0.1)) continue;
-    stellen.push([x, z, 9 + zufall() ** 1.5 * 15]);
+    // Am anderen Ufer steht die Stadt, dort gibt es nur wenige, kleine Bäume.
+    const drueben = z < -300;
+    if (drueben && zufall() > 0.12) continue;
+    stellen.push([x, z, drueben ? 6 + zufall() * 5 : 9 + zufall() ** 1.5 * 15]);
   }
   // Die nahen Bäume haben mehr Äste, bei den fernen sieht man den Unterschied nicht.
   const wald = new THREE.Group();
-  wald.add(pflanze(stellen.slice(0, 4), fichte(26, 19), material, zufall), pflanze(stellen.slice(4), fichte(9, 7), material, zufall));
-  return wald;
+  const [nah, fern] = [fichte(26, 19), fichte(9, 7)];
+  const wedel = palme();
+  const gruppen = [pflanze(stellen.slice(0, 4), nah, material, zufall), pflanze(stellen.slice(4), fern, material, zufall)];
+  wald.add(...gruppen);
+  const setzeBaum = (art: "nadel" | "palme") => gruppen.forEach((g, i) => (g.geometry = art === "palme" ? wedel : [nah, fern][i]));
+  return { wald, setzeBaum };
 }
 
 function pflanze(stellen: [number, number, number][], form: THREE.BufferGeometry, material: THREE.Material, zufall: () => number) {
@@ -405,11 +476,13 @@ function pflanze(stellen: [number, number, number][], form: THREE.BufferGeometry
 /** Zusammengesetzte Landschaft. `nurDirekt` ist das, was sich nicht im See spiegeln soll. */
 export function baueTal(gemeinsam: Gemeinsam, boden: Boden, spiegel: THREE.Texture, spiegelmatrix: THREE.Matrix4, baummaterial: THREE.Material, handy: boolean) {
   const nurDirekt = new THREE.Group();
-  nurDirekt.add(baueSee(gemeinsam, boden, spiegel, spiegelmatrix), baueGras(gemeinsam, boden, handy ? 14000 : 34000));
+  const gras = baueGras(gemeinsam, boden, handy ? 14000 : 34000);
+  nurDirekt.add(baueSee(gemeinsam, boden, spiegel, spiegelmatrix), gras);
   const steine = baueSteine(baummaterial);
   const objekt = new THREE.Group();
-  objekt.add(baueBoden(gemeinsam, boden), baueWald(baummaterial), steine);
-  return { objekt, nurDirekt };
+  const { wald, setzeBaum } = baueWald(baummaterial);
+  objekt.add(baueBoden(gemeinsam, boden), wald, steine);
+  return { objekt, nurDirekt, gras, setzeBaum };
 }
 
 /** Ein paar Findlinge am Ufer. */

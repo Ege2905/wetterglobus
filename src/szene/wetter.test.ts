@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import type { Topology } from "topojson-specification";
 import { describe, expect, it } from "vitest";
 import { leseGrib } from "../daten/grib.ts";
 import { istGlatt, lagen, lageVon } from "../daten/lage.ts";
@@ -6,9 +7,11 @@ import { vorhersagefelder, wetterorte, type Ortswetter, type Vorhersage, type Vo
 import { aufKugel, sonnenpunkt } from "./globus.ts";
 import { sonnenstand } from "./fahrt.ts";
 import { seeabstand, SEE, talhoehe } from "./talform.ts";
-import { himmelsrichtung, istInnen, lies } from "./weltkarte.ts";
+import { bauplaene, baueForm } from "./wahrzeichen/index.ts";
+import { findeLand, himmelsrichtung, istInnen, leseLaender, lies } from "./weltkarte.ts";
 import { szeneAus, vorlagen, wolkenbild } from "./wetterlage.ts";
 
+const datei = (name: string) => JSON.parse(readFileSync(new URL(`../../public/wetter/${name}`, import.meta.url), "utf8")) as unknown;
 const zeit = (text: string) => Date.parse(text) / 1000;
 
 /** Ein Ort mit nur einer Stunde. Was nicht angegeben ist, ist 0. */
@@ -64,6 +67,21 @@ describe("Landschaft", () => {
   });
 });
 
+describe("Wahrzeichen", () => {
+  it("gibt es für jeden Ort genau einmal", () => {
+    expect(Object.keys(bauplaene).sort()).toEqual(wetterorte.map((o) => o.name).sort());
+  });
+
+  it("lassen sich alle ohne kaputte Punkte bauen und bleiben klein genug", () => {
+    for (const [name, plan] of Object.entries(bauplaene)) {
+      const form = baueForm(plan);
+      const ort = form.getAttribute("position");
+      expect(ort.count, name).toBeLessThan(400_000);
+      for (const art of ["position", "normal", "color"]) expect((form.getAttribute(art).array as Float32Array).every(Number.isFinite), `${name} ${art}`).toBe(true);
+    }
+  });
+});
+
 describe("Sonne und Globus", () => {
   it("steht morgens im Osten, mittags im Süden, abends im Westen", () => {
     const berlin = (z: string) => sonnenstand(zeit(z), 52.52, 13.4);
@@ -99,14 +117,21 @@ describe("Sonne und Globus", () => {
     expect(lies(bild, 0, -180, 0)).toBeCloseTo(0);
   });
 
+  it("findet jede Stadt in ihrem Land", () => {
+    const laender = leseLaender(datei("laender.json") as Topology);
+    for (const ort of wetterorte) {
+      // Kleine Küstenorte liegen in der vereinfachten Karte manchmal knapp im Meer.
+      const nahe = [0, 0.2, -0.2].flatMap((x) => [0, 0.2, -0.2].map((y) => findeLand(laender, ort.laenge + x, ort.breite + y)?.name));
+      expect(nahe, ort.name).toContain(ort.land);
+    }
+  });
+
   it("nennt Himmelsrichtungen", () => {
     expect([0, 90, 200, 350].map(himmelsrichtung)).toEqual(["Nord", "Ost", "Süd", "Nord"]);
   });
 });
 
 describe("Wetterdateien", () => {
-  const datei = (name: string) => JSON.parse(readFileSync(new URL(`../../public/wetter/${name}`, import.meta.url), "utf8")) as unknown;
-
   it("enthalten alle Orte mit vollständigen, sinnvollen Reihen", () => {
     const { zeit: zeiten, orte } = datei("vorhersage.json") as Vorhersage;
     expect(orte.map((o) => o.name)).toEqual(wetterorte.map((o) => o.name));

@@ -47,7 +47,6 @@ export class Globus {
   private wolken: THREE.Mesh;
   private windnetz: THREE.LineSegments;
   private auswahl: THREE.LineSegments;
-  private nadel: THREE.Mesh;
   private teilchen: { orte: Float32Array; alter: Float32Array; spur: Float32Array; kopf: number };
   private zufall = zufallsfolge(77);
   private windtakt = 0;
@@ -80,10 +79,9 @@ export class Globus {
     this.windnetz = this.baueWind(handy ? 2000 : 5200);
     this.teilchen = this.windnetz.userData.teilchen as Globus["teilchen"];
     this.auswahl = linien([], new THREE.Color(1.7, 1.45, 1), 1, 1.0125);
-    this.nadel = new THREE.Mesh(new THREE.SphereGeometry(0.0055, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 2.2, 0.6) }));
     this.szene.add(
       this.baueSterne(), this.baueErde(), this.wolken, this.baueLuft(),
-      linien(karte.grenzen, new THREE.Color(1, 1, 1), 0.34, 1.0115), this.auswahl, this.windnetz, this.nadel,
+      linien(karte.grenzen, new THREE.Color(1, 1, 1), 0.34, 1.0115), this.auswahl, this.windnetz,
     );
   }
 
@@ -97,14 +95,12 @@ export class Globus {
   }
 
   setzeOrt(laenge: number, breite: number) {
-    this.nadel.position.copy(aufKugel(laenge, breite, 1.012));
     Object.assign(this.blick, { laenge, breite, zl: laenge, zb: breite });
   }
 
   /** Dreht den Globus auf dem kürzesten Weg zu einem Ort. */
   schaueAuf(laenge: number, breite: number) {
     const { blick } = this;
-    this.nadel.position.copy(aufKugel(laenge, breite, 1.012));
     blick.zl = blick.laenge + ((((laenge - blick.laenge + 180) % 360) + 360) % 360) - 180;
     blick.zb = breite;
   }
@@ -138,6 +134,20 @@ export class Globus {
     return { laenge, breite, land: findeLand(this.karte.laender, laenge, breite) };
   }
 
+  /** Der Punkt in der Bildmitte, in Grad. */
+  get mitte() {
+    return { zl: this.blick.laenge, zb: this.blick.breite };
+  }
+
+  /** Wo ein Ort im Bild liegt, von -1 bis 1. `null`, wenn er auf der Rückseite oder außerhalb liegt. */
+  zeigeAuf(laenge: number, breite: number): { x: number; y: number } | null {
+    const p = aufKugel(laenge, breite, 1.01);
+    // Ab hier verdeckt die Kugel sich selbst. Ein kleiner Rand bleibt frei, dort wäre Schrift schlecht zu lesen.
+    if (p.dot(this.kamera.position) < 1 + 0.3 * (this.abstand - 1)) return null;
+    const { x, y } = p.project(this.kamera);
+    return Math.abs(x) < 1 && Math.abs(y) < 1 ? { x, y } : null;
+  }
+
   markiere(land: Land | null) {
     this.auswahl.geometry.dispose();
     this.auswahl.geometry = linienform(land?.flaechen.flat() ?? [], 1.0125);
@@ -168,8 +178,6 @@ export class Globus {
         this.windtakt = 0;
       }
     }
-    (this.nadel.material as THREE.MeshBasicMaterial).visible = this.abstand > 1.12 && this.abstand < 4;
-    this.nadel.scale.setScalar(Math.max(0.1, (this.abstand - 1) * 0.9));
   }
 
   private baueErde(): THREE.Mesh {
@@ -185,12 +193,14 @@ export class Globus {
           uniform float uTemperatur, uWolken;
           ${karten}
           float hoehe(vec3 p) { float h = texture2D(uBoden, aufKarte(p, FEIN)).r; return h * h; }
-          // Von kalt nach warm, um 0 Grad hell.
+          // Um 0 Grad dunkel, nach beiden Seiten kräftiger. So bleiben weiße Zahlen und Grenzen überall lesbar.
           vec3 waermefarbe(float grad) {
-            vec3 kalt = mix(vec3(0.16, 0.07, 0.42), vec3(0.09, 0.30, 0.80), smoothstep(-45.0, -18.0, grad));
-            kalt = mix(kalt, vec3(0.72, 0.80, 0.86), smoothstep(-18.0, 0.0, grad));
-            vec3 warm = mix(vec3(0.72, 0.80, 0.86), vec3(0.92, 0.58, 0.16), smoothstep(0.0, 20.0, grad));
-            warm = mix(warm, vec3(0.62, 0.07, 0.05), smoothstep(20.0, 40.0, grad));
+            vec3 mitte = vec3(0.075, 0.105, 0.150);
+            vec3 kalt = mix(vec3(0.30, 0.08, 0.62), vec3(0.03, 0.20, 0.72), smoothstep(-45.0, -20.0, grad));
+            kalt = mix(kalt, mitte, smoothstep(-20.0, 0.0, grad));
+            vec3 warm = mix(mitte, vec3(0.36, 0.19, 0.035), smoothstep(0.0, 13.0, grad));
+            warm = mix(warm, vec3(0.72, 0.30, 0.02), smoothstep(13.0, 25.0, grad));
+            warm = mix(warm, vec3(0.60, 0.035, 0.025), smoothstep(25.0, 40.0, grad));
             return grad < 0.0 ? kalt : warm;
           }
           void main() {
@@ -208,7 +218,7 @@ export class Globus {
             float weiss = texture2D(uWindkarte, aufKarte(n, GROB)).b;
             farbe = mix(farbe, vec3(0.78, 0.84, 0.90), smoothstep(0.08, 0.7, weiss) * 0.95);
             float grad = mix(${weltgrenzen.temperatur[0].toFixed(1)}, ${weltgrenzen.temperatur[1].toFixed(1)}, texture2D(uHimmel, aufKarte(n, GROB)).b);
-            farbe = mix(farbe, waermefarbe(grad) * (0.8 + 0.2 * land), uTemperatur * 0.88);
+            farbe = mix(farbe, waermefarbe(grad) * (0.8 + 0.2 * land), uTemperatur * 0.96);
             // Wolken werfen Schatten, ein Stück versetzt von der Sonne weg.
             float schatten = smoothstep(0.3, 1.0, texture2D(uHimmel, aufKarte(normalize(n + uSonne * 0.012), GROB)).r) * uWolken;
             float licht = dot(hang, uSonne);
@@ -219,7 +229,10 @@ export class Globus {
             vec3 nacht = farbe * vec3(0.20, 0.24, 0.36) * (0.8 + 0.4 * dot(hang, blick));
             vec3 heller = farbe * (0.25 + 1.55 * max(licht, 0.0)) * (1.0 - schatten * 0.45) + vec3(1.0, 0.85, 0.65) * glanz;
             vec3 rand = vec3(0.25, 0.50, 1.0) * pow(1.0 - max(dot(n, blick), 0.0), 3.5) * (0.12 + tag) * 0.75;
-            gl_FragColor = vec4(mix(nacht, heller, max(tag, uTemperatur * 0.75)) + rand, 1.0);
+            vec3 ergebnis = mix(nacht, heller, tag);
+            // Die Temperatur soll bei Tag und Nacht gleich aussehen, sonst stimmt die Farbe nicht mit der Skala überein.
+            ergebnis = mix(ergebnis, farbe * (0.75 + 0.25 * dot(hang, blick)), uTemperatur * 0.92);
+            gl_FragColor = vec4(ergebnis + rand, 1.0);
           }`,
       }),
     );
@@ -239,7 +252,7 @@ export class Globus {
           uniform sampler2D uHimmel;
           uniform sampler3D uRauschen;
           uniform vec3 uSonne;
-          uniform float uZeit, uWolken, uRegen;
+          uniform float uZeit, uWolken, uRegen, uTemperatur;
           ${karten}
           float wirbel(vec3 p) {
             p += (texture(uRauschen, p * 2.0 + uZeit * 0.0012).rgb - 0.5).rgr * 0.10;
@@ -261,7 +274,7 @@ export class Globus {
             vec3 farbe = mix(vec3(0.075, 0.095, 0.150), vec3(1.02, 1.0, 0.98) * (0.30 + 0.95 * max(licht, 0.0)), tag);
             farbe = mix(farbe, farbe * vec3(1.10, 0.84, 0.72), smoothstep(0.0, 0.10, tag) * smoothstep(0.55, 0.10, tag)); // Abendrot am Tagesrand
             farbe *= 1.0 - 0.42 * clamp(zurSonne - d * 0.35, 0.0, 1.0);
-            float deckung = d * 0.93 * uWolken;
+            float deckung = d * 0.93 * uWolken * (1.0 - 0.72 * uTemperatur); // Sonst verdecken Wolken die Temperaturfarben.
             float regen = texture2D(uHimmel, aufKarte(n, GROB)).g;
             float mm = regen * regen * ${weltgrenzen.niederschlag.toFixed(1)};
             vec3 regenfarbe = mix(vec3(0.10, 0.45, 0.95), vec3(0.42, 0.12, 0.88), smoothstep(0.8, 5.0, mm));

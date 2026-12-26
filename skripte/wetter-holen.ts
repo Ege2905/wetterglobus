@@ -43,7 +43,7 @@ async function holeVorhersage(): Promise<Vorhersage> {
           return [feld, liste];
         }),
       ) as Record<Vorhersagefeld, (number | null)[]>;
-      return { ...ort, werte, warnungen: await holeWarnungen(ort.breite, ort.laenge) };
+      return { ...ort, werte, warnungen: ort.land === "Deutschland" ? await holeWarnungen(ort.breite, ort.laenge) : [] };
     }),
   );
   return { geholt: jetzt, zeit, orte };

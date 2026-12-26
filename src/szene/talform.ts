@@ -47,7 +47,7 @@ export function seeabstand(x: number, z: number) {
   return Math.hypot(x / SEE.streckung, z - SEE.z) / SEE.radius + (schichten(x * 0.011, z * 0.011, 2) - 0.5) * 0.16 * glatt(12, 60, Math.hypot(x, z));
 }
 
-/** Höhe des Bodens. `berge` geht von 0 (Hügelland) bis 1 (Hochgebirge). */
+/** Höhe des Bodens. `berge` geht von 0 (flaches Land, damit man die Stadt sieht) bis 1 (Hochgebirge dahinter). */
 export function talhoehe(x: number, z: number, berge: number): number {
   const e = seeabstand(x, z);
   if (e < 1) return -5 * glatt(1, 0.8, e) - 0.05;
@@ -56,7 +56,7 @@ export function talhoehe(x: number, z: number, berge: number): number {
   const ufer = UFERHOEHE * glatt(1, 1.13, e);
   const buckel = (schichten(x * 0.045, z * 0.045, 3) - 0.5) * 3 * platz * glatt(1, 1.1, e);
   const weg = -0.12 * Math.exp(-(((x - wegmitte(z)) / 1.3) ** 2)) * glatt(1, 1.05, e);
-  const huegel = glatt(1.3, 5.5, e) * (18 + 75 * schichten(x * 0.0022, z * 0.0022, 4)) - 8 * glatt(1.3, 2, e);
-  const gebirge = berge > 0 ? glatt(480, 2300, weite) * (120 + 1150 * schichten(x * 0.00085 + 4.2, z * 0.00085, 7, true)) : 0;
+  const huegel = glatt(1.3, 5.5, e) * (3 + 12 * schichten(x * 0.0022, z * 0.0022, 4)) - glatt(1.3, 2, e);
+  const gebirge = berge > 0 ? glatt(1000, 2700, weite) * (120 + 1150 * schichten(x * 0.00085 + 4.2, z * 0.00085, 7, true)) : 0;
   return ufer + buckel + weg + Math.max(0, huegel) + gebirge * berge;
 }
