@@ -362,7 +362,7 @@ export const welt: Record<string, Bauplan> = {
       b.stadt("hell", 240, [16, 30], [[20, 340, -760, -400]]);
     },
   },
-  "New York": { bild: "Times Square", strasse: true, baue: timesSquare },
+  "New York": { bild: "Times Square", strasse: "broadway", baue: timesSquare },
   Toronto: {
     bild: "CN Tower",
     baue(b) {
@@ -539,13 +539,9 @@ export const welt: Record<string, Bauplan> = {
     },
   },
   Tokio: {
-    bild: "Tokyo Tower und Fuji",
-    baue(b) {
-      b.berg(-40, -2300, 1250, 800, 560, (r) => Math.max(0, 1 - r) ** 1.55, (y) => (y > 330 ? [0.75, 0.77, 0.82] : [0.1, 0.12, 0.17]));
-      b.bei(140, -720, () => { eiffelturm(b, 333, strahler(0.62, 0.13, 0.04), 46); b.quader(34, 13, 34, 0, 145, 0, putz); b.quader(14, 8, 14, 0, 248, 0, putz); }, { dreh: 0.5 });
-      b.stadt("hell", 250, [14, 40], [[80, 200, -800, -400]]);
-      b.stadt("hochhaus", 55, [50, 170], [[-3000, 3000, -640, 0], [60, 220, -3000, 0], [-420, 60, -3000, 0]]);
-    },
+    bild: "Shibuya-Kreuzung",
+    strasse: "shibuya",
+    baue: shibuya,
   },
   Seoul: {
     bild: "N Seoul Tower und Palast Gyeongbokgung",
@@ -641,16 +637,126 @@ function zifferblatt(b: Bau, r: number, tief: number, z: number) {
   return b.scheibe(kreis, tief).translate(0, 0, z);
 }
 
-/** Hier steht die Kamera mitten auf der Straße, zwischen Hochhäusern mit Leuchtreklame. */
-function timesSquare(b: Bau) {
-  const z = b.zufall;
-  const tafel = (breit: number, h: number, x: number, y: number, tz: number, dreh: number) => b.teil(x, y, tz, () => {
+type Tafelmasse = [breit: number, h: number, x: number, y: number, z: number, dreh: number];
+/** Leuchtende Werbetafel mit Rahmen. */
+function werbetafel(b: Bau, ...[breit, h, x, y, z, dreh]: Tafelmasse) {
+  b.teil(x, y, z, () => {
     b.quader(breit + 0.8, h + 0.8, 0.5, 0, -0.4, -0.4, matt(0.02, 0.02, 0.022));
     // Im Farbwert steht, welche Stelle der gemalten Werbebilder hier hingehört.
-    const k = kachelFuer(breit / h, z());
+    const k = kachelFuer(breit / h, b.zufall());
     const g = b.scheibe([[-breit / 2, 0], [breit / 2, 0], [breit / 2, h], [-breit / 2, h]], 0.2);
     b.fuege(g, { farbe: (gy, gx) => [k.x + (gx / breit + 0.5) * k.b, k.y + (gy / h) * k.h, 0], art: "reklame" });
   }, dreh);
+}
+
+/** Shibuya in Tokio: Kreuzung vor dem Haus mit der Videowand, links davon die Gasse zum runden Kaufhaus. */
+function shibuya(b: Bau) {
+  const z = b.zufall;
+  const waende: Farbe[] = [[0.3, 0.29, 0.28], [0.12, 0.125, 0.14], [0.24, 0.21, 0.18], [0.36, 0.35, 0.34], [0.09, 0.1, 0.12]];
+  const laden = (breit: number, x: number, lz: number, dreh: number) => b.teil(x, 0, lz, () => {
+    for (let s = -breit / 2 + 1.6; s < breit / 2 - 1; s += 3.2) {
+      const hell = 0.35 + z() * 0.5;
+      b.quader(2.9, 3.1, 0.3, s, 0.25, 0, z() < 0.7 ? licht(hell, hell * 0.86, hell * 0.66) : licht(hell * 0.7, hell * 0.9, hell));
+    }
+    b.quader(breit, 0.3, 1.5, 0, 3.7, 0.6, matt(0.04, 0.04, 0.045));
+  }, dreh);
+  /** Haus mit der Front bei `front`. `seite` sagt, auf welcher Seite eine Straße liegt: -1 links, 1 rechts, 0 keine. */
+  const haus = (x: number, front: number, breit: number, tief: number, h: number, seite: number) => {
+    const farbe = waende[Math.floor(z() * waende.length)];
+    b.quader(breit, h, tief, x, 0, front - tief / 2, { farbe, art: z() < 0.3 ? "glas" : "fenster" });
+    b.quader(breit * 0.5, 3.5, tief * 0.5, x, h, front - tief / 2, matt(0.09, 0.09, 0.1));
+    if (z() < 0.7) werbetafel(b, Math.min(breit - 4, 14), 5 + z() * 3, x, h + 0.8, front - 1.5, 0); // Schild auf dem Dach
+    const wand = (lang: number, wx: number, wz: number, dreh: number) => {
+      laden(lang, wx, wz, dreh);
+      for (let y = 5; y < h - 6;) {
+        const th = 3.4 + z() * 5.5;
+        const teilung = z() < 0.45 ? 2 : 1;
+        for (let k = 0; k < teilung; k++) {
+          const q = ((k + 0.5) / teilung - 0.5) * (lang - 1);
+          if (z() < 0.85) werbetafel(b, (lang - 2.5) / teilung - 0.6, Math.min(th, h - y - 1), wx + Math.cos(dreh) * q, y, wz - Math.sin(dreh) * q, dreh);
+        }
+        y += th + 1.3;
+      }
+    };
+    wand(breit, x, front + 0.3, 0);
+    if (seite) {
+      const kante = x + (seite * breit) / 2;
+      wand(tief, kante + seite * 0.3, front - tief / 2, (seite * Math.PI) / 2);
+      // Schmale Schilder, die in die Straße ragen
+      for (let s = 2; s < tief; s += 7) werbetafel(b, 1.9, 7 + z() * 5, kante + seite * 1.7, 5.5 + z() * 6, front - s, 0);
+    }
+  };
+
+  // Das gläserne Haus mit der Videowand
+  b.bei(18, -60, () => {
+    b.quader(27, 38, 26, 0, 0, -13, glas(0.12, 0.14, 0.17));
+    laden(26, 0, 0.3, 0);
+    b.quader(23.4, 19.4, 0.7, 0, 9.3, 0.4, matt(0.015, 0.015, 0.018));
+    b.fuege(b.scheibe([[-11.2, 0], [11.2, 0], [11.2, 18], [-11.2, 18]], 0.2).translate(0, 10, 0.9), { farbe: (y, x) => [x / 22.4 + 0.5, (y - 10) / 18, 0.2], art: "film" });
+    werbetafel(b, 23, 5.2, 0, 30.4, 0.6, 0);
+    werbetafel(b, 23, 3, 0, 5, 0.6, 0);
+    werbetafel(b, 3, 12, -15.2, 14, 0.2, 0);
+    b.quader(20, 6, 18, 0, 38, -13, glas(0.1, 0.12, 0.15));
+  }, { y: 0 });
+
+  // Rundes Kaufhaus am Ende der Gasse
+  b.bei(-9, -172, () => {
+    b.zylinder(13, 13, 62, 0, 0, 0, strahler(0.42, 0.43, 0.46), 40);
+    for (const y of [16, 30, 44]) b.zylinder(13.15, 13.15, 0.7, 0, y, 0, matt(0.08, 0.08, 0.09), 40);
+    b.zylinder(13.3, 13.3, 2.2, 0, 58, 0, licht(1.7, 0.25, 0.5), 40);
+    b.quader(44, 40, 24, -30, 0, -8, fenster(0.36, 0.36, 0.37));
+    werbetafel(b, 6.5, 26, 0, 22, 13.6, 0);
+  }, { y: 0 });
+
+  // Häuser an der Gasse, dann links und rechts der Kreuzung
+  for (let i = 0, g = -88; g > -165; i++, g -= 19) haus(17 - i * 1.5, g, 22, 18, 24 + z() * 22, -1);
+  for (let i = 0, g = -59; g > -150; i++, g -= 20) haus(-26 - i * 1.2, g, 23, 19, 25 + z() * 16, 1);
+  haus(-52, -52, 26, 26, 44, 0);
+  haus(-80, -40, 28, 30, 36, 0);
+  for (let i = 0, g = -50; g > -140; i++, g -= 22) haus(58 + i * 2, g, 27, 21, 28 + z() * 24, -1);
+  haus(86, -38, 27, 24, 40, 0);
+  haus(-54, 10, 32, 38, 34, 1);
+  haus(56, 14, 32, 42, 42, -1);
+  // Hochhäuser dahinter
+  for (let i = 0; i < 26; i++) {
+    const [x, tz, h] = [(z() - 0.5) * 520, -230 - z() * 260, 70 + z() * 110];
+    b.quader(24 + z() * 18, h, 24 + z() * 12, x, 0, tz, { farbe: waende[Math.floor(z() * waende.length)], art: z() < 0.5 ? "glas" : "fenster" });
+    b.kugel(0.9, x, h + 1, tz, licht(5, 0.3, 0.2));
+  }
+
+  // Gehwege, Ampeln und Laternen
+  const platte = matt(0.17, 0.165, 0.16);
+  b.quader(69, 0.05, 8, -3, 0, -57, platte);
+  b.quader(17, 0.05, 110, -6, 0, -115, platte);
+  for (const s of [-1, 1]) b.quader(8, 0.05, 60, s * 37, 0, 8, platte);
+  const pfosten = matt(0.12, 0.125, 0.13);
+  for (const [x, pz, gruenlicht] of [[-14.5, -53.6, true], [6, -53.6, true], [30.5, -53.6, false], [14, -5, false], [-19, -6, false]] as const) {
+    b.balken([x, 0, pz], [x, 5.6, pz], 0.09, pfosten);
+    b.balken([x, 5.4, pz], [x + 2.6, 5.6, pz], 0.06, pfosten);
+    b.quader(1.5, 0.5, 0.25, x + 2.6, 5.35, pz, pfosten);
+    b.kugel(0.16, x + 3.05, 5.6, pz + 0.14, licht(4, 0.15, 0.1));
+    b.quader(0.42, 0.85, 0.25, x, 2.6, pz + 0.16, pfosten);
+    b.quader(0.28, 0.3, 0.05, x, gruenlicht ? 2.7 : 3.05, pz + 0.31, gruenlicht ? licht(0.2, 3, 1.5) : licht(3, 0.2, 0.1));
+  }
+  // Wartende Autos in der Straße rechts
+  ([[36, -64, true], [40, -66, false], [36.2, -71, false], [40.2, -73, true], [36, -79, false]] as const).forEach(([x, az, taxi]) => auto(b, x, az, taxi ? matt(0.03, 0.05, 0.12) : matt(0.4, 0.4, 0.41), taxi, true));
+}
+
+/** Auto aus wenigen Flächen, entlang der z-Achse. Man sieht entweder die Scheinwerfer oder die Rücklichter. */
+function auto(b: Bau, x: number, z: number, lack: Stoff, taxi: boolean, vorne: boolean) {
+  b.bei(x, z, () => {
+    b.fuege(b.scheibe([[-2.4, 0.4], [2.4, 0.4], [2.45, 0.85], [1.5, 0.98], [0.85, 1.5], [-1.1, 1.52], [-1.9, 1.02], [-2.4, 0.95]], 1.8).rotateY(Math.PI / 2), lack);
+    b.fuege(b.scheibe([[1.25, 1.02], [0.78, 1.42], [-1.02, 1.44], [-1.65, 1.04]], 1.84).rotateY(Math.PI / 2), matt(0.012, 0.014, 0.018));
+    for (const wx of [-0.86, 0.86]) for (const wz of [-1.5, 1.5]) b.fuege(b.scheibe(Array.from({ length: 14 }, (_, i) => [Math.cos((i / 14) * 6.283) * 0.34, 0.34 + Math.sin((i / 14) * 6.283) * 0.34]), 0.24).rotateY(Math.PI / 2).translate(wx, 0, wz), matt(0.012, 0.012, 0.013));
+    for (const wx of [-0.65, 0.65]) b.quader(0.36, 0.16, 0.06, wx, 0.72, 2.42, vorne ? licht(5, 4.6, 3.6) : licht(2.6, 0.12, 0.06));
+    if (taxi) b.quader(0.7, 0.2, 0.3, 0, 1.52, 0, licht(2, 1.7, 0.9));
+  }, { y: 0 });
+}
+
+/** Hier steht die Kamera mitten auf der Straße, zwischen Hochhäusern mit Leuchtreklame. */
+function timesSquare(b: Bau) {
+  const z = b.zufall;
+  const tafel = (...masse: Tafelmasse) => werbetafel(b, ...masse);
   const waende: Farbe[] = [[0.26, 0.21, 0.16], [0.11, 0.12, 0.14], [0.3, 0.27, 0.23], [0.2, 0.1, 0.075], [0.07, 0.085, 0.11]];
   for (const seite of [-1, 1]) {
     let tz = 34;
@@ -703,12 +809,5 @@ function timesSquare(b: Bau) {
   for (let i = 0; i < 11; i++) b.quader(9, 0.42, 0.8, 5.5, i * 0.42, -72 - i * 0.8, licht(0.9, 0.05, 0.04));
   // Gelbe Taxis und andere Autos
   const autos: [number, number, boolean][] = [[4.2, -13, true], [-4.6, -19, true], [-1, -31, false], [-7.8, -34, true], [4.4, -39, false], [-4.4, -52, true], [8.4, -27, true], [-8, -74, false], [-2, -83, true], [-5.6, -101, true]];
-  for (const [x, az, taxi] of autos) b.bei(x, az, () => {
-    const s = taxi ? matt(0.62, 0.36, 0.01) : matt(0.05, 0.055, 0.065);
-    b.fuege(b.scheibe([[-2.4, 0.4], [2.4, 0.4], [2.45, 0.85], [1.5, 0.98], [0.85, 1.5], [-1.1, 1.52], [-1.9, 1.02], [-2.4, 0.95]], 1.8).rotateY(Math.PI / 2), s);
-    b.fuege(b.scheibe([[1.25, 1.02], [0.78, 1.42], [-1.02, 1.44], [-1.65, 1.04]], 1.84).rotateY(Math.PI / 2), matt(0.012, 0.014, 0.018));
-    for (const wx of [-0.86, 0.86]) for (const wz of [-1.5, 1.5]) b.fuege(b.scheibe(Array.from({ length: 14 }, (_, i) => [Math.cos((i / 14) * 6.283) * 0.34, 0.34 + Math.sin((i / 14) * 6.283) * 0.34]), 0.24).rotateY(Math.PI / 2).translate(wx, 0, wz), matt(0.012, 0.012, 0.013));
-    for (const wx of [-0.65, 0.65]) b.quader(0.36, 0.16, 0.06, wx, 0.72, 2.42, x < 0 ? licht(5, 4.6, 3.6) : licht(2.6, 0.12, 0.06));
-    if (taxi) b.quader(0.7, 0.2, 0.3, 0, 1.52, 0, licht(2, 1.7, 0.9));
-  }, { y: 0 });
+  for (const [x, az, taxi] of autos) auto(b, x, az, taxi ? matt(0.62, 0.36, 0.01) : matt(0.05, 0.055, 0.065), taxi, x < 0);
 }

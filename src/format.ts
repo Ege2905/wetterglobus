@@ -23,13 +23,15 @@ export function ortszeit(zone: string) {
   const kurz = new Intl.DateTimeFormat("de-DE", { timeZone: zone, weekday: "short", day: "numeric" });
   return {
     stundeText: (zeit: number) => `${tag.format(zeit * 1000)}, ${stunde.format(zeit * 1000)} Uhr`,
+    uhrzeit: (zeit: number) => stunde.format(zeit * 1000),
     wochentagKurz: (zeit: number) => kurz.format(zeit * 1000),
   };
 }
 
 const mitStellen = (stellen: number) => {
   const format = new Intl.NumberFormat("de-DE", { minimumFractionDigits: stellen, maximumFractionDigits: stellen });
-  return (wert: number) => format.format(wert);
+  // Aus −0,3 würde sonst „-0“.
+  return (wert: number) => format.format(wert).replace(/^-(?=[0,]+$)/, "").replace("-", "−");
 };
 export const ganz = mitStellen(0);
 export const eine = mitStellen(1);

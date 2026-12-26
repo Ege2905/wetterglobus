@@ -4,9 +4,10 @@ import { stuecke, svg } from "./svg.ts";
 const LINKS = 34;
 const RECHTS = 6;
 
-type Reihe = { titel: string; klasse: string; werte: (number | null)[]; marken: number[]; text: (wert: number) => string };
+type Reihe = { titel: string; klasse: string; werte: (number | null)[]; marken: number[]; text: (wert: number) => string; von: number; bis: number };
+export type Vorhersagewerte = Record<"temperatur" | "chance" | "uv", (number | null)[]>;
 
-/** Zwei Diagramme auf einer Zeitachse: Niederschlagswahrscheinlichkeit und UV-Index. */
+/** Drei Diagramme auf einer Zeitachse: Temperatur, Niederschlagswahrscheinlichkeit und UV-Index. */
 export class Vorhersagebild {
   private huelle: HTMLElement;
   private beschreibe: (zeile: number) => string;
@@ -17,8 +18,11 @@ export class Vorhersagebild {
   private jetzt = 0;
   private tagname: (zeit: number) => string = String;
   private aktiv = 0;
-  private uvmax = 4;
+  private zeittext: (zeit: number) => string = String;
   private zeiger = svg("path", { class: "zeiger" });
+  /** Uhrzeit, die oben am Strich mitläuft. */
+  private uhr = svg("text", { y: 15, class: "uhr" });
+  private uhrfeld = svg("rect", { y: 0, height: 21, class: "uhrfeld" });
   private felder: [number, number][] = [];
   private werttexte: SVGTSpanElement[] = [];
 
@@ -62,17 +66,23 @@ export class Vorhersagebild {
     return Math.max(0, Math.min(this.zeiten.length - 1, zeile));
   }
 
-  setze(zeiten: number[], jetzt: number, chance: (number | null)[], uv: (number | null)[], tagname: (zeit: number) => string) {
+  setze(zeiten: number[], jetzt: number, { temperatur, chance, uv }: Vorhersagewerte, tagname: (zeit: number) => string, zeittext: (zeit: number) => string) {
     this.zeiten = zeiten;
     this.tagname = tagname;
+    this.zeittext = zeittext;
     this.jetzt = jetzt;
     // Bis mindestens 4, damit die Linie ab 3 immer im Bild ist.
     const hoechster = Math.max(4, Math.ceil(uv.reduce<number>((m, w) => Math.max(m, w ?? 0), 0)));
+    const grade = temperatur.filter((w) => w !== null);
+    // Auf Fünfer gerundet. Die 0 bekommt eine eigene Linie, wenn sie nicht zu nah am Rand liegt.
+    const tief = grade.length ? Math.floor(Math.min(...grade) / 5) * 5 : 0;
+    const warm = Math.max(tief + 5, Math.ceil(Math.max(...grade) / 5) * 5);
+    const mitNull = Math.min(-tief, warm) > (warm - tief) * 0.25;
     this.reihen = [
-      { titel: "Niederschlagswahrscheinlichkeit", klasse: "wind", werte: chance, marken: [0, 50, 100], text: (w) => `${ganz(w)} %` },
-      { titel: "UV-Index", klasse: "sonne", werte: uv, marken: hoechster > 4 ? [0, 3, hoechster] : [0, 3], text: ganz },
+      { titel: "Temperatur", klasse: "kohle", werte: temperatur, marken: mitNull ? [tief, 0, warm] : [tief, warm], text: (w) => `${ganz(w)}°`, von: tief, bis: warm },
+      { titel: "Niederschlagswahrscheinlichkeit", klasse: "wind", werte: chance, marken: [0, 50, 100], text: (w) => `${ganz(w)} %`, von: 0, bis: 100 },
+      { titel: "UV-Index", klasse: "sonne", werte: uv, marken: hoechster > 4 ? [0, 3, hoechster] : [0, 3], text: ganz, von: 0, bis: hoechster },
     ];
-    this.uvmax = hoechster;
     this.huelle.setAttribute("aria-valuemax", String(zeiten.length - 1));
     this.zeichne();
   }
@@ -83,6 +93,12 @@ export class Vorhersagebild {
     const x = LINKS + ((zeile + 0.5) / this.zeiten.length) * this.innen;
     // Je Diagramm ein Stück, damit die Linie nicht durch die Überschriften geht.
     this.zeiger.setAttribute("d", this.felder.map(([oben, unten]) => `M${x} ${oben}V${unten}`).join(""));
+    this.uhr.textContent = this.zeittext(this.zeiten[zeile]);
+    const halb = this.uhr.getComputedTextLength() / 2 + 9;
+    const mitte = Math.max(halb, Math.min(this.breite - halb, x));
+    this.uhr.setAttribute("x", String(mitte));
+    this.uhrfeld.setAttribute("x", String(mitte - halb));
+    this.uhrfeld.setAttribute("width", String(2 * halb));
     this.reihen.forEach(({ werte, text }, i) => {
       const wert = werte[zeile];
       if (this.werttexte[i]) this.werttexte[i].textContent = wert === null ? "keine Angabe" : text(wert);
@@ -96,15 +112,15 @@ export class Vorhersagebild {
     this.hoehe = innerHeight;
     const { zeiten, breite } = this;
     if (!zeiten.length || !breite) return;
-    const h = Math.round(Math.max(38, Math.min(74, innerHeight * 0.078)));
-    const [oben, abstand] = [26, 34];
-    const bild = svg("svg", { width: breite, height: oben + 2 * h + abstand + 24, "aria-hidden": "true" });
+    const h = Math.round(Math.max(30, Math.min(60, innerHeight * 0.056)));
+    const [oben, abstand] = [51, 33];
+    const alle = this.reihen.length * (h + abstand) - abstand;
+    const bild = svg("svg", { width: breite, height: oben + alle + 24, "aria-hidden": "true" });
     const x = (zeile: number) => LINKS + ((zeile + 0.5) / zeiten.length) * this.innen;
 
-    this.werttexte = this.reihen.map(({ titel, klasse, werte, marken }, nummer) => {
+    this.werttexte = this.reihen.map(({ titel, klasse, werte, marken, von, bis }, nummer) => {
       const start = oben + nummer * (h + abstand);
-      const ende = nummer === 0 ? 100 : this.uvmax;
-      const y = (wert: number) => start + h - (wert / ende) * h;
+      const y = (wert: number) => start + h - ((wert - von) / (bis - von)) * h;
       const wert = svg("tspan", { class: "wert", dx: 8 });
       bild.append(svg("text", { x: 0, y: start - 12, class: "titel" }, titel, wert));
       for (const marke of marken)
@@ -117,16 +133,17 @@ export class Vorhersagebild {
         for (let i = a; i <= b; i++) punkte.push(`${x(i).toFixed(1)} ${y(werte[i]!).toFixed(1)}`);
         return { linie: `M${punkte.join("L")}`, flaeche: `M${x(a)} ${y(0)}L${punkte.join("L")}L${x(b)} ${y(0)}Z` };
       });
+      // Eine Fläche gibt es nur, wo die 0 unten liegt. Bei Temperaturen wäre sie irreführend.
+      if (nummer > 0) bild.append(svg("path", { d: teile.map((t) => t.flaeche).join(""), class: `flaeche zart ${klasse}` }));
       bild.append(
-        svg("path", { d: teile.map((t) => t.flaeche).join(""), class: `flaeche zart ${klasse}` }),
         svg("path", { d: teile.map((t) => t.linie).join(""), class: `linie ${klasse}` }),
       );
-      if (nummer === 1)
+      if (nummer === 2)
         bild.append(svg("text", { x: breite - RECHTS, y: y(3) - 5, class: "rechts" }, "Ab 3: Haut schützen"));
       return wert;
     });
 
-    const unten = oben + 2 * h + abstand;
+    const unten = oben + alle;
     const anfaenge = zeiten.flatMap((zeit, i) => (i > 0 && this.tagname(zeit) !== this.tagname(zeiten[i - 1]) ? [i] : []));
     const jeder = this.innen / (zeiten.length / 24) < 58 ? 2 : 1; // Am Handy ist nur für jeden zweiten Tag Platz.
     for (const [nummer, i] of anfaenge.entries()) {
@@ -134,8 +151,8 @@ export class Vorhersagebild {
       bild.append(svg("line", { x1: px, x2: px, y1: oben, y2: unten + 5, class: "gitter" }));
       if (nummer % jeder === 0 && breite - px > 44) bild.append(svg("text", { x: px + 4, y: unten + 18 }, this.tagname(zeiten[i])));
     }
-    this.felder = [oben, oben + h + abstand].map((start) => [start - 4, start + h]);
-    bild.append(this.zeiger);
+    this.felder = this.reihen.map((_, i) => oben + i * (h + abstand)).map((start) => [start - 4, start + h]);
+    bild.append(this.zeiger, this.uhrfeld, this.uhr);
     this.huelle.replaceChildren(bild);
     this.waehle(this.begrenze(this.aktiv));
   }

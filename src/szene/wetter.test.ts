@@ -5,6 +5,9 @@ import { leseGrib } from "../daten/grib.ts";
 import { istGlatt, lagen, lageVon } from "../daten/lage.ts";
 import { vorhersagefelder, wetterorte, type Ortswetter, type Vorhersage, type Vorhersagefeld, type Warnung } from "../daten/orte.ts";
 import { aufKugel, sonnenpunkt } from "./globus.ts";
+import { symbol } from "../daten/lage.ts";
+import { ganz } from "../format.ts";
+import { sucheStaedte } from "../stadtsuche.ts";
 import { sonnenstand } from "./fahrt.ts";
 import { seeabstand, SEE, talhoehe } from "./talform.ts";
 import { bauplaene, baueForm } from "./wahrzeichen/index.ts";
@@ -195,3 +198,28 @@ function kleinesGrib(): Uint8Array {
   new DataView(ergebnis.buffer).setUint32(12, ergebnis.length);
   return ergebnis;
 }
+
+describe("Stadtsuche", () => {
+  const erste = (eingabe: string) => sucheStaedte(eingabe, wetterorte, undefined, (name) => bauplaene[name].bild)[0]?.name;
+
+  it("findet Städte auch ohne Umlaut, auf Englisch, über Land oder Wahrzeichen", () => {
+    expect(["munchen", "Muenchen", "TOKYO", "new y", "Shibuya", "big ben", "Ägypten", "york"].map(erste)).toEqual(["München", "München", "Tokio", "New York", "Tokio", "London", "Kairo", "New York"]);
+    expect(erste("Atlantis")).toBeUndefined();
+  });
+
+  it("zeigt ohne Eingabe alle, das gewählte Land zuerst", () => {
+    const alle = sucheStaedte("", wetterorte, "Japan");
+    expect(alle).toHaveLength(wetterorte.length);
+    expect(alle[0].name).toBe("Tokio");
+  });
+});
+
+describe("Stundentabelle", () => {
+  it("wählt Symbole passend zu Tag und Nacht", () => {
+    expect([symbol(0, false), symbol(0, true), symbol(75, true), symbol(95, false), symbol(null, false)]).toEqual(["☀️", "🌙", "🌨️", "⛈️", "–"]);
+  });
+
+  it("schreibt Minusgrade richtig und nie minus null", () => {
+    expect([-0.3, -4.6, 0.4, 12].map(ganz)).toEqual(["0", "−5", "0", "12"]);
+  });
+});

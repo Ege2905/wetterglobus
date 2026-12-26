@@ -46,7 +46,9 @@ Für die Wetterseite kommen dazu:
 | Datei | Aufgabe |
 |---|---|
 | `wetter.html`, `src/wetter.ts` | Die Seite: Ort, Menü, Warnungen, Maus und Tasten |
-| `src/vorhersagebild.ts` | Die beiden Diagramme |
+| `src/vorhersagebild.ts` | Die drei Kurven mit der Uhrzeit am Strich |
+| `src/stundentabelle.ts` | Die Tabelle mit Uhrzeit, Symbol und Temperatur |
+| `src/stadtsuche.ts` | Das Suchfeld auf dem Globus |
 | `skripte/wetter-holen.ts` | Holt Vorhersage, Warnungen und Weltkarten |
 | `src/daten/grib.ts` | Liest das Dateiformat der Wetterdienste |
 | `src/daten/lage.ts` | Entscheidet aus den Werten, welche Wetterlage gilt |
@@ -55,7 +57,8 @@ Für die Wetterseite kommen dazu:
 | `src/szene/wahrzeichen/bau.ts` | Baukasten: Quader, Zylinder, Kuppeln, Kirchen, Brücken |
 | `src/szene/wahrzeichen/deutschland.ts`, `welt.ts` | Der Bauplan jeder Stadt |
 | `src/szene/wahrzeichen/material.ts` | Fenster, Licht und Werbung an den Gebäuden |
-| `src/szene/strasse.ts` | Die Straße am Times Square, auch nass und vereist |
+| `src/szene/strasse.ts` | Die Straßen am Times Square und in Shibuya, auch nass und vereist |
+| `src/szene/menge.ts` | Die Menschen auf der Shibuya-Kreuzung |
 | `src/szene/bodenszene.ts` | Kamera, Spiegelung im See, Blitze |
 | `src/szene/niederschlag.ts` | Regen und Schnee, auch im Dashboard |
 | `src/szene/linse.ts` | Fischauge, Tropfen und Frost auf dem Glas |
@@ -146,6 +149,13 @@ Diese Dateien speichert GitHub nicht im Repository, denn sie wären nach sechs S
 
 Wählt man im Menü eine Lage, steht „Beispielansicht“ dabei und die Temperatur verschwindet. Sonst könnte jemand das Beispiel für die Vorhersage halten.
 
+### Kurven und Tabelle
+
+Beide zeigen dieselbe Stunde. Wer über die Kurven fährt, sieht die Uhrzeit am Strich, und die Tabelle rollt mit. Ein Klick in der Tabelle bewegt umgekehrt den Strich.
+
+- Die Temperatur hat keine gefüllte Fläche. Ihre Achse beginnt nicht immer bei 0, und eine Fläche würde dann falsche Größen vortäuschen.
+- Das Symbol kommt aus dem Wettercode. Ob Sonne oder Mond erscheint, entscheidet der berechnete Sonnenstand am Ort.
+
 ### Die Wahrzeichen
 
 Es gibt keine fertigen 3D-Modelle. Jede Stadt hat einen Bauplan im Code, der einfache Formen stapelt: Der Berliner Fernsehturm ist ein schmaler Schaft, eine Kugel und eine rot-weiße Spitze. Häufige Teile wie Kirchtürme oder Hängebrücken stehen nur einmal in `bau.ts`.
@@ -154,6 +164,8 @@ Es gibt keine fertigen 3D-Modelle. Jede Stadt hat einen Bauplan im Code, der ein
 - **Jede Fläche weiß, was sie ist:** Stein, Fenster, Glas, Werbetafel oder Lampe. Der Shader malt daraus Fensterreihen und lässt nachts einen Teil davon leuchten.
 - **Häuser im Hintergrund** verteilt der Zufall. Er startet immer mit derselben Zahl, deshalb sieht eine Stadt bei jedem Besuch gleich aus.
 - **Times Square** hat statt des Sees eine Straße. Bei Regen spiegelt sie die Tafeln. Die Werbung male ich im Browser selbst, damit keine echten Marken vorkommen.
+- **Shibuya:** Bis zu 340 Menschen gehen über die Kreuzung. Im Speicher liegt nur eine Figur, und die Grafikkarte zeichnet sie für jede Person neu: mit eigenem Weg, eigener Größe und Kleidung. Das heißt Instancing. Auch Schritte und Armschwung rechnet der Shader. Bei Regen und Schnee haben die meisten einen Schirm.
+- **Videowand:** Der Shader schiebt alle paar Sekunden das nächste gemalte Bild herein. Ein echtes Video gibt es nicht.
 - **Sonnenstand:** Die Höhe der Sonne stimmt, die Richtung nicht immer. Steht sie hoch, scheint sie von hinten auf die Gebäude, sonst sähe man nur dunkle Umrisse.
 
 ### Die Landschaft am See
@@ -171,7 +183,8 @@ Das Skript holt für jedes halbe Grad der Erde Wolken, Temperatur, Niederschlag 
 - **Wind:** Bis zu 5.200 Punkte treiben mit dem echten Wind und ziehen eine Spur. Nach höchstens vier Sekunden starten sie woanders, sonst sammeln sie sich alle an denselben Stellen.
 - **Temperatur:** Farbe und Zahl zeigen dasselbe. Um 0 Grad ist die Karte dunkel, zur Kälte hin wird sie blau, zur Wärme hin orange und rot. Die Zahlen liest das Programm aus derselben Datei wie die Farben.
 - **Schilder:** Namen und Gradzahlen sind normaler Text über dem Bild. Für jedes Schild wird berechnet, wo sein Ort gerade liegt. Würden sich zwei überdecken, bleibt nur das wichtigere.
-- **Landen:** Ein Klick auf eine Stadt oder weites Hineinzoomen startet den Flug nach unten.
+- **Suche:** Sie findet Städte auch ohne Umlaute, auf Englisch, über das Land oder das Wahrzeichen. „Munchen“, „Tokyo“ und „Big Ben“ funktionieren alle. Dafür vergleicht `sucheStaedte()` Texte ohne Akzente und sortiert nach dem besten Treffer.
+- **Landen:** Die Suche, ein Klick auf eine Stadt oder weites Hineinzoomen startet den Flug nach unten.
 - **Tag und Nacht:** Berechnet aus Datum und Uhrzeit, über welchem Ort die Sonne senkrecht steht.
 - **Ländername:** Vom geklickten Punkt geht ein gedachter Strahl nach Osten. Kreuzt er die Grenze eines Landes ungerade oft, liegt der Punkt darin.
 - **Übergang:** Boden und Globus sind zwei getrennte Szenen. Gewechselt wird mitten in den Wolken, wenn alles weiß ist.

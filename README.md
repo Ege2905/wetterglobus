@@ -4,9 +4,9 @@ Wie viel deutscher Strom kommt aus Wind und Sonne, und was passiert, wenn beides
 
 ![Die Kamera fliegt aus den Wolken zum Windrad, dann über ein Solarfeld und in die Dämmerung mit dem Strommix](docs/vorschau.webp)
 
-Auf der Wetterseite stehst du vor den Wahrzeichen von 54 Städten, vom Berliner Fernsehturm bis zum Times Square. Die Vorhersage bestimmt, was passiert: Es regnet, blitzt, schneit oder friert. Von dort fliegst du durch die Wolken hinauf zum Globus und in eine andere Stadt wieder hinunter.
+Auf der Wetterseite stehst du vor den Wahrzeichen von 54 Städten, vom Berliner Fernsehturm bis zur Shibuya-Kreuzung in Tokio. Die Vorhersage bestimmt, was passiert: Es regnet, blitzt, schneit oder friert. Von dort fliegst du durch die Wolken hinauf zum Globus und in eine andere Stadt wieder hinunter.
 
-![Times Square im Regen, London am Abend, Frankfurt bei Nacht, Paris im Schnee und der Globus mit Gradzahlen](docs/wetter.webp)
+![Shibuya-Kreuzung und Times Square im Regen, London am Abend, Frankfurt bei Nacht, Paris im Schnee und der Globus mit Gradzahlen](docs/wetter.webp)
 
 Es gibt keinen eigenen Server. Ein Skript holt die Daten viermal am Tag bei GitHub und legt sie als Dateien zur Seite. Beide Landschaften entstehen live auf der Grafikkarte mit [three.js](https://threejs.org), ohne Fotos, Videos oder fertige 3D-Modelle. Die Diagramme sind selbst geschrieben, ohne Diagrammbibliothek.
 
@@ -32,9 +32,10 @@ Es gibt keinen eigenen Server. Ein Skript holt die Daten viermal am Tag bei GitH
 - Acht Wetterlagen und vier Tageszeiten, auch frei wählbar über das Menü
 - Bei einer Glättewarnung geht die Kamera in ein Fischauge knapp über gefrorenen Pfützen
 - Bei Schnee stehen Berge um den zugeschneiten See
-- Diagramme für Niederschlagswahrscheinlichkeit und UV-Index, jede Stunde zeigt ihr Wetter im Bild
+- Kurven für Temperatur, Niederschlagswahrscheinlichkeit und UV-Index. Die Uhrzeit läuft am Strich mit, und jede Stunde zeigt ihr Wetter im Bild
+- Tabelle mit Uhrzeit, Wettersymbol und Temperatur für jede Stunde
 - Globus mit Wolken, Wind, Niederschlag und Temperatur. Die Gradzahlen stehen direkt auf der Karte
-- Vom Globus aus in jede der 54 Städte hineinfliegen
+- Stadt, Land oder Wahrzeichen suchen und vom Globus aus hinfliegen
 
 ## Bedienung
 
@@ -55,8 +56,10 @@ Auf der Wetterseite:
 | Ziehen oder Pfeiltasten im Bild | Umsehen, auf dem Globus drehen |
 | Mausrad oder zwei Finger | Herauszoomen zum Globus, nah an einer Stadt wieder hinein |
 | Klick auf einen Städtenamen | In diese Stadt fliegen |
-| Klick auf den Globus | Land, Wetter und Städte dort |
+| Suchfeld auf dem Globus | Stadt finden, Enter fliegt hin |
+| Klick auf den Globus | Land und Wetter dort |
 | Maus oder Pfeiltasten im Diagramm | Andere Stunde zeigen, ein Klick hält sie fest |
+| Klick in der Tabelle | Diese Stunde zeigen |
 
 ## Lokal starten
 
@@ -86,7 +89,7 @@ Wie das Programm funktioniert, steht in [`docs/ERKLAERUNG.md`](docs/ERKLAERUNG.m
 - Die Daten sind nicht live. Angezeigt wird bis zum letzten Tag, für den alle Werte da sind. Das kann ein bis zwei Tage zurückliegen.
 - Gezählt wird nur Strom, der ins öffentliche Netz fließt. Was Fabriken oder Haushalte selbst erzeugen und verbrauchen, fehlt.
 - Das Wetter ist ein einfacher Mittelwert aus wenigen Orten und stammt aus Wettermodellen, nicht aus Messungen am Windrad.
-- Die Wahrzeichen sind vereinfacht und aus einfachen Formen gebaut. Größe und Abstände stimmen nicht, und fast alle Städte liegen hier an einem See. Die Werbung am Times Square ist erfunden. Berge erscheinen bei Schnee auch in Hamburg, und der Mond steht nicht an seiner echten Stelle.
+- Die Wahrzeichen sind vereinfacht und aus einfachen Formen gebaut. Größe und Abstände stimmen nicht, und fast alle Städte liegen hier an einem See. Die Werbung am Times Square und in Shibuya ist erfunden. Berge erscheinen bei Schnee auch in Hamburg, und der Mond steht nicht an seiner echten Stelle.
 - Warnungen werden nur viermal am Tag geholt. Für wichtige Entscheidungen zählt [dwd.de](https://www.dwd.de/).
 - Nicht jedes Land hat eine Stadt zum Hinfliegen.
 - Die Gradzahlen auf der Karte kommen aus einem anderen Wettermodell als die Vorhersage einer Stadt. Sie können etwas abweichen.

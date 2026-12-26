@@ -2,7 +2,7 @@ import "@fontsource-variable/bodoni-moda";
 import "@fontsource-variable/hanken-grotesk";
 import "./style.css";
 import "./wetter.css";
-import { codeText, lagen, type Lage } from "./daten/lage.ts";
+import { codeText, lagen, lageVon, type Lage } from "./daten/lage.ts";
 import type { Ortswetter, Vorhersage, Wetterort } from "./daten/orte.ts";
 import { STUNDE } from "./daten/zeit.ts";
 import { datumUhrzeit, eine, ganz, ortszeit, stundeText as deutscheZeit } from "./format.ts";
@@ -10,6 +10,8 @@ import { Globusschilder } from "./globusschilder.ts";
 import { sonnenstand } from "./szene/fahrt.ts";
 import type { Sonnenstand } from "./szene/bodenszene.ts";
 import type { Schicht } from "./szene/globus.ts";
+import { verbindeSuche } from "./stadtsuche.ts";
+import { Stundentabelle } from "./stundentabelle.ts";
 import { himmelsrichtung } from "./szene/weltkarte.ts";
 import { szeneAus, vorlagen } from "./szene/wetterlage.ts";
 import type { Wetterwelt } from "./szene/wetterwelt.ts";
@@ -33,7 +35,7 @@ let ort: Ortswetter | null = null;
 let welt: Wetterwelt | null = null;
 let schilder: Globusschilder | null = null;
 /** Alle Zeiten am Boden sind Ortszeit der gewählten Stadt. */
-let { stundeText, wochentagKurz } = ortszeit("Europe/Berlin");
+let { stundeText, uhrzeit, wochentagKurz } = ortszeit("Europe/Berlin");
 /** Zeile der aktuellen Stunde, die fest gewählte und die unter der Maus. */
 let jetzt = 0;
 let gewaehlt = 0;
@@ -57,7 +59,7 @@ function meldeFehler(text: string | null) {
 const diagramm = new Vorhersagebild(
   $("diagramm"),
   (i) =>
-    `${stundeText(vorhersage!.zeit[i])}: Niederschlagswahrscheinlichkeit ${mitEinheit(wert("chance", i), ganz, " %")}, ` +
+    `${stundeText(vorhersage!.zeit[i])}: ${mitEinheit(wert("temperatur", i), ganz, " Grad")}, Niederschlagswahrscheinlichkeit ${mitEinheit(wert("chance", i), ganz, " %")}, ` +
     `UV-Index ${mitEinheit(wert("uv", i), eine, "")}`,
   (neu, fest) => {
     vorschau = fest ? null : neu;
@@ -65,6 +67,12 @@ const diagramm = new Vorhersagebild(
     zeige();
   },
 );
+
+const tabelle = new Stundentabelle($("stunden"), (neu) => {
+  gewaehlt = neu;
+  vorschau = null;
+  zeige();
+});
 
 // ---- Anzeige ----
 
@@ -93,6 +101,7 @@ function zeige() {
   $("echt").style.visibility = vorschau !== null && !muster && !tageszeit && gewaehlt === jetzt ? "hidden" : "";
   zeigeWarnungen(muster ? null : zeit);
   diagramm.waehle(i);
+  tabelle.waehle(i);
   for (const knopf of $("lagen").querySelectorAll("button"))
     knopf.setAttribute("aria-pressed", String((knopf.dataset.id || null) === lage));
   for (const knopf of $("tageszeiten").querySelectorAll("button"))
@@ -123,8 +132,19 @@ function zeigeWarnungen(zeit: number | null) {
 function setzeOrt(neu: Ortswetter) {
   ort = neu;
   $<HTMLSelectElement>("ortswahl").value = neu.name;
-  ({ stundeText, wochentagKurz } = ortszeit(neu.zone));
-  diagramm.setze(vorhersage!.zeit, jetzt, neu.werte.chance, neu.werte.uv, wochentagKurz);
+  ({ stundeText, uhrzeit, wochentagKurz } = ortszeit(neu.zone));
+  diagramm.setze(vorhersage!.zeit, jetzt, neu.werte, wochentagKurz, (zeit) => `${wochentagKurz(zeit).split(",")[0]}, ${uhrzeit(zeit)} Uhr`);
+  tabelle.setze(
+    vorhersage!.zeit.map((zeit, i) => ({
+      zeit,
+      code: neu.werte.code[i],
+      temperatur: neu.werte.temperatur[i],
+      nacht: sonnenstand(zeit + STUNDE / 2, neu.breite, neu.laenge).hoehe < -1,
+      glatt: lageVon(neu, zeit, i) === "eis",
+    })),
+    jetzt,
+    { tag: wochentagKurz, uhr: uhrzeit },
+  );
   welt?.setzeOrt(neu);
   zeige();
 }
@@ -222,6 +242,15 @@ function fliegeNach(ziel: Wetterort) {
   welt.fliege("boden");
 }
 
+/** Land am zuletzt gewählten Punkt. Seine Städte stehen in der Suche oben. */
+let landAmPunkt: string | undefined;
+verbindeSuche<Ortswetter>($<HTMLInputElement>("suche"), $("treffer"), {
+  orte: () => vorhersage?.orte ?? [],
+  land: () => landAmPunkt,
+  bild: (name) => welt?.boden.plan(name).bild ?? "",
+  waehle: fliegeNach,
+});
+
 /** Zeigt Land und Wetter an einem Punkt des Globus. Die Stelle geht von -1 bis 1. */
 function zeigePunkt(x: number, y: number) {
   const treffer = welt?.globus?.trifft(x, y);
@@ -236,23 +265,11 @@ function zeigePunkt(x: number, y: number) {
   ];
   const breite = `${ganz(Math.abs(treffer.breite))}° ${treffer.breite < 0 ? "Süd" : "Nord"}`;
   const laenge = `${ganz(Math.abs(treffer.laenge))}° ${treffer.laenge < 0 ? "West" : "Ost"}`;
-  const staedte = vorhersage?.orte.filter((o) => o.land === treffer.land?.name) ?? [];
-  const reise = staedte.map((o) => {
-    const k = html("button", { type: "button", "aria-label": `Nach ${o.name} fliegen` }, o.name);
-    k.addEventListener("click", () => fliegeNach(o));
-    return k;
-  });
-  // Für viele Städte reicht der Platz nicht, dann gibt es eine Liste zum Aufklappen.
-  const liste = html("select", { "aria-label": "Stadt zum Hinfliegen" }, html("option", {}, "Stadt wählen"), ...staedte.map((o) => html("option", {}, o.name)));
-  liste.addEventListener("change", () => {
-    const ziel = staedte.find((o) => o.name === (liste as HTMLSelectElement).value);
-    if (ziel) fliegeNach(ziel);
-  });
+  landAmPunkt = treffer.land?.name;
   $("punkt").replaceChildren(
     html("h3", {}, treffer.land?.name ?? "Offenes Meer"),
     html("p", { class: "leise" }, `${breite}, ${laenge}`),
     html("dl", {}, ...zeilen.flatMap(([name, text]) => [html("dt", {}, name), html("dd", {}, text)])),
-    ...(reise.length ? [html("p", { class: "leise" }, "Hinfliegen:"), html("div", { class: "staedte" }, ...(reise.length > 6 ? [liste] : reise))] : []),
   );
 }
 
@@ -367,9 +384,15 @@ async function ladeWelt() {
     };
     leinwand.addEventListener("webglcontextlost", ohneBild);
     const messe = () => {
-      if (welt) welt.boden.verdeckt = $("diagramm").offsetHeight / innerHeight;
+      if (welt) {
+        const [bild, stunden] = [$("diagramm"), $("stunden")];
+        const quer = stunden.offsetWidth === innerWidth; // Am Handy liegt die Tabelle über den Diagrammen.
+        welt.boden.verdeckt = (bild.offsetHeight + (quer ? stunden.offsetHeight : 0)) / innerHeight;
+        welt.boden.verdecktRechts = quer ? 0 : stunden.offsetWidth / innerWidth;
+      }
     };
     new ResizeObserver(messe).observe($("diagramm"));
+    new ResizeObserver(messe).observe($("stunden"));
     messe();
     if (ort) welt.setzeOrt(ort);
     welt.nachGlobus = zeichneSchilder;

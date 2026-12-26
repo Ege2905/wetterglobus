@@ -2,8 +2,10 @@ import * as THREE from "three";
 import type { Gemeinsam } from "../material.ts";
 import { Bau } from "./bau.ts";
 import { deutschland } from "./deutschland.ts";
-import { baustoff, maleReklame } from "./material.ts";
+import { baustoff, reklameFuer } from "./material.ts";
 import { welt } from "./welt.ts";
+
+export type Strasse = "broadway" | "shibuya";
 
 export type Bauplan = {
   /** Was zu sehen ist, für den Text auf der Seite. */
@@ -13,7 +15,7 @@ export type Bauplan = {
   berge?: number;
   sand?: boolean;
   /** Die Kamera steht auf einer Straße statt am Wasser. */
-  strasse?: boolean;
+  strasse?: Strasse;
   baum?: "nadel" | "palme";
 };
 
@@ -45,7 +47,7 @@ export class Wahrzeichen {
   sicht = 0;
 
   constructor(gemeinsam: Gemeinsam) {
-    this.objekt = new THREE.Mesh(new THREE.BufferGeometry(), baustoff(gemeinsam, maleReklame()));
+    this.objekt = new THREE.Mesh(new THREE.BufferGeometry(), baustoff(gemeinsam));
     this.objekt.frustumCulled = false;
   }
 
@@ -53,7 +55,9 @@ export class Wahrzeichen {
     this.plan = bauplaene[name];
     this.objekt.geometry.dispose();
     this.objekt.geometry = baueForm(this.plan);
-    (this.objekt.material as THREE.ShaderMaterial).uniforms.uSchein.value = this.plan.strasse ? 1 : 0;
+    const { uSchein, uReklame } = (this.objekt.material as THREE.ShaderMaterial).uniforms;
+    uSchein.value = this.plan.strasse ? 1 : 0;
+    if (this.plan.strasse) uReklame.value = reklameFuer(this.plan.strasse);
     this.sicht = this.plan.strasse ? 0 : sichthoehe(this.objekt.geometry, augen);
   }
 }

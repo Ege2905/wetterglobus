@@ -33,6 +33,18 @@ export function codeText(code: number): string {
   return texte.find(([nummer]) => nummer === code)?.[1] ?? "Unbekannt";
 }
 
+/** Wettercode als Symbol. Nachts steht der Mond statt der Sonne. */
+export function symbol(code: number | null, nacht: boolean): string {
+  if (code === null) return "–";
+  if (code <= 1) return nacht ? "🌙" : code === 0 ? "☀️" : "🌤️";
+  if (code === 2) return nacht ? "☁️" : "⛅";
+  if (code === 3) return "☁️";
+  if (code === 45 || code === 48) return "🌁"; // Das eigentliche Nebelsymbol ist unter Windows nur ein graues Quadrat.
+  if (code >= 95) return "⛈️";
+  if (schneit(code)) return "🌨️";
+  return !nacht && (code === 51 || code === 80) ? "🌦️" : "🌧️";
+}
+
 export const schneit = (code: number) => (code >= 71 && code <= 77) || code === 85 || code === 86;
 export const regnet = (code: number) => (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
 

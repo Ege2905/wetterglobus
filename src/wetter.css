@@ -179,13 +179,14 @@
   opacity: 0;
 }
 
-.bodenansicht :is(select, button, .warnungen, .verlauf),
-.globusansicht :is(button, select) {
+.bodenansicht :is(select, button, .warnungen, .verlauf, .stunden),
+.globusansicht :is(button, .suche) {
   pointer-events: auto;
 }
 
 .ort {
   display: grid;
+  align-content: start;
   justify-items: start;
   gap: 0.15rem;
   max-width: 27rem;
@@ -263,6 +264,79 @@
   margin-top: 0.4rem;
 }
 
+.mitte {
+  display: flex;
+  flex: 1;
+  justify-content: space-between;
+  min-height: 0;
+}
+
+.stunden {
+  overflow: auto;
+  align-self: stretch;
+  flex: none;
+  width: 13rem;
+  margin: 5rem var(--rand) 0 0;
+  background: rgb(7 8 13 / 0.8);
+  scrollbar-color: rgb(241 236 226 / 0.3) transparent;
+  scrollbar-width: thin;
+}
+
+.stunden table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.stunden :is(th, td) {
+  height: 2.1rem;
+  padding: 0 0.9rem;
+  font-weight: 400;
+  text-align: left;
+}
+
+.stunden td {
+  font-size: 1.05rem;
+  text-align: right;
+}
+
+.stunden td [role="img"] {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.stunden .tag th {
+  position: sticky;
+  top: 0;
+  background: #0d0f17;
+  color: #dcdce2;
+  font-weight: 600;
+}
+
+.stunden [data-zeile] {
+  cursor: pointer;
+}
+
+.stunden [data-zeile]:hover {
+  background: rgb(241 236 226 / 0.1);
+}
+
+.stunden .gewaehlt,
+.stunden .gewaehlt:hover {
+  background: #3d4353;
+  box-shadow: inset 3px 0 var(--perle);
+}
+
+svg .uhrfeld {
+  fill: var(--perle);
+}
+
+svg .uhr {
+  fill: var(--nacht);
+  font-weight: 600;
+  text-anchor: middle;
+}
+
 .vorhersage {
   padding: 3.5rem var(--rand) 0.75rem;
   background: linear-gradient(to top, rgb(7 8 13 / 0.9), rgb(7 8 13 / 0.68) 62%, transparent);
@@ -317,34 +391,68 @@ svg .wert {
   background: var(--nacht);
 }
 
-.punkt dl + .leise {
-  margin-top: 0.7rem;
+.suche {
+  position: relative;
+  width: min(19rem, 100%);
+  margin-top: 0.8rem;
+  text-shadow: none;
 }
 
-.punkt .staedte {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 0.9rem;
-}
-
-.punkt .staedte button {
-  min-height: 1.9rem;
-  text-decoration: underline;
-  text-decoration-color: rgb(241 236 226 / 0.4);
-  text-underline-offset: 0.25em;
-}
-
-.punkt .staedte select {
-  min-height: 2.5rem;
-  padding: 0 0.7rem;
+.suche input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
   border: 1px solid rgb(241 236 226 / 0.45);
-  background: #16181f;
+  border-radius: 0;
+  background: rgb(7 8 13 / 0.78);
   color: var(--perle);
   font: inherit;
 }
 
-.punkt .staedte button:hover {
-  text-decoration-color: currentcolor;
+.suche input::placeholder {
+  color: #c3c4cd;
+  opacity: 1;
+}
+
+.suche ul {
+  position: absolute;
+  inset: 100% 0 auto;
+  z-index: 2;
+  overflow: auto;
+  max-height: min(19rem, 45vh);
+  margin: 1px 0 0;
+  padding: 0;
+  background: #12141c;
+  list-style: none;
+}
+
+.suche li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.6rem;
+  padding: 0.3rem 0.9rem;
+  cursor: pointer;
+}
+
+.suche li span {
+  color: var(--leise);
+  font-size: 0.875rem;
+  text-align: right;
+}
+
+.suche li.leer {
+  color: var(--leise);
+  cursor: default;
+}
+
+.suche li:hover:not(.leer) {
+  background: #22252f;
+}
+
+.suche li[aria-selected="true"] {
+  background: #30343f;
 }
 
 .globusansicht .ort {
@@ -448,6 +556,53 @@ svg .wert {
 
   .ort {
     padding-top: 4rem;
+  }
+
+  .bodenansicht.bunt {
+    background: linear-gradient(to right, rgb(7 8 13 / 0.62), rgb(7 8 13 / 0.12));
+  }
+
+  /* Rechts ist kein Platz, deshalb liegt die Tabelle quer über den Diagrammen. */
+  .mitte {
+    flex-direction: column;
+  }
+
+  .stunden {
+    align-self: auto;
+    width: auto;
+    margin: 0;
+  }
+
+  .stunden :is(table, tbody, tr) {
+    display: flex;
+    width: max-content;
+  }
+
+  .stunden .tag th {
+    display: grid;
+    place-items: center;
+    left: 0;
+    height: auto;
+    padding: 0 0.6rem;
+    font-size: 0.875rem;
+  }
+
+  .stunden [data-zeile] {
+    flex-direction: column;
+    align-items: center;
+    min-width: 3.4rem;
+    padding: 0.3rem 0;
+  }
+
+  .stunden [data-zeile] :is(th, td) {
+    height: auto;
+    padding: 0.1rem 0;
+    font-size: 0.875rem;
+  }
+
+  .vorhersage {
+    padding-top: 0.6rem;
+    background: rgb(7 8 13 / 0.8);
   }
 
   .schichtleiste {

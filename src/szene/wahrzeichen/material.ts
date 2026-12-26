@@ -1,11 +1,12 @@
 import * as THREE from "three";
 import { himmel } from "../glsl.ts";
 import { beleuchtung, type Gemeinsam } from "../material.ts";
+import type { Strasse } from "./index.ts";
 
 /** Ein Material für alle Gebäude. `aArt` sagt je Fläche, ob sie Fenster hat, spiegelt oder leuchtet. */
-export function baustoff(gemeinsam: Gemeinsam, reklame: THREE.Texture): THREE.ShaderMaterial {
+export function baustoff(gemeinsam: Gemeinsam): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    uniforms: { ...gemeinsam, uReklame: { value: reklame }, uSchein: { value: 0 } },
+    uniforms: { ...gemeinsam, uReklame: { value: null }, uSchein: { value: 0 } },
     vertexColors: true,
     side: THREE.DoubleSide,
     vertexShader: /* glsl */ `
@@ -39,6 +40,17 @@ export function baustoff(gemeinsam: Gemeinsam, reklame: THREE.Texture): THREE.Sh
           vec3 bild = texture2D(uReklame, vFarbe.xy).rgb;
           float puls = 0.9 + 0.1 * sin(uZeit * 0.8 + vOrt.y * 0.4 + vOrt.z);
           gl_FragColor = vec4(bild * lampe * 1.25 * puls + 0.01, 1.0);
+          return;
+        }
+        if (art == 6) {
+          // Videowand: Alle paar Sekunden schiebt sich das nächste quadratische Werbebild herein.
+          float zeit = uZeit * 0.16 + vFarbe.z;
+          float schub = smoothstep(0.86, 1.0, fract(zeit));
+          float u = vFarbe.x + schub;
+          float nummer = mod(floor(zeit) + floor(u), 4.0);
+          vec3 bild = texture2D(uReklame, vec2((nummer + clamp(fract(u), 0.01, 0.99)) / 4.0, 0.375 + clamp(vFarbe.y, 0.01, 0.99) * 0.25)).rgb;
+          bild *= 0.85 + 0.3 * smoothstep(0.12, 0.0, abs(fract(vFarbe.x * 0.7 + vFarbe.y * 0.5 - uZeit * 0.11) - 0.5));
+          gl_FragColor = vec4(bild * lampe * 1.45 + 0.01, 1.0);
           return;
         }
         vec3 farbe = vFarbe;
@@ -102,12 +114,25 @@ export function kachelFuer(seite: number, los: number): Kachel {
   return { x: k.x / GROSS, y: 1 - (k.y + k.h) / GROSS, b: k.b / GROSS, h: k.h / GROSS };
 }
 
+const worte: Record<Strasse, string[]> = {
+  broadway: ["BROADWAY", "TIMES SQUARE", "LIVE TONIGHT", "NEW YORK", "MUSICAL", "OPEN 24 HOURS", "JAZZ", "NOW", "SHOW", "NYC", "THEATRE", "MANHATTAN", "TICKETS", "BALLET", "CINEMA", "CONCERT", "PREMIERE", "DINER"],
+  // Karaoke, Spielhalle, heute geöffnet, Shibuya, Musikfest, Tokio bei Nacht; Shibuya, Sushi, Fest, Musik;
+  // Ramen, Kneipe, Café, Karaoke, Grillfleisch, Buchladen, Kino, Apotheke
+  shibuya: ["カラオケ", "ゲームセンター", "本日営業中", "SHIBUYA", "音楽祭", "東京の夜", "渋谷", "寿司", "祭", "音楽", "ラーメン", "居酒屋", "喫茶店", "カラオケ", "焼肉", "書店", "映画館", "薬局"],
+};
+
+const gemalt = new Map<Strasse, THREE.Texture>();
+/** Die Werbebilder einer Straße. Gemalt wird erst, wenn man die Stadt zum ersten Mal besucht. */
+export function reklameFuer(strasse: Strasse): THREE.Texture {
+  if (!gemalt.has(strasse)) gemalt.set(strasse, maleReklame(worte[strasse]));
+  return gemalt.get(strasse)!;
+}
+
 /** Malt erfundene Leuchtreklame. Echte Marken kommen nicht vor. */
-export function maleReklame(): THREE.Texture {
+function maleReklame(worte: string[]): THREE.Texture {
   const leinwand = document.createElement("canvas");
   leinwand.width = leinwand.height = GROSS;
   const s = leinwand.getContext("2d")!;
-  const worte = ["BROADWAY", "TIMES SQUARE", "LIVE TONIGHT", "NEW YORK", "MUSICAL", "OPEN 24 HOURS", "JAZZ", "NOW", "SHOW", "NYC", "THEATRE", "MANHATTAN", "TICKETS", "BALLET", "CINEMA", "CONCERT", "PREMIERE", "DINER"];
   const paare = [["#ff2d55", "#3a0010"], ["#ffd21f", "#c22f00"], ["#19d3ff", "#062a78"], ["#ffffff", "#e0102a"], ["#ff7ad9", "#4a0a8a"], ["#eafff2", "#067a4a"], ["#111318", "#ffc400"], ["#ffffff", "#1246ff"], ["#ffe9c9", "#a8124f"]];
   kacheln.forEach(({ x, y, b, h }, i) => {
     const [vorne, hinten] = paare[i % paare.length];
@@ -132,9 +157,19 @@ export function maleReklame(): THREE.Texture {
     s.textBaseline = "middle";
     s.translate(x + b / 2, y + h / 2);
     const hoch = h > b;
+    const schrift = '"Hanken Grotesk Variable", "Yu Gothic", "Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP", Meiryo, sans-serif';
+    if (hoch && worte[i].charCodeAt(0) > 0x2fff) {
+      // Japanisch steht auf hohen Schildern von oben nach unten, das Dehnungszeichen dann senkrecht.
+      const zeichen = [...worte[i].replace("ー", "｜")];
+      const gross = Math.min(b * 0.78, (h * 0.9) / zeichen.length);
+      s.font = `800 ${gross}px ${schrift}`;
+      zeichen.forEach((z, k) => s.fillText(z, 0, (k - (zeichen.length - 1) / 2) * gross * 1.04));
+      s.restore();
+      return;
+    }
     if (hoch) s.rotate(-Math.PI / 2);
     const [breit, platz] = hoch ? [h, b] : [b, h];
-    s.font = `800 ${platz * 0.62}px "Hanken Grotesk Variable", Arial, sans-serif`;
+    s.font = `800 ${platz * 0.62}px ${schrift}`;
     const mass = Math.min(1, (breit * 0.88) / s.measureText(worte[i]).width);
     s.scale(mass, mass);
     s.fillText(worte[i], 0, 0);

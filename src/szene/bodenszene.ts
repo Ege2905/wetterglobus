@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { Bild, baueHimmel } from "./bild.ts";
 import { strecke, weich } from "./fahrt.ts";
 import { fischwinkel, type Linse } from "./linse.ts";
+import { baueMenge } from "./menge.ts";
 import { matt, neuesGemeinsam, zufallsfolge, type Gemeinsam } from "./material.ts";
 import { Niederschlag } from "./niederschlag.ts";
 import { baueStrasse } from "./strasse.ts";
@@ -22,7 +23,8 @@ export class Bodenszene {
   private boden = neuerBoden();
   private niederschlag: Niederschlag;
   private tal: ReturnType<typeof baueTal>;
-  private strasse: THREE.Mesh;
+  private strasse: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  private menge: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private wahrzeichen: Wahrzeichen;
   private linse: Linse;
 
@@ -41,9 +43,12 @@ export class Bodenszene {
   private sonnenziel: Sonnenstand = { hoehe: 20, richtung: 0 };
   private sonne: Sonnenstand = { hoehe: 20, richtung: 0 };
   private frisch = true;
+  private vorbereitet = false;
   private blick = { x: 0, y: 0, zx: 0, zy: 0 };
   /** Anteil der Höhe, den die Tafeln unten verdecken. Das Motiv rückt entsprechend nach oben. */
   verdeckt = 0;
+  /** Anteil der Breite, den die Tabelle rechts verdeckt. */
+  verdecktRechts = 0;
 
   constructor(rauschen: THREE.Texture, linse: Linse, handy: boolean) {
     this.linse = linse;
@@ -55,6 +60,7 @@ export class Bodenszene {
       this.gemeinsam, this.boden, this.spiegelbild.texture, this.spiegelmatrix, matt(this.gemeinsam), handy,
     );
     this.strasse = baueStrasse(this.gemeinsam, this.boden, this.spiegelbild.texture, this.spiegelmatrix);
+    this.menge = baueMenge(this.gemeinsam, this.boden, handy);
     this.wahrzeichen = new Wahrzeichen(this.gemeinsam);
     this.blitz = new THREE.Mesh(
       new THREE.BufferGeometry(),
@@ -63,7 +69,7 @@ export class Bodenszene {
     this.blitz.frustumCulled = false;
     this.blitz.visible = false;
     const { objekt, nurDirekt } = this.tal;
-    this.szene.add(baueHimmel(this.gemeinsam), objekt, nurDirekt, this.strasse, this.wahrzeichen.objekt, this.niederschlag.objekt, this.blitz);
+    this.szene.add(baueHimmel(this.gemeinsam), objekt, nurDirekt, this.strasse, this.menge, this.wahrzeichen.objekt, this.niederschlag.objekt, this.blitz);
     this.bild = new Bild(this.szene, this.kamera, this.gemeinsam, handy);
   }
 
@@ -80,6 +86,8 @@ export class Bodenszene {
     wahrzeichen.setze(name, this.grund + 1.7);
     const { plan } = wahrzeichen;
     tal.objekt.visible = !plan.strasse;
+    this.strasse.material.uniforms.uKreuzung.value = plan.strasse === "shibuya" ? 1 : 0;
+    this.menge.visible = plan.strasse === "shibuya";
     tal.gras.visible = !plan.sand;
     tal.setzeBaum(plan.baum ?? "nadel");
     boden.uSand.value = plan.sand ? 1 : 0;
@@ -150,6 +158,7 @@ export class Bodenszene {
     boden.uFallzeit.value = (boden.uFallzeit.value + zeitschritt) % 3600;
     this.niederschlag.regen.value = jetzt.regen * (1 - flug);
     this.niederschlag.schnee.value = jetzt.flocken * (1 - flug);
+    this.menge.material.uniforms.uSchirme.value = Math.min(1, Math.max(jetzt.regen * 3, jetzt.flocken * 1.2));
     this.niederschlag.bewege(zeitschritt, jetzt.wind);
     this.blitze(zeitschritt, jetzt.gewitter);
 
@@ -163,8 +172,9 @@ export class Bodenszene {
     const frei = Math.atan(Math.tan(THREE.MathUtils.degToRad(kamera.aspect < 0.9 ? 29 : 21)) * (1 - this.verdeckt));
     const hinauf = plan.strasse ? 0.13 : THREE.MathUtils.clamp(sicht - frei + 0.05, 0, 0.3);
     // Die Wahrzeichen stehen rechts der Mitte, neben dem Text. Am Handy dreht sich die Kamera zu ihnen.
-    const schwenk = kamera.aspect < 0.9 && !plan.strasse ? 0.23 * (1 - fisch) : 0;
-    const augen = THREE.MathUtils.lerp(1.7, 0.5, fisch);
+    const schwenk = kamera.aspect < 0.9 && plan.strasse !== "broadway" ? (plan.strasse ? 0.17 : 0.23) * (1 - fisch) : 0;
+    // In Shibuya steht man ein paar Stufen höher, sonst sähe man nur Köpfe.
+    const augen = THREE.MathUtils.lerp(plan.strasse === "shibuya" ? 3.1 : 1.7, 0.5, fisch);
     const steigen = flug * flug * 640;
     kamera.position.set(0, grund + augen + steigen, -flug * 60);
     // Am Boden schaut man zum Horizont, bei Glatteis nach unten auf die Pfützen, beim Start in die Wolken.
@@ -173,7 +183,7 @@ export class Bodenszene {
     kamera.fov = THREE.MathUtils.lerp(kamera.aspect < 0.9 ? 58 : 42, fischwinkel(kamera.aspect), fisch);
     const [b, h] = [1000 * kamera.aspect, 1000];
     const hoch = this.verdeckt * 0.5 * h * (1 - fisch) * (1 - flug);
-    kamera.setViewOffset(b, h, 0, hoch, b, h);
+    kamera.setViewOffset(b, h, this.verdecktRechts * 0.75 * b * (1 - fisch) * (1 - flug), hoch, b, h);
     kamera.updateMatrixWorld();
 
     linse.setze("uFisch", fisch);
@@ -181,6 +191,13 @@ export class Bodenszene {
     linse.setze("uFrost", jetzt.eis * (1 - flug));
     linse.setze("uSekunden", boden.uFallzeit.value);
     if (flug < 0.5) this.spiegle(renderer);
+    if (!this.vorbereitet) {
+      // Übersetzt auch die Shader der Straßen im Hintergrund, sonst stockt der erste Besuch in Tokio oder New York.
+      this.vorbereitet = true;
+      renderer.setRenderTarget(this.spiegelbild);
+      void renderer.compileAsync(this.szene, kamera);
+      renderer.setRenderTarget(null);
+    }
   }
 
   /** Zeichnet die Landschaft von unterhalb der Wasserfläche. Alles unter Wasser wird weggeschnitten. */

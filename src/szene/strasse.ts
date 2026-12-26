@@ -4,20 +4,30 @@ import { beleuchtung, type Gemeinsam } from "./material.ts";
 import { pfuetzen, wasserwerte, type Boden } from "./tal.ts";
 
 /** Asphalt für Szenen mitten in der Stadt. Nass spiegelt er die Leuchtreklame, bei Eis friert er zu. */
-export function baueStrasse(gemeinsam: Gemeinsam, boden: Boden, spiegel: THREE.Texture, spiegelmatrix: THREE.Matrix4): THREE.Mesh {
+export function baueStrasse(gemeinsam: Gemeinsam, boden: Boden, spiegel: THREE.Texture, spiegelmatrix: THREE.Matrix4): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> {
   const netz = new THREE.Mesh(
     new THREE.PlaneGeometry(700, 1400).rotateX(-Math.PI / 2).translate(0, 0, -500),
     new THREE.ShaderMaterial({
       defines: { SPIEGEL: "" },
-      uniforms: { ...gemeinsam, ...boden, uSpiegel: { value: spiegel }, uSpiegelung: { value: spiegelmatrix } },
+      uniforms: { ...gemeinsam, ...boden, uSpiegel: { value: spiegel }, uSpiegelung: { value: spiegelmatrix }, uKreuzung: { value: 0 } },
       vertexShader: `varying vec3 vOrt; void main() { vOrt = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
       fragmentShader: /* glsl */ `
         varying vec3 vOrt;
-        uniform float uSchnee, uNass, uNacht;
+        uniform float uSchnee, uNass, uNacht, uKreuzung;
         ${himmel}
         ${beleuchtung}
         ${wasserwerte}
         ${pfuetzen}
+        // Zebrastreifen von a nach b. In der Ferne verschwimmen sie zu Grau, sonst flimmern sie.
+        void ueberweg(inout float z, vec2 p, vec2 a, vec2 b, float halb) {
+          vec2 d = normalize(b - a);
+          float l = dot(p - a, d), q = dot(p - a, vec2(-d.y, d.x));
+          float kante = fwidth(l), rand = fwidth(q);
+          float streifen = smoothstep(0.25 - kante, 0.25 + kante, abs(fract(l) - 0.5));
+          streifen = mix(streifen, 0.5, smoothstep(0.3, 0.8, kante));
+          float drin = smoothstep(halb + rand, halb - rand, abs(q)) * step(0.0, l) * step(l, length(b - a));
+          z = mix(z, streifen, drin);
+        }
         void main() {
           vec2 p = vOrt.xz;
           vec3 blick = vOrt - cameraPosition;
@@ -30,6 +40,15 @@ export function baueStrasse(gemeinsam: Gemeinsam, boden: Boden, spiegel: THREE.T
           float reihe = abs(abs(p.x + 0.4) - 3.4);
           float strich = smoothstep(0.075 + b, 0.075 - b, reihe) * step(0.5, fract(p.y / 9.0));
           float zebra = step(-9.5, p.y) * step(p.y, -6.3) * smoothstep(0.24, 0.26, abs(fract(p.x / 1.3) - 0.5)) * step(abs(p.x), 11.8);
+          if (uKreuzung > 0.5) {
+            strich = zebra = 0.0;
+            ueberweg(zebra, p, vec2(-34.0, -10.0), vec2(34.0, -10.0), 2.6);
+            ueberweg(zebra, p, vec2(-25.0, -50.0), vec2(-25.0, -8.0), 3.5);
+            ueberweg(zebra, p, vec2(27.0, -50.0), vec2(27.0, -8.0), 3.5);
+            ueberweg(zebra, p, vec2(30.0, -10.0), vec2(-26.0, -48.0), 4.5);
+            ueberweg(zebra, p, vec2(-26.0, -12.0), vec2(30.0, -48.0), 4.5);
+            ueberweg(zebra, p, vec2(-0.5, -3.0), vec2(-3.0, -53.0), 6.0);
+          }
           farbe = mix(farbe, vec3(0.42, 0.41, 0.38), max(strich, zebra) * smoothstep(0.30, 0.55, grob * 0.5 + fein * 0.5 + 0.12));
           farbe *= 1.0 - 0.5 * uNass;
           farbe = mix(farbe, vec3(0.40, 0.44, 0.50), uEis * smoothstep(0.42, 0.75, fein * 0.6 + rauschen(p * 3.0) * 0.4) * 0.6);
