@@ -5,6 +5,7 @@ import { anteil, durchschnitt, erkenntnisse, mixVon, type Mix, type Punkt } from
 import { ladeStunden, ladeTage, type Tage } from "./daten/laden.ts";
 import { gruppen } from "./daten/quellen.ts";
 import { schneide, type Tabelle } from "./daten/tabelle.ts";
+import { Kapitel } from "./kapitel.ts";
 import { STUNDE, tagVon } from "./daten/zeit.ts";
 import { zeigeErkenntnisse } from "./erkenntnisse.ts";
 import { datum, datumUhrzeit, eine, ganz, prozent, stundeText, tagLang, tagMitJahr, tagOhneJahr } from "./format.ts";
@@ -49,6 +50,8 @@ const sonnenwolke = new Punktwolke(
   waehle,
 );
 
+const kapitel = new Kapitel(windwolke, sonnenwolke);
+
 /** Zeigt eine Stunde oder einen Tag in allen Diagrammen, `null` zeigt den ganzen Zeitraum. */
 function waehle(zeile: number | null) {
   verlauf.waehle(zeile);
@@ -56,6 +59,7 @@ function waehle(zeile: number | null) {
   sonnenwolke.waehle(zeile);
   $("loslassen").classList.toggle("weg", zeile === null);
   zeigeMix(zeile === null ? "Im Durchschnitt" : zeitText(zeile), zeile === null ? gesamt : mixe[zeile]);
+  kapitel.zeige(gesamt, zeile === null || !mixe[zeile] ? null : { mix: mixe[zeile], zeit: zeiten[zeile], taeglich });
 }
 
 // ---- Aufteilung ----
@@ -191,8 +195,7 @@ function springe(zeit: number) {
   if (!tage) return;
   laenge = 7;
   setzeEnde(tage.zeit.indexOf(zeit) + 3);
-  const ruhig = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  $("seite").scrollIntoView({ behavior: ruhig ? "auto" : "smooth" });
+  kapitel.zumMix();
 }
 
 async function starte() {

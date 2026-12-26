@@ -27,6 +27,11 @@ export class Punktwolke {
   private marke = svg("circle", { r: 6 });
   private feld = html("div", { class: "feld" });
   private satz = html("p", { class: "leise" });
+  private messwert = html("p", { class: "messwert" });
+  private vorhang = svg("rect", { x: 0, y: 0, height: 0, width: 0 });
+  private stufen: { x: number; y: number }[] = [];
+  private breitePunkte: (x: number) => number = () => 0;
+  private offen = 0;
 
   constructor(
     huelle: HTMLElement,
@@ -35,7 +40,7 @@ export class Punktwolke {
   ) {
     this.art = art;
     this.marke.setAttribute("class", `gewaehlt ${art.klasse}`);
-    huelle.append(html("figcaption", {}, html("h2", {}, art.titel), this.satz), this.feld);
+    huelle.append(html("figcaption", {}, html("h2", { class: "gross" }, art.titel), this.messwert, this.satz), this.feld);
     new ResizeObserver(() => {
       if (this.feld.clientWidth !== this.breite) this.zeichne();
     }).observe(this.feld);
@@ -65,17 +70,43 @@ export class Punktwolke {
     this.zeichne();
   }
 
+  /**
+   * Zieht den Vorhang von links nach rechts auf, 0 ist zu, 1 ist ganz offen.
+   * So wächst die Kurve beim Scrollen mit dem Wetter mit.
+   */
+  enthuelle(anteil: number) {
+    if (anteil === this.offen) return;
+    this.offen = anteil;
+    this.waehle(this.aktiv);
+  }
+
+  /** Das Wetter, das die Kurve gerade zeigt: der gewählte Punkt oder die Stelle am Vorhang. */
+  get stand(): { x: number; y: number } | null {
+    const punkt = this.aktiv === null ? undefined : this.punkte.find((p) => p.zeile === this.aktiv);
+    return punkt ?? wertAuf(this.stufen, this.offen);
+  }
+
+  /** Größter x-Wert im Diagramm. */
+  get groesstes(): number {
+    return Math.max(...this.punkte.map((p) => p.x), 1);
+  }
+
   waehle(zeile: number | null) {
     this.aktiv = zeile;
     const punkt = this.punkte.find((p) => p.zeile === zeile);
-    this.marke.style.display = punkt ? "" : "none";
-    if (punkt) {
-      const [x, y] = this.stelle(punkt);
-      this.marke.setAttribute("cx", String(x));
-      this.marke.setAttribute("cy", String(y));
-      this.satz.textContent = `${eine(punkt.x)} ${this.art.einheit} und ${eine(punkt.y)} GW`;
-      return;
+    const stand = this.stand;
+    this.vorhang.setAttribute("width", String(this.offen >= 1 || !stand || punkt ? this.breite : this.breitePunkte(stand.x)));
+    this.marke.style.display = stand ? "" : "none";
+    if (stand) {
+      const [x, y] = this.stelle({ ...stand, zeile: 0 });
+      this.marke.setAttribute("cx", x.toFixed(1));
+      this.marke.setAttribute("cy", y.toFixed(1));
     }
+    const { einheit } = this.art;
+    this.messwert.replaceChildren(
+      html("strong", {}, stand ? (einheit === "m/s" ? eine : ganz)(stand.x) : "–"), ` ${einheit} `,
+      html("strong", {}, stand ? eine(stand.y) : "–"), " GW",
+    );
     const r = korrelation(this.punkte);
     this.satz.textContent =
       r === null ? "Zu wenige Daten für einen Vergleich" : `Zusammenhang: ${zwei(r)} (0 wäre keiner, 1 ein perfekter)`;
@@ -85,7 +116,7 @@ export class Punktwolke {
     this.breite = this.feld.clientWidth;
     if (this.breite === 0) return;
     const { punkte, breite, art } = this;
-    const hoehe = Math.min(320, Math.max(240, breite * 0.62));
+    const hoehe = Math.round(Math.min(340, Math.max(190, Math.min(breite * 0.62, innerHeight * 0.42))));
     const xMarken = achse(Math.max(...punkte.map((p) => p.x), 0), 4);
     const yMarken = achse(Math.max(...punkte.map((p) => p.y), 0), 4);
     const px = (x: number) => LINKS + (x / xMarken.at(-1)!) * (breite - LINKS - RECHTS);
@@ -106,14 +137,29 @@ export class Punktwolke {
     for (const x of xMarken) bild.append(svg("text", { x: px(x), y: hoehe - UNTEN + 17, class: "marke mitte" }, ganz(x)));
     bild.append(svg("text", { x: breite - RECHTS, y: hoehe - 5, class: "marke rechts" }, art.xName));
 
+    this.breitePunkte = px;
+    const vorhangname = `vorhang-${art.klasse}`;
+    this.vorhang.setAttribute("height", String(hoehe));
+    bild.append(svg("clipPath", { id: vorhangname }, this.vorhang));
+    const sichtbar = svg("g", { "clip-path": `url(#${vorhangname})` });
     const wolke = svg("g", { class: `wolke ${art.klasse}` });
     for (const p of punkte) wolke.append(svg("circle", { cx: px(p.x).toFixed(1), cy: py(p.y).toFixed(1), r: 3.5 }));
-    const stufen = mittelJeStufe(punkte, art.stufe);
+    const stufen = (this.stufen = mittelJeStufe(punkte, art.stufe));
     const d = `M${stufen.map((s) => `${px(s.x).toFixed(1)} ${py(s.y).toFixed(1)}`).join("L")}`;
-    bild.append(wolke);
-    if (stufen.length > 1) bild.append(svg("path", { d, class: "schnittrand" }), svg("path", { d, class: "schnitt" }));
-    bild.append(this.marke);
+    sichtbar.append(wolke);
+    if (stufen.length > 1) sichtbar.append(svg("path", { d, class: "schnittrand" }), svg("path", { d, class: "schnitt" }));
+    bild.append(sichtbar, this.marke);
     this.feld.replaceChildren(html("p", { class: "achsenname" }, art.yName), bild);
     this.waehle(this.aktiv);
   }
+}
+
+/** Punkt auf der Durchschnittslinie nach `anteil` des Wegs von links nach rechts. */
+export function wertAuf(linie: { x: number; y: number }[], anteil: number): { x: number; y: number } | null {
+  if (linie.length === 0) return null;
+  const x = linie[0].x + (linie.at(-1)!.x - linie[0].x) * anteil;
+  const i = Math.max(1, linie.findIndex((p) => p.x >= x));
+  const [a, b] = [linie[i - 1], linie[i] ?? linie[i - 1]];
+  const t = b.x === a.x ? 0 : (x - a.x) / (b.x - a.x);
+  return { x, y: a.y + (b.y - a.y) * t };
 }

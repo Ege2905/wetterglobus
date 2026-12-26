@@ -9,50 +9,67 @@
     <title>Energie und Wetter</title>
   </head>
   <body>
+    <canvas id="landschaft" aria-hidden="true"></canvas>
+
+    <header class="leiste">
+      <a href="#auftakt" class="heimweg">Energie und Wetter</a>
+      <div class="zeitraum">
+        <div class="blaettern">
+          <button type="button" id="frueher" aria-label="Früherer Zeitraum">‹</button>
+          <span id="zeitraum" aria-live="polite"></span>
+          <button type="button" id="spaeter" aria-label="Späterer Zeitraum">›</button>
+        </div>
+        <div id="laengen" class="laengen" role="group" aria-label="Länge des Zeitraums">
+          <button type="button" data-tage="7">7 Tage</button>
+          <button type="button" data-tage="30">30 Tage</button>
+          <button type="button" data-tage="365">12 Monate</button>
+        </div>
+      </div>
+      <p id="meldung" class="meldung" role="alert" hidden><span></span> <button type="button" id="nochmal">Noch einmal versuchen</button></p>
+    </header>
+
     <main id="seite" aria-busy="true">
-      <header>
-        <h1>Energie und Wetter</h1>
-        <p class="kernzahl"><strong id="anteil">–</strong> <span id="anteiltext">des deutschen Stroms kamen aus Wind und Sonne.</span></p>
-        <div class="zeitraum">
-          <div id="laengen" class="laengen" role="group" aria-label="Länge des Zeitraums">
-            <button type="button" data-tage="7">7 Tage</button>
-            <button type="button" data-tage="30">30 Tage</button>
-            <button type="button" data-tage="365">12 Monate</button>
-          </div>
-          <div class="blaettern">
-            <button type="button" id="frueher" aria-label="Früherer Zeitraum">‹</button>
-            <span id="zeitraum" aria-live="polite"></span>
-            <button type="button" id="spaeter" aria-label="Späterer Zeitraum">›</button>
-          </div>
-        </div>
-        <p id="meldung" class="meldung" role="alert" hidden><span></span> <button type="button" id="nochmal">Noch einmal versuchen</button></p>
-      </header>
-
-      <section class="mix" aria-label="Strommix">
-        <div id="verlauf" class="verlauf"></div>
-        <div class="aufteilung">
-          <h2 id="wann"></h2>
-          <div id="balken" class="balken" role="img"></div>
-          <table>
-            <thead><tr><th scope="col"><span class="unsichtbar">Quelle</span></th><th scope="col">Anteil</th><th scope="col">GW</th></tr></thead>
-            <tbody id="quellen"></tbody>
-            <tfoot>
-              <tr><th scope="row">Erzeugt</th><td></td><td id="erzeugt"></td></tr>
-              <tr><th scope="row"><i class="strich"></i>Verbraucht</th><td></td><td id="verbraucht"></td></tr>
-            </tfoot>
-          </table>
-          <p id="differenz" class="leise"></p>
-          <button type="button" id="loslassen" class="textknopf">Zurück zum Durchschnitt</button>
+      <section id="auftakt" class="kapitel auftakt">
+        <div class="tafel">
+          <h1>Energie und Wetter</h1>
+          <p class="kernzahl"><strong id="anteil">–</strong> <span>des deutschen Stroms kamen aus Wind und Sonne.</span></p>
         </div>
       </section>
 
-      <section class="wetter" aria-label="Zusammenhang mit dem Wetter">
-        <figure id="wind"></figure>
-        <figure id="sonne"></figure>
+      <section id="windkapitel" class="kapitel seitlich" aria-label="Wind">
+        <div class="tafel"><figure id="wind"></figure></div>
       </section>
 
+      <section id="sonnenkapitel" class="kapitel seitlich" aria-label="Sonne">
+        <div class="tafel"><figure id="sonne"></figure></div>
+      </section>
+
+      <section id="mixkapitel" class="kapitel mix" aria-label="Strommix">
+        <div class="tafel">
+          <h2 class="gross">Alles zusammen: der Strommix</h2>
+          <div class="mixraster">
+            <div id="verlauf" class="verlauf"></div>
+            <div class="aufteilung">
+              <h3 id="wann"></h3>
+              <div id="balken" class="balken" role="img"></div>
+              <table>
+                <thead><tr><th scope="col"><span class="unsichtbar">Quelle</span></th><th scope="col">Anteil</th><th scope="col">GW</th></tr></thead>
+                <tbody id="quellen"></tbody>
+                <tfoot>
+                  <tr><th scope="row">Erzeugt</th><td></td><td id="erzeugt"></td></tr>
+                  <tr><th scope="row"><i class="strich"></i>Verbraucht</th><td></td><td id="verbraucht"></td></tr>
+                </tfoot>
+              </table>
+              <p id="differenz" class="leise"></p>
+              <button type="button" id="loslassen" class="textknopf">Zurück zum Durchschnitt</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="schluss">
       <section class="erkenntnisse" aria-labelledby="erkenntnistitel" hidden>
-        <h2 id="erkenntnistitel"></h2>
+        <h2 id="erkenntnistitel" class="gross"></h2>
         <ol id="erkenntnisse"></ol>
       </section>
 
@@ -76,6 +93,7 @@
           Gezählt wird nur Strom, der ins öffentliche Netz fließt. Die Werte können später noch korrigiert werden.
         </p>
       </footer>
+      </div>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -4,7 +4,7 @@
   --perle: #f1ece2;
   --leise: #a9aab6;
   --linie: rgb(241 236 226 / 0.2);
-  --gitter: rgb(241 236 226 / 0.1);
+  --gitter: rgb(241 236 226 / 0.16);
   --wind: #6c8ff7;
   --sonne: #c98a10;
   --erneuerbar: #17a084;
@@ -32,10 +32,23 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-main {
-  max-width: 80rem;
-  margin: 0 auto;
-  padding: 2rem clamp(1.25rem, 4vw, 3rem) 3rem;
+/* Die Landschaft liegt fest hinter allem, der Text scrollt darüber. */
+#landschaft {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.4s;
+}
+
+#landschaft[data-bereit] {
+  opacity: 1;
+}
+
+.ohne-bild {
+  background: linear-gradient(#07080d, #18233f 45%, #6b3a34 80%, #07080d) fixed;
 }
 
 h1,
@@ -50,8 +63,13 @@ ol {
 }
 
 h1 {
-  font: 400 2.15rem/1 "Bodoni Moda Variable", serif;
-  font-variation-settings: "opsz" 28;
+  max-width: 9ch;
+  font: 400 clamp(3.6rem, 11.5vw, 10rem) / 0.92 "Bodoni Moda Variable", serif;
+  letter-spacing: -0.04em;
+}
+
+.gross {
+  font: 400 clamp(2rem, 3.6vw, 3.4rem) / 1.05 "Bodoni Moda Variable", serif;
   letter-spacing: -0.03em;
 }
 
@@ -91,7 +109,7 @@ button:disabled {
 }
 
 .leise {
-  color: var(--leise);
+  color: #c3c4ce;
   font-size: 0.9375rem;
 }
 
@@ -114,27 +132,124 @@ button:disabled {
 }
 
 /* Beim Laden bleibt das alte Bild stehen, nur blasser. */
-main > section {
+figure,
+.mixraster {
   transition: opacity 0.2s;
 }
 
-main[aria-busy="true"] > section {
+main[aria-busy="true"] :is(figure, .mixraster) {
   opacity: 0.4;
 }
 
-/* ---- Kopf ---- */
+/* ---- Leiste oben ---- */
 
-header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 1.25rem 2rem;
-  align-items: end;
-  margin-bottom: 2.25rem;
+.leiste {
+  --rand: clamp(1.25rem, 4vw, 3.5rem);
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 1rem var(--rand) 1.75rem;
+  background: linear-gradient(rgb(7 8 13 / 0.72), transparent);
 }
 
-h1,
-.meldung {
-  grid-column: 1 / -1;
+.heimweg {
+  font: 400 1.4rem/1 "Bodoni Moda Variable", serif;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.4s,
+    visibility 0.4s;
+}
+
+.unterwegs .heimweg {
+  opacity: 1;
+  visibility: visible;
+}
+
+.zeitraum {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-left: auto;
+}
+
+/* ---- Kapitel ---- */
+
+.kapitel {
+  height: 340vh;
+}
+
+.auftakt {
+  height: 260vh;
+}
+
+.tafel {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 6rem clamp(1.25rem, 4vw, 3.5rem) 2rem;
+}
+
+.auftakt .tafel {
+  justify-content: flex-end;
+  gap: 1.75rem;
+  padding-bottom: clamp(2rem, 8vh, 5rem);
+  text-shadow: 0 0 2.5rem rgb(7 8 13 / 0.5);
+}
+
+.seitlich .tafel {
+  align-items: flex-end;
+  justify-content: center;
+  background: linear-gradient(to left, rgb(7 8 13 / 0.86), rgb(7 8 13 / 0.7) 34%, transparent 62%);
+}
+
+.seitlich figure {
+  width: min(38rem, 44vw);
+}
+
+.mix .tafel {
+  justify-content: flex-end;
+  gap: 1.5rem;
+  background: linear-gradient(to top, rgb(7 8 13 / 0.94), rgb(7 8 13 / 0.78) 48%, transparent 82%);
+}
+
+.messwert {
+  margin-top: 0.75rem;
+  font-size: 1.1875rem;
+}
+
+.messwert strong {
+  display: inline-block;
+  min-width: 1.95em;
+  font-size: clamp(2.5rem, 4vw, 3.5rem);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.messwert strong + strong {
+  margin-left: 1.25rem;
+}
+
+.schluss {
+  padding: 40vh clamp(1.25rem, 4vw, 3.5rem) 3rem;
+  background: linear-gradient(rgb(7 8 13 / 0), var(--nacht) 38vh);
+}
+
+.schluss > * {
+  max-width: 76rem;
+  margin-inline: auto;
 }
 
 .kernzahl {
@@ -154,12 +269,6 @@ h1,
   letter-spacing: -0.04em;
 }
 
-.zeitraum {
-  display: grid;
-  gap: 0.75rem;
-  justify-items: end;
-}
-
 .laengen {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -169,8 +278,8 @@ h1,
 }
 
 .laengen button {
-  padding: 0.5rem 1.1rem;
-  background: var(--nacht);
+  padding: 0.4rem 0.9rem;
+  background: rgb(7 8 13 / 0.75);
   white-space: nowrap;
   transition:
     background 0.3s,
@@ -190,12 +299,11 @@ h1,
   display: flex;
   align-items: center;
   gap: 0.25rem;
-  margin-right: -0.75rem;
 }
 
 .blaettern span {
   text-wrap: balance;
-  min-width: 17rem;
+  min-width: 16rem;
   text-align: center;
 }
 
@@ -207,6 +315,7 @@ h1,
 }
 
 .meldung {
+  flex: 1 0 100%;
   padding: 0.75rem 1rem;
   background: var(--flaeche);
 }
@@ -244,7 +353,7 @@ h1,
 
 /* ---- Strommix ---- */
 
-.mix {
+.mixraster {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 19rem;
   gap: 2.5rem;
@@ -255,13 +364,12 @@ svg {
 }
 
 .verlauf {
-  min-height: 33rem;
   cursor: crosshair;
   touch-action: pan-y;
 }
 
 svg text {
-  fill: var(--leise);
+  fill: #c3c4ce;
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
 }
@@ -400,13 +508,6 @@ thead th + th {
 
 /* ---- Wetter ---- */
 
-.wetter {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2.5rem;
-  margin-top: 3rem;
-}
-
 figcaption {
   margin-bottom: 1rem;
 }
@@ -416,7 +517,6 @@ figcaption {
 }
 
 .feld {
-  min-height: 16rem;
   touch-action: pan-y;
 }
 
@@ -445,10 +545,6 @@ svg .gewaehlt {
 }
 
 /* ---- Erkenntnisse ---- */
-
-.erkenntnisse {
-  margin-top: 3.5rem;
-}
 
 .erkenntnisse ol {
   margin-top: 0.75rem;
@@ -510,7 +606,6 @@ summary {
 footer {
   display: grid;
   gap: 0.5rem;
-  max-width: 52rem;
   margin-top: 1.5rem;
   color: var(--leise);
   font-size: 0.9375rem;
@@ -523,20 +618,12 @@ footer {
 }
 
 @media (max-width: 60rem) {
-  header,
-  .mix {
+  .mixraster {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .zeitraum {
-    justify-items: start;
-  }
-
-  /* Der Balken steht über dem Verlauf. So sieht man ihn, während der Finger darüberfährt. */
-  .mix {
     gap: 1rem;
   }
 
+  /* Der Balken steht über dem Verlauf. So sieht man ihn, während der Finger darüberfährt. */
   .aufteilung {
     display: contents;
   }
@@ -545,45 +632,88 @@ footer {
   .balken {
     order: -1;
   }
+}
 
-  .blaettern {
-    margin-left: -0.75rem;
+/* Niedrige Fenster, zum Beispiel eingebettet auf einer anderen Seite */
+@media (min-width: 60.01rem) and (max-height: 44rem) {
+  .mix .tafel {
+    gap: 0.75rem;
+    padding: 4.25rem clamp(1.25rem, 4vw, 3.5rem) 0.75rem;
+  }
+
+  /* Kein Platz für die Überschrift, vorgelesen wird sie weiter. */
+  .mix .gross {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 
 @media (max-width: 44rem) {
-  main {
-    padding-top: 1.5rem;
+  /* Hier ist die Tafel ohnehin höher als das Fenster und scrollt ganz normal. */
+  .mix {
+    height: auto;
+  }
+
+  .leiste {
+    justify-content: center;
+    padding: 0.6rem 1.25rem 1.25rem;
+    background: linear-gradient(rgb(7 8 13 / 0.98) 78%, transparent);
+  }
+
+  .heimweg {
+    display: none;
+  }
+
+  .zeitraum {
+    flex-direction: column-reverse;
+    gap: 0;
+    width: 100%;
+  }
+
+  .laengen,
+  .blaettern {
+    width: 100%;
+  }
+
+  .blaettern {
+    justify-content: space-between;
+    margin-bottom: -0.5rem;
+    font-size: 0.9375rem;
+  }
+
+  .blaettern span {
+    min-width: 0;
+    font-size: 0.875rem;
+    white-space: nowrap;
   }
 
   .kernzahl strong {
     font-size: 3.5rem;
   }
 
-  .zeitraum,
-  .laengen,
-  .blaettern {
-    width: 100%;
+  .seitlich .tafel {
+    align-items: stretch;
+    justify-content: flex-end;
+    padding-bottom: 1rem;
+    background: linear-gradient(to top, rgb(7 8 13 / 0.92), rgb(7 8 13 / 0.75) 52%, transparent 78%);
   }
 
-  .laengen button {
-    padding-inline: 0.25rem;
+  .seitlich figure {
+    width: auto;
   }
 
-  .blaettern {
-    justify-content: space-between;
-    width: calc(100% + 1.5rem);
+  figcaption {
+    margin-bottom: 0.5rem;
   }
 
-  .blaettern span {
-    min-width: 0;
+  .mix .tafel {
+    padding-top: 42vh;
+    background: linear-gradient(transparent, rgb(7 8 13 / 0.8) 44vh, rgb(7 8 13 / 0.94));
   }
 
-  .verlauf {
-    min-height: 28rem;
-  }
-
-  .wetter,
   .erkenntnisse li {
     grid-template-columns: minmax(0, 1fr);
   }

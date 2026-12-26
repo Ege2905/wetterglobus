@@ -6,7 +6,7 @@ import { achse, stuecke, svg } from "./svg.ts";
 
 const LINKS = 34;
 const RECHTS = 6;
-const WETTERHOEHE = 48;
+const WETTERHOEHE = 34;
 
 /** Der Verlauf: oben gestapelt der Strommix, darunter Wind und Sonne auf derselben Zeitachse. */
 export class Verlauf {
@@ -99,10 +99,10 @@ export class Verlauf {
     const { zeiten, mixe, breite } = this;
     if (!zeiten.length || breite === 0) return;
 
-    const mixhoehe = breite < 500 ? 220 : 300;
+    const mixhoehe = Math.round(Math.max(150, Math.min(300, innerHeight * 0.25)));
     const oben = 26;
-    const wind = oben + mixhoehe + 62;
-    const sonne = wind + WETTERHOEHE + 38;
+    const wind = oben + mixhoehe + 58;
+    const sonne = wind + WETTERHOEHE + 36;
     const unten = sonne + WETTERHOEHE;
     const x = (zeile: number) => LINKS + ((zeile + 0.5) / zeiten.length) * this.innen;
     const bild = svg("svg", { width: breite, height: unten + 4, "aria-hidden": "true" });
