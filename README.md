@@ -4,19 +4,34 @@ Wie viel deutscher Strom kommt aus Wind und Sonne, und was passiert, wenn beides
 
 ![Die Kamera fliegt aus den Wolken zum Windrad, dann über ein Solarfeld und in die Dämmerung mit dem Strommix](docs/vorschau.webp)
 
-Es gibt keinen eigenen Server. Ein Skript holt die Daten zweimal am Tag bei GitHub und speichert sie als Dateien im Repository. Die Landschaft entsteht live auf der Grafikkarte mit [three.js](https://threejs.org), ohne Fotos, Videos oder fertige 3D-Modelle. Die Diagramme sind selbst geschrieben, ohne Diagrammbibliothek.
+Auf der Wetterseite stehst du an einem See, und die Vorhersage bestimmt, was passiert: Es regnet, blitzt, schneit oder friert. Von dort fliegst du durch die Wolken hinauf zum Globus.
+
+![Regen, Gewitter, Schnee mit Bergen, Glatteis im Fischauge und der Globus mit Wind und Wolken](docs/wetter.webp)
+
+Es gibt keinen eigenen Server. Ein Skript holt die Daten viermal am Tag bei GitHub und legt sie als Dateien zur Seite. Beide Landschaften entstehen live auf der Grafikkarte mit [three.js](https://threejs.org), ohne Fotos, Videos oder fertige 3D-Modelle. Die Diagramme sind selbst geschrieben, ohne Diagrammbibliothek.
 
 ## Das kann es
 
+**Energie-Dashboard**
+
 - Beim Scrollen wächst die Kurve, und das Windrad dreht sich passend zum Windtempo
 - Je mehr Strahlung, desto höher steht die Sonne, und ihr Licht spiegelt sich in den Solarmodulen
-- Beim Strommix zeigt die Landschaft die gewählte Stunde: Tag oder Nacht, Wolken, Wind und Dampf aus dem Kraftwerk
+- Beim Strommix laufen die Tage beim Scrollen durch, und die Landschaft zeigt ihr echtes Wetter: Wolken, Regen, Schnee, Wind, Tag oder Nacht
 - Strommix, Verbrauch, Wind und Sonnenstrahlung für 7 Tage, 30 Tage oder 12 Monate, zurück bis Januar 2025
 - Den Mix für jede Stunde anzeigen, indem du über den Verlauf fährst
 - Zeigen, wie eng Windtempo und Windstrom sowie Strahlung und Solarstrom zusammenhängen
 - Drei Erkenntnisse aus den letzten 12 Monaten, die sich mit den Daten aktualisieren
 - Fehlende Werte als Lücke zeigen, statt sie zu schätzen
 - Alle Tageswerte als Tabelle
+
+**Wetterseite**
+
+- Vorhersage für 7 Tage an 20 Orten, dazu amtliche Warnungen des Deutschen Wetterdienstes im Wortlaut
+- Acht Wetterlagen und vier Tageszeiten, auch frei wählbar über das Menü
+- Bei einer Glättewarnung geht die Kamera in ein Fischauge knapp über gefrorenen Pfützen
+- Bei Schnee stehen Berge um den zugeschneiten See
+- Diagramme für Niederschlagswahrscheinlichkeit und UV-Index, jede Stunde zeigt ihr Wetter im Bild
+- Globus mit Wolken, Wind, Niederschlag und Temperatur, Ländernamen und Werten für jeden Punkt der Erde
 
 ## Bedienung
 
@@ -29,6 +44,16 @@ Es gibt keinen eigenen Server. Ein Skript holt die Daten zweimal am Tag bei GitH
 | Bild ab und Bild auf im Verlauf | 24 Schritte zurück oder vor |
 | Escape im Verlauf | Zurück zum Durchschnitt |
 
+Auf der Wetterseite:
+
+| Eingabe | Wirkung |
+|---|---|
+| Menü oben links | Wetterlage und Tageszeit wählen |
+| Ziehen oder Pfeiltasten im Bild | Umsehen, auf dem Globus drehen |
+| Mausrad oder zwei Finger | Herauszoomen zum Globus, über Deutschland wieder hinein |
+| Klick auf den Globus | Land und Wetter an diesem Punkt |
+| Maus oder Pfeiltasten im Diagramm | Andere Stunde zeigen, ein Klick hält sie fest |
+
 ## Lokal starten
 
 Du brauchst Node.js 22.6 oder neuer.
@@ -40,7 +65,8 @@ npm run dev
 
 | Befehl | Zweck |
 |---|---|
-| `npm run daten` | Neue Daten holen |
+| `npm run daten` | Neue Daten für das Dashboard holen |
+| `npm run wetter` | Vorhersage, Warnungen und Weltkarten holen |
 | `npm test` | Tests ausführen, auch für die gespeicherten Daten |
 | `npm run lint` | Code auf typische Fehler prüfen |
 | `npm run typecheck` | Typen prüfen |
@@ -56,6 +82,9 @@ Wie das Programm funktioniert, steht in [`docs/ERKLAERUNG.md`](docs/ERKLAERUNG.m
 - Die Daten sind nicht live. Angezeigt wird bis zum letzten Tag, für den alle Werte da sind. Das kann ein bis zwei Tage zurückliegen.
 - Gezählt wird nur Strom, der ins öffentliche Netz fließt. Was Fabriken oder Haushalte selbst erzeugen und verbrauchen, fehlt.
 - Das Wetter ist ein einfacher Mittelwert aus wenigen Orten und stammt aus Wettermodellen, nicht aus Messungen am Windrad.
+- Die Seite am See gibt es nicht wirklich. Berge erscheinen bei Schnee auch in Hamburg, und der Mond steht nicht an seiner echten Stelle.
+- Warnungen werden nur viermal am Tag geholt. Für wichtige Entscheidungen zählt [dwd.de](https://www.dwd.de/).
+- Der Globus zeigt einen berechneten Zeitpunkt, keine Satellitenbilder. Feine Wolkenränder sind Zufall, nur die Verteilung ist echt.
 - Die Quellen korrigieren Werte nachträglich. Neu geholt werden nur die letzten drei Monate.
 
 ## Datenquellen
@@ -63,10 +92,13 @@ Wie das Programm funktioniert, steht in [`docs/ERKLAERUNG.md`](docs/ERKLAERUNG.m
 | Daten | Quelle | Lizenz |
 |---|---|---|
 | Stromerzeugung und Verbrauch | [Bundesnetzagentur \| SMARD.de](https://www.smard.de/home/datennutzung) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de) |
-| Wind und Sonnenstrahlung | [Weather data by Open-Meteo.com](https://open-meteo.com/en/licence) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de) |
+| Wind, Sonnenstrahlung, Himmel und Vorhersage | [Weather data by Open-Meteo.com](https://open-meteo.com/en/licence) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de) |
+| Wetterwarnungen | Quelle: [Deutscher Wetterdienst](https://www.dwd.de/), abgerufen über [Bright Sky](https://brightsky.dev/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de) |
+| Weltkarten | NOAA Global Forecast System (GFS) was accessed on 2026-12-26 from https://registry.opendata.aws/noaa-gfs-bdp-pds | Frei nutzbar |
+| Ländergrenzen | [Natural Earth](https://www.naturalearthdata.com/) | Gemeinfrei |
 
-Die Daten in `public/daten` sind bearbeitet: Werte gerundet, unmögliche Werte entfernt, Wetter über mehrere Orte gemittelt und Tageswerte berechnet. Der kostenlose Zugang von Open-Meteo gilt nur für [nicht kommerzielle Nutzung](https://open-meteo.com/en/terms).
+Die Weltkarten sind gerundet und in Bilder umgerechnet, also keine unveränderten NOAA-Daten. Die Daten in `public/daten` sind bearbeitet: Werte gerundet, unmögliche Werte entfernt, Wetter über mehrere Orte gemittelt und Tageswerte berechnet. Der kostenlose Zugang von Open-Meteo gilt nur für [nicht kommerzielle Nutzung](https://open-meteo.com/en/terms).
 
 ## Lizenz
 
-Der Code steht unter MIT. Für die Daten in `public/daten` gilt CC BY 4.0 mit den Quellen oben.
+Der Code steht unter MIT. Für die Daten in `public` gelten die Lizenzen der Quellen oben.

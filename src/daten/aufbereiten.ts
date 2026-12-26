@@ -1,15 +1,21 @@
-import { spalten, type Spalte, type Stromspalte } from "./quellen.ts";
+import { himmelsspalten, spalten, type Himmelsspalte, type Spalte, type Stromspalte } from "./quellen.ts";
 import { neueTabelle, type Tabelle, type Wert } from "./tabelle.ts";
 import { STUNDE, tagVon } from "./zeit.ts";
 
 /** Zeit in Unix-Sekunden und der Wert dazu. */
 export type Reihe = Map<number, number>;
 
+export type Wetterart = "windtempo" | "strahlung" | Himmelsspalte;
+
 /** Außerhalb dieser Grenzen ist ein Wert sicher ein Fehler. */
-const grenzen: Record<"strom" | "windtempo" | "strahlung", [number, number]> = {
+const grenzen: Record<"strom" | Wetterart, [number, number]> = {
   strom: [0, 120_000],
   windtempo: [0, 60],
   strahlung: [0, 1400],
+  bewoelkung: [0, 100],
+  niederschlag: [0, 200],
+  schneefall: [0, 100],
+  schneehoehe: [0, 1000],
 };
 
 function pruefe(art: keyof typeof grenzen, wert: unknown): Wert {
@@ -36,7 +42,7 @@ export function leseSmard(antwort: unknown): Reihe {
 }
 
 /** Liest Open-Meteo und mittelt alle Orte. Fehlt ein Ort, fehlt die ganze Stunde. */
-export function leseWetter(antwort: unknown, feld: string, art: "windtempo" | "strahlung"): Reihe {
+export function leseWetter(antwort: unknown, feld: string, art: Wetterart): Reihe {
   const orte = (Array.isArray(antwort) ? antwort : [antwort]).map((ort) => objekt(objekt(ort).hourly));
   const zeiten = orte[0]?.time;
   if (!Array.isArray(zeiten) || !orte.every((ort) => Array.isArray(ort[feld])))
@@ -54,6 +60,9 @@ export function mittel(werte: number[]): number {
 }
 
 const runde = (wert: number, stellen: number) => Number(wert.toFixed(stellen));
+const istHimmel = (spalte: Spalte): spalte is Himmelsspalte => (himmelsspalten as readonly Spalte[]).includes(spalte);
+/** Nachkommastellen in den Dateien. Beim Niederschlag zählen schon Zehntel. */
+const stellen = (spalte: Spalte) => (spalte === "windtempo" || spalte === "niederschlag" || spalte === "schneefall" ? 2 : 0);
 
 /**
  * Legt Strom und Wetter auf dieselben Stunden. Die Zeile 14 Uhr meint immer 14 bis 15 Uhr.
@@ -66,6 +75,7 @@ export function fuehreZusammen(
   strom: Record<Stromspalte, Reihe>,
   wind: Reihe,
   strahlung: Reihe,
+  himmel: Record<Himmelsspalte, Reihe>,
 ): Tabelle {
   const zeit = Array.from({ length: Math.max(0, (bis - von) / STUNDE) }, (_, i) => von + i * STUNDE);
   return neueTabelle(zeit, (spalte, zeile) => {
@@ -79,6 +89,11 @@ export function fuehreZusammen(
     if (spalte === "strahlung") {
       const wert = strahlung.get(ende);
       return wert === undefined ? null : runde(wert, 1);
+    }
+    if (istHimmel(spalte)) {
+      // Niederschlag ist wie die Strahlung eine Summe der Stunde davor.
+      const wert = himmel[spalte].get(spalte === "niederschlag" || spalte === "schneefall" ? ende : start);
+      return wert === undefined ? null : runde(wert, stellen(spalte));
     }
     const wert = strom[spalte].get(start);
     return wert === undefined ? null : runde(wert, 0);
@@ -107,7 +122,7 @@ export function zuTagen(stunden: Tabelle): Tabelle {
     tage.map((liste) => stunden.zeit[liste[0]]),
     (spalte: Spalte, tag) => {
       const werte = tage[tag].map((i) => stunden.werte[spalte][i]);
-      return werte.every((w) => w !== null) ? runde(mittel(werte), spalte === "windtempo" ? 2 : 0) : null;
+      return werte.every((w) => w !== null) ? runde(mittel(werte), stellen(spalte)) : null;
     },
   );
 }

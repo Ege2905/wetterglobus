@@ -2,7 +2,8 @@ import { anteil, type Mix } from "./daten/auswertung.ts";
 import { STUNDE } from "./daten/zeit.ts";
 import type { Punktwolke } from "./punktwolke.ts";
 import { sonnenhoehe, strecke, weich } from "./szene/fahrt.ts";
-import type { Landschaft } from "./szene/landschaft.ts";
+import type { Landschaft, Wetterlage } from "./szene/landschaft.ts";
+import { himmelAus } from "./szene/wetterlage.ts";
 
 type Auswahl = { mix: Mix; zeit: number; taeglich: boolean };
 
@@ -19,7 +20,11 @@ export class Kapitel {
   private sonne: Punktwolke;
   private ruhig = matchMedia("(prefers-reduced-motion: reduce)");
 
-  constructor(wind: Punktwolke, sonne: Punktwolke) {
+  private laufe: (anteil: number) => void;
+
+  /** `laufe` meldet beim Strommix, wie weit gescrollt ist. Damit laufen die Tage durch. */
+  constructor(wind: Punktwolke, sonne: Punktwolke, laufe: (anteil: number) => void) {
+    this.laufe = laufe;
     this.wind = wind;
     this.sonne = sonne;
     addEventListener("scroll", () => this.scrolle(), { passive: true });
@@ -38,11 +43,11 @@ export class Kapitel {
 
   zumMix() {
     const [teil, tafel] = [this.teile[3], this.tafeln[3]];
-    // Ist die Tafel höher als das Fenster, soll der Balken oben stehen, sonst das ganze Kapitel im Bild.
+    // Ist die Tafel höher als das Fenster, soll der Balken oben stehen, sonst die Mitte des Zeitraums gewählt sein.
     const zuHoch = tafel.offsetHeight > innerHeight;
     const raster = tafel.querySelector<HTMLElement>(".mixraster")!;
     const abstand = raster.getBoundingClientRect().top - tafel.getBoundingClientRect().top;
-    const ziel = teil.offsetTop + (zuHoch ? abstand - 110 : (teil.offsetHeight - innerHeight) * 0.6);
+    const ziel = teil.offsetTop + (zuHoch ? abstand - 110 : teil.offsetHeight * (0.17 + this.mixende(teil)) * 0.5);
     scrollTo({ top: ziel, behavior: this.ruhig.matches ? "auto" : "smooth" });
   }
 
@@ -92,6 +97,7 @@ export class Kapitel {
     this.wind.enthuelle(fest ? 1 : strecke(wind, 0.2, 0.62));
     this.sonne.enthuelle(fest ? 1 : strecke(sonne, 0.2, 0.62));
     document.body.classList.toggle("unterwegs", auftakt > 0.2);
+    if (mix > 0) this.laufe(this.zeitlauf(mix));
 
     if (this.landschaft) {
       this.landschaft.fahre(this.stelle);
@@ -100,27 +106,38 @@ export class Kapitel {
     this.setzeLage();
   }
 
+  /** Steht die Tafel fest, zählt das Kapitel. Am Handy ist sie zu hoch, dort zählt der Weg des Verlaufs. */
+  private zeitlauf(mix: number): number {
+    const [teil, tafel] = [this.teile[3], this.tafeln[3]];
+    if (tafel.offsetHeight < teil.offsetHeight * 0.5) return strecke(mix, 0.17, this.mixende(teil));
+    const verlauf = tafel.querySelector(".verlauf")!.getBoundingClientRect();
+    return strecke(innerHeight * 0.6 - verlauf.top, 0, innerHeight * 0.55);
+  }
+
+  /** Kurz bevor sich die Tafel löst, ist der letzte Tag erreicht. */
+  private mixende(teil: HTMLElement) {
+    return 1 - innerHeight / teil.offsetHeight - 0.02;
+  }
+
   /** Welches Wetter die Landschaft zeigt. Im Kapitel zählt die Kurve, im Strommix die gewählte Stunde. */
   private setzeLage() {
     if (!this.landschaft || !this.gesamt) return;
     const { stelle, auswahl, gesamt } = this;
-    const lage = { wind: gesamt.windtempo, kohle: anteil(gesamt, "kohle"), sonne: null as number | null, decke: null as number | null };
+    const lage: Wetterlage = { wind: gesamt.windtempo, kohle: anteil(gesamt, "kohle"), sonne: null, himmel: {} };
     if (stelle > 1.05 && stelle < 1.95) {
       lage.wind = this.wind.stand?.x ?? lage.wind;
     } else if (stelle > 2.15 && stelle < 2.85) {
       const kraft = strecke(this.sonne.stand?.x ?? 0, 0, this.sonne.groesstes);
       lage.sonne = 3 + 9 * kraft;
-      lage.decke = 0.58 - 0.24 * kraft;
+      lage.himmel.decke = 0.58 - 0.24 * kraft;
     } else if (stelle >= 3 && auswahl) {
       const { mix } = auswahl;
       // Bei Tageswerten zeigt die Landschaft den Mittag.
       const hoehe = sonnenhoehe(auswahl.zeit + (auswahl.taeglich ? 12 : 0.5) * STUNDE);
-      // So viel Strahlung wäre bei klarem Himmel ungefähr möglich.
-      const klar = Math.sin((Math.max(hoehe, 0) * Math.PI) / 180) ** 1.2 * (auswahl.taeglich ? 380 : 1000);
       lage.wind = mix.windtempo;
       lage.kohle = anteil(mix, "kohle");
       lage.sonne = Math.max(-12, hoehe);
-      lage.decke = hoehe > 3 ? 0.64 - 0.4 * strecke(mix.strahlung / klar, 0.1, 0.9) : 0.46;
+      lage.himmel = himmelAus(mix.himmel, auswahl.taeglich);
     }
     this.landschaft.setzeLage(lage);
   }

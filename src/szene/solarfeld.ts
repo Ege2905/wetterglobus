@@ -40,6 +40,10 @@ export function baueSolarfeld(gemeinsam: Gemeinsam): { objekt: THREE.Object3D; n
       varying float vOben, vNummer;
       ${himmel}
       uniform sampler3D uRauschen;
+      uniform float uSchnee;
+      vec3 beleuchteSchnee(vec3 n) {
+        return vec3(0.62, 0.66, 0.72) * (sonnenlicht() * max(dot(n, uSonne), 0.0) * 0.55 + himmelsfarbe(vec3(0, 1, 0)) * 0.85);
+      }
       // Eine Linie, die in der Ferne weich verschwindet, statt zu flimmern.
       float linie(float x, float abstand, float dicke) {
         float d = abs(fract(x / abstand - 0.5) - 0.5) * abstand;
@@ -77,6 +81,9 @@ export function baueSolarfeld(gemeinsam: Gemeinsam): { objekt: THREE.Object3D; n
         vec3 metall = himmelsfarbe(vec3(0, 1, 0)) * 0.55 + sonnenlicht() * 0.10;
         farbe = mix(farbe, farbe * 0.6 + metall * 0.10, zellen * 0.6);
         farbe = mix(farbe, metall, rahmen * 0.8);
+        // Schnee rutscht nach unten, die Oberkante der Module bleibt länger frei.
+        float weiss = smoothstep(1.0 - uSchnee, 1.3 - uSchnee, rauschen(vOrt.xz * 0.5) * 0.7 + vPlatte.y * 0.12 + 0.2);
+        farbe = mix(farbe, beleuchteSchnee(n), weiss * 0.95);
         gl_FragColor = vec4(farbe, 1.0);
       }`,
   });

@@ -11,12 +11,15 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "daten": "node --experimental-strip-types --disable-warning=ExperimentalWarning skripte/daten-holen.ts"
+    "daten": "node --experimental-strip-types --disable-warning=ExperimentalWarning skripte/daten-holen.ts",
+    "wetter": "node --experimental-strip-types --disable-warning=ExperimentalWarning skripte/wetter-holen.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^22.20.8",
     "@types/three": "^0.188.0",
+    "@types/topojson-client": "^3.1.5",
+    "@types/topojson-specification": "^1.0.5",
     "eslint": "^10.17.0",
     "typescript": "5.9",
     "typescript-eslint": "^8.77.0",
@@ -26,6 +29,7 @@
   "dependencies": {
     "@fontsource-variable/bodoni-moda": "^6.0.0",
     "@fontsource-variable/hanken-grotesk": "^6.0.0",
-    "three": "^0.188.0"
+    "three": "^0.188.0",
+    "topojson-client": "^3.1.0"
   }
 }

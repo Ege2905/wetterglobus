@@ -15,8 +15,15 @@ export const stromspalten = [
 ] as const;
 
 export type Stromspalte = (typeof stromspalten)[number];
-export type Spalte = Stromspalte | "windtempo" | "strahlung";
-export const spalten: readonly Spalte[] = [...stromspalten, "windtempo", "strahlung"];
+
+/** Wetter für das Bild im Hintergrund: Bewölkung in %, Niederschlag in mm, Schneefall und Schneehöhe in cm. */
+export const himmelsspalten = ["bewoelkung", "niederschlag", "schneefall", "schneehoehe"] as const;
+export type Himmelsspalte = (typeof himmelsspalten)[number];
+
+export type Spalte = Stromspalte | "windtempo" | "strahlung" | Himmelsspalte;
+/** Ohne diese Spalten zählt eine Stunde nicht. Fehlt nur der Himmel, stimmt der Strommix trotzdem. */
+export const pflichtspalten: readonly Spalte[] = [...stromspalten, "windtempo", "strahlung"];
+export const spalten: readonly Spalte[] = [...pflichtspalten, ...himmelsspalten];
 
 /** Nummern der Zeitreihen bei SMARD. Kernenergie fehlt, sie ist seit April 2023 abgeschaltet. */
 export const smardNummern: Record<Stromspalte, number> = {

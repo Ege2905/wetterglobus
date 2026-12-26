@@ -1,0 +1,368 @@
+import "@fontsource-variable/bodoni-moda";
+import "@fontsource-variable/hanken-grotesk";
+import "./style.css";
+import "./wetter.css";
+import { codeText, lagen, type Lage } from "./daten/lage.ts";
+import type { Ortswetter, Vorhersage } from "./daten/orte.ts";
+import { STUNDE } from "./daten/zeit.ts";
+import { datumUhrzeit, eine, ganz, stundeText } from "./format.ts";
+import { sonnenstand } from "./szene/fahrt.ts";
+import type { Sonnenstand } from "./szene/bodenszene.ts";
+import type { Schicht } from "./szene/globus.ts";
+import { himmelsrichtung } from "./szene/weltkarte.ts";
+import { szeneAus, vorlagen } from "./szene/wetterlage.ts";
+import type { Wetterwelt } from "./szene/wetterwelt.ts";
+import { html } from "./svg.ts";
+import { Vorhersagebild } from "./vorhersagebild.ts";
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const leinwand = $<HTMLCanvasElement>("landschaft");
+
+/** Sonnenstände zum Auswählen. So gewählt, dass die Sonne gut im Bild steht. */
+const tageszeiten = [
+  { id: "morgen", name: "Morgen", sonne: { hoehe: 7, richtung: -24 } },
+  { id: "mittag", name: "Mittag", sonne: { hoehe: 32, richtung: 28 } },
+  { id: "abend", name: "Abend", sonne: { hoehe: 2.5, richtung: 16 } },
+  { id: "nacht", name: "Nacht", sonne: { hoehe: -22, richtung: 60 } },
+] as const satisfies { id: string; name: string; sonne: Sonnenstand }[];
+type Tageszeit = (typeof tageszeiten)[number]["id"];
+
+let vorhersage: Vorhersage | null = null;
+let ort: Ortswetter | null = null;
+let welt: Wetterwelt | null = null;
+/** Zeile der aktuellen Stunde, die fest gewählte und die unter der Maus. */
+let jetzt = 0;
+let gewaehlt = 0;
+let vorschau: number | null = null;
+/** `null` heißt: wie in Wirklichkeit. */
+let lage: Lage | null = null;
+let tageszeit: Tageszeit | null = null;
+
+const zeile = () => vorschau ?? gewaehlt;
+const echteSonne = () => sonnenstand(vorhersage!.zeit[zeile()] + STUNDE / 2, ort!.breite, ort!.laenge);
+const wert = (feld: keyof Ortswetter["werte"], i = zeile()) => ort!.werte[feld][i];
+const mitEinheit = (w: number | null, text: (w: number) => string, einheit: string) => (w === null ? "–" : `${text(w)}${einheit}`);
+
+function meldeFehler(text: string | null) {
+  $("meldung").textContent = text ?? "";
+  $("meldung").hidden = text === null;
+}
+
+// ---- Diagramm ----
+
+const diagramm = new Vorhersagebild(
+  $("diagramm"),
+  (i) =>
+    `${stundeText(vorhersage!.zeit[i])}: Niederschlagswahrscheinlichkeit ${mitEinheit(wert("chance", i), ganz, " %")}, ` +
+    `UV-Index ${mitEinheit(wert("uv", i), eine, "")}`,
+  (neu, fest) => {
+    vorschau = fest ? null : neu;
+    if (fest && neu !== null) gewaehlt = neu;
+    zeige();
+  },
+);
+
+// ---- Anzeige ----
+
+function zeige() {
+  if (!vorhersage || !ort) return;
+  const i = zeile();
+  const zeit = vorhersage.zeit[i];
+  const muster = lage && lagen.find(({ id }) => id === lage)!;
+  const sonne = tageszeiten.find(({ id }) => id === tageszeit)?.sonne ?? echteSonne();
+  welt?.zeige(muster ? vorlagen[muster.id] : szeneAus(ort, zeit, i), sonne);
+
+  $("titel").textContent = `Wetter in ${ort.name}`;
+  $("wann").textContent = muster ? "Beispielansicht" : i === jetzt ? `Jetzt, ${stundeText(zeit)}` : stundeText(zeit);
+  $("grad").textContent = muster ? muster.name : mitEinheit(wert("temperatur"), ganz, "°");
+  $("lagetext").textContent = muster ? `Das ist nicht das Wetter in ${ort.name}.` : codeText(wert("code") ?? -1);
+  $("nebenwerte").textContent = muster
+    ? ""
+    : `Gefühlt ${mitEinheit(wert("gefuehlt"), ganz, "°")}, Wind ${mitEinheit(wert("wind"), (w) => ganz(w * 3.6), " km/h")}` +
+      (wert("richtung") === null ? "" : ` aus ${himmelsrichtung(wert("richtung")!)}`);
+  $("echt").hidden = !muster && i === jetzt && !tageszeit;
+  $("echt").textContent = muster || tageszeit ? "Echtes Wetter zeigen" : "Zurück zu jetzt";
+  // Beim Überfahren mit der Maus soll der Knopf nicht das Bild verschieben.
+  $("echt").style.visibility = vorschau !== null && !muster && !tageszeit && gewaehlt === jetzt ? "hidden" : "";
+  zeigeWarnungen(muster ? null : zeit);
+  diagramm.waehle(i);
+  for (const knopf of $("lagen").querySelectorAll("button"))
+    knopf.setAttribute("aria-pressed", String((knopf.dataset.id || null) === lage));
+  for (const knopf of $("tageszeiten").querySelectorAll("button"))
+    knopf.setAttribute("aria-pressed", String((knopf.dataset.id || null) === tageszeit));
+}
+
+let warnstand = "";
+/** Warnungen stehen im Wortlaut des Wetterdienstes da. Rot sind die, die zur gezeigten Stunde gelten. */
+function zeigeWarnungen(zeit: number | null) {
+  const liste = zeit === null ? [] : ort!.warnungen.filter((w) => w.bis > zeit).sort((a, b) => a.von - b.von);
+  const stand = `${ort!.name}|${liste.map((w) => `${w.titel}${w.von}${w.von <= zeit!}`).join("|")}`;
+  if (stand === warnstand) return; // Sonst klappen offene Warnungen bei jeder Mausbewegung zu.
+  warnstand = stand;
+  $("warnungen").replaceChildren(
+    ...liste.map((w) => {
+      const gilt = w.von <= zeit!;
+      return html(
+        "details",
+        gilt ? { class: "gilt" } : {},
+        html("summary", {}, gilt ? w.titel : `${w.titel}, ab ${stundeText(w.von)}`),
+        html("p", {}, w.text),
+        html("p", {}, `Gültig von ${stundeText(w.von)} bis ${stundeText(w.bis)}. Quelle: Deutscher Wetterdienst, abgerufen am ${datumUhrzeit(vorhersage!.geholt)}.`),
+      );
+    }),
+  );
+}
+
+function setzeOrt(neu: Ortswetter) {
+  ort = neu;
+  $<HTMLSelectElement>("ortswahl").value = neu.name;
+  diagramm.setze(vorhersage!.zeit, jetzt, neu.werte.chance, neu.werte.uv);
+  welt?.setzeOrt(neu.laenge, neu.breite);
+  zeige();
+}
+
+$("ortswahl").addEventListener("change", (e) => {
+  const neu = vorhersage?.orte.find(({ name }) => name === (e.target as HTMLSelectElement).value);
+  if (neu) setzeOrt(neu);
+});
+$("echt").addEventListener("click", () => {
+  if (lage || tageszeit) lage = tageszeit = null;
+  else gewaehlt = jetzt;
+  zeige();
+});
+
+// ---- Menü ----
+
+function oeffneMenue(offen: boolean) {
+  $("menue").hidden = !offen;
+  $("burger").setAttribute("aria-expanded", String(offen));
+}
+$("burger").addEventListener("click", () => oeffneMenue($("menue").hidden));
+addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || $("menue").hidden) return;
+  oeffneMenue(false);
+  $("burger").focus();
+});
+
+const knopf = (id: string, name: string) => html("button", { type: "button", "data-id": id, "aria-pressed": "false" }, name);
+$("lagen").append(knopf("", "Echtes Wetter"), ...lagen.map(({ id, name }) => knopf(id, name)));
+$("tageszeiten").append(knopf("", "Echte Uhrzeit"), ...tageszeiten.map(({ id, name }) => knopf(id, name)));
+
+const beiKnopf = (id: string, tu: (wahl: string) => void) =>
+  $(id).addEventListener("click", (e) => {
+    const ziel = (e.target as Element).closest("button");
+    if (!ziel) return;
+    tu(ziel.dataset.id ?? "");
+    zeige();
+  });
+beiKnopf("lagen", (wahl) => {
+  lage = (wahl || null) as Lage | null;
+  // Im Dunkeln sähe man von der gewählten Lage fast nichts.
+  if (lage && !tageszeit && ort && echteSonne().hoehe < 3) tageszeit = "mittag";
+  if (!lage) tageszeit = null;
+  if (welt?.ansicht === "globus") welt.fliege("boden");
+  if (innerWidth < 700) oeffneMenue(false);
+});
+beiKnopf("tageszeiten", (wahl) => (tageszeit = (wahl || null) as Tageszeit | null));
+
+// ---- Globus ----
+
+const schichten: { id: Schicht; name: string }[] = [
+  { id: "wolken", name: "Wolken" },
+  { id: "wind", name: "Wind" },
+  { id: "regen", name: "Niederschlag" },
+  { id: "temperatur", name: "Temperatur" },
+];
+const an = new Set<Schicht>(["wolken", "wind", "regen"]);
+$("schichten").append(...schichten.map(({ id, name }) => knopf(id, name)));
+
+function zeigeSchichten() {
+  for (const k of $("schichten").querySelectorAll("button")) k.setAttribute("aria-pressed", String(an.has(k.dataset.id as Schicht)));
+  const skala = (titel: string, farben: string, links: string, rechts: string) =>
+    html("div", {}, titel, html("i", { style: `background:linear-gradient(to right,${farben})` }), html("div", { class: "enden" }, html("span", {}, links), html("span", {}, rechts)));
+  $("legende").replaceChildren(
+    ...(an.has("temperatur") ? [skala("Temperatur", "#6a49ae,#5497e6 25%,#dde8ef 50%,#f7c870 75%,#ce4a3f", "−40 °C", "40 °C")] : []),
+    ...(an.has("regen") ? [skala("Niederschlag", "#3fa0ee,#a15cf0", "schwach", "stark")] : []),
+    ...(an.has("wind") ? [skala("Wind", "#dff0ff44,#dff0ff 60%,#ffc46b", "schwach", "Sturm")] : []),
+  );
+}
+beiKnopf("schichten", (wahl) => {
+  const schicht = wahl as Schicht;
+  if (an.has(schicht)) an.delete(schicht);
+  else an.add(schicht);
+  welt?.zeigeSchicht(schicht, an.has(schicht));
+  zeigeSchichten();
+});
+zeigeSchichten();
+
+/** Zeigt Land und Wetter an einem Punkt des Globus. Die Stelle geht von -1 bis 1. */
+function zeigePunkt(x: number, y: number) {
+  const treffer = welt?.globus?.trifft(x, y);
+  if (!treffer || !welt?.karte) return;
+  const w = welt.karte.wetterBei(treffer.laenge, treffer.breite);
+  welt.globus!.markiere(treffer.land);
+  const zeilen: [string, string][] = [
+    ["Temperatur", `${ganz(w.temperatur)} °C`],
+    ["Wind", `${ganz(w.windtempo * 3.6)} km/h aus ${himmelsrichtung(w.windrichtung)}`],
+    ["Wolken", `${ganz(w.wolken * 100)} %`],
+    ["Niederschlag", w.niederschlag < 0.05 ? "keiner" : `${eine(w.niederschlag)} mm pro Stunde`],
+  ];
+  const breite = `${ganz(Math.abs(treffer.breite))}° ${treffer.breite < 0 ? "Süd" : "Nord"}`;
+  const laenge = `${ganz(Math.abs(treffer.laenge))}° ${treffer.laenge < 0 ? "West" : "Ost"}`;
+  $("punkt").replaceChildren(
+    html("h3", {}, treffer.land?.name ?? "Offenes Meer"),
+    html("p", { class: "leise" }, `${breite}, ${laenge}`),
+    html("dl", {}, ...zeilen.flatMap(([name, text]) => [html("dt", {}, name), html("dd", {}, text)])),
+  );
+}
+
+/** Blendet um, was zur Ansicht gehört. Während des Flugs ist nur das Bild zu sehen. */
+function zeigeAnsicht(ansicht: "boden" | "globus" | null) {
+  $("bodenansicht").classList.toggle("weg-geblendet", ansicht !== "boden");
+  $("globusansicht").hidden = false;
+  $("globusansicht").classList.toggle("weg-geblendet", ansicht !== "globus");
+  $<HTMLButtonElement>("flug").disabled = ansicht === null;
+  if (ansicht === null) return;
+  $("flug").textContent = ansicht === "boden" ? "Zum Globus" : "Zurück zum Ort";
+  leinwand.setAttribute(
+    "aria-label",
+    ansicht === "boden"
+      ? "Landschaft im gewählten Wetter. Pfeiltasten zum Umsehen, Minus zum Globus."
+      : "Globus mit Wetter. Pfeiltasten zum Drehen, Plus und Minus zum Zoomen, Enter für den Punkt in der Mitte.",
+  );
+  if (ansicht === "globus" && welt?.karte) {
+    $("globuszeit").textContent = `Berechnetes Wetter für ${stundeText(welt.karte.stand.zeit)}`;
+    $("gfsstand").textContent = `, Lauf vom ${datumUhrzeit(welt.karte.stand.lauf)}`;
+    if (!$("punkt").childElementCount) zeigePunkt(0, 0);
+  }
+}
+$("flug").addEventListener("click", () => welt?.fliege(welt.ansicht === "globus" ? "boden" : "globus"));
+
+/** Ganz nah am Globus geht es zurück zum Boden, wenn man über Deutschland ist. */
+function lande() {
+  const mitte = welt?.globus?.trifft(0, 0);
+  if (!mitte || !vorhersage) return;
+  const weite = (o: Ortswetter) => Math.hypot((o.laenge - mitte.laenge) * 0.63, o.breite - mitte.breite);
+  const naechster = vorhersage.orte.reduce((a, b) => (weite(b) < weite(a) ? b : a));
+  if (weite(naechster) > 3) return;
+  setzeOrt(naechster);
+  welt!.fliege("boden");
+}
+
+function zoome(faktor: number) {
+  if (!welt?.ansicht) return;
+  if (welt.ansicht === "globus") {
+    if (!welt.globus!.zoome(faktor)) lande();
+  } else if (faktor > 1.02) welt.fliege("globus");
+}
+
+// ---- Maus, Finger und Tasten ----
+
+const finger = new Map<number, { x: number; y: number }>();
+let gezogen = 0;
+const spanne = () => {
+  const [a, b] = [...finger.values()];
+  return Math.hypot(a.x - b.x, a.y - b.y);
+};
+const stelle = (e: PointerEvent): [number, number] => [(e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2];
+
+leinwand.addEventListener("pointerdown", (e) => {
+  leinwand.setPointerCapture(e.pointerId);
+  finger.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  gezogen = finger.size > 1 ? 99 : 0;
+});
+leinwand.addEventListener("pointermove", (e) => {
+  const vorher = finger.get(e.pointerId);
+  if (!vorher) return;
+  const alt = finger.size === 2 ? spanne() : 0;
+  finger.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (finger.size === 2) return zoome(alt / Math.max(1, spanne()));
+  const [dx, dy] = [e.clientX - vorher.x, e.clientY - vorher.y];
+  gezogen += Math.abs(dx) + Math.abs(dy);
+  if (welt?.ansicht === "globus") welt.globus!.drehe(dx, dy);
+  else welt?.boden.schaue(-dx * 0.0022, dy * 0.0022);
+});
+const loslassen = (e: PointerEvent) => {
+  if (e.type === "pointerup" && gezogen < 6 && welt?.ansicht === "globus") zeigePunkt(...stelle(e));
+  finger.delete(e.pointerId);
+};
+leinwand.addEventListener("pointerup", loslassen);
+leinwand.addEventListener("pointercancel", loslassen);
+leinwand.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  // Manche Mäuse melden Zeilen statt Bildpunkte.
+  zoome(Math.exp(Math.max(-120, Math.min(120, e.deltaY * (e.deltaMode ? 30 : 1))) * 0.0014));
+}, { passive: false });
+leinwand.addEventListener("keydown", (e) => {
+  const richtung: Record<string, [number, number]> = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+  const globus = welt?.ansicht === "globus";
+  if (e.key in richtung) {
+    const [x, y] = richtung[e.key];
+    if (globus) welt!.globus!.drehe(x * 60, y * 60);
+    else welt?.boden.schaue(-x * 0.12, y * 0.08);
+  } else if (e.key === "-") zoome(1.25);
+  else if (e.key === "+") zoome(0.8);
+  else if (e.key === "Enter" && globus) zeigePunkt(0, 0);
+  else return;
+  e.preventDefault();
+});
+
+// ---- Start ----
+
+async function ladeWelt() {
+  try {
+    const { Wetterwelt } = await import("./szene/wetterwelt.ts");
+    welt = new Wetterwelt(leinwand);
+    welt.beiWechsel = zeigeAnsicht;
+    welt.beiFehler = (fehler) => {
+      console.error(fehler);
+      meldeFehler("Der Globus konnte nicht geladen werden.");
+    };
+    leinwand.addEventListener("webglcontextlost", ohneBild);
+    const messe = () => {
+      if (welt) welt.boden.verdeckt = $("diagramm").offsetHeight / innerHeight;
+    };
+    new ResizeObserver(messe).observe($("diagramm"));
+    messe();
+    if (ort) welt.setzeOrt(ort.laenge, ort.breite);
+    zeige();
+  } catch (fehler) {
+    console.warn("Die Landschaft kann hier nicht gezeichnet werden.", fehler);
+    ohneBild();
+  }
+}
+
+/** Ohne Grafikkarte bleiben Zahlen, Warnungen und Diagramme. */
+function ohneBild() {
+  welt = null;
+  leinwand.remove();
+  document.body.classList.add("ohne-bild");
+  zeigeAnsicht("boden");
+  $("flug").hidden = true;
+  $("burger").hidden = false;
+  meldeFehler("Dieses Gerät kann die 3D-Landschaft nicht zeichnen. Die Vorhersage funktioniert trotzdem.");
+}
+
+async function starte() {
+  void ladeWelt();
+  try {
+    const antwort = await fetch("./wetter/vorhersage.json", { cache: "no-cache" });
+    if (!antwort.ok) throw new Error(`Vorhersage: Status ${antwort.status}`);
+    vorhersage = (await antwort.json()) as Vorhersage;
+  } catch (fehler) {
+    console.error(fehler);
+    meldeFehler("Die Vorhersage konnte nicht geladen werden. Bitte lade die Seite neu.");
+    return;
+  }
+  const nun = Date.now() / 1000;
+  jetzt = gewaehlt = Math.max(0, vorhersage.zeit.findLastIndex((zeit) => zeit <= nun));
+  $("ortswahl").append(...vorhersage.orte.map(({ name }) => html("option", {}, name)));
+  $("stand").textContent = `Zuletzt abgerufen am ${datumUhrzeit(vorhersage.geholt)}.`;
+  // Neue Daten kommen viermal am Tag.
+  if (nun - vorhersage.geholt > 14 * STUNDE)
+    meldeFehler(`Die Vorhersage ist veraltet, sie stammt vom ${datumUhrzeit(vorhersage.geholt)}. Warnungen können fehlen.`);
+  setzeOrt(vorhersage.orte[0]);
+  $("seite").setAttribute("aria-busy", "false");
+}
+
+void starte();

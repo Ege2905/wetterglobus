@@ -5,10 +5,12 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 import { Bild, baueHimmel } from "./bild.ts";
 import { drehzahl, poseAn, strecke, weich } from "./fahrt.ts";
 import { baueGelaende } from "./gelaende.ts";
-import type { Gemeinsam } from "./material.ts";
+import { neuesGemeinsam, type Gemeinsam } from "./material.ts";
+import { Niederschlag } from "./niederschlag.ts";
 import { baueRauschen } from "./rauschen.ts";
 import { baueSolarfeld } from "./solarfeld.ts";
 import { baueStadt } from "./stadt.ts";
+import type { Himmel } from "./wetterlage.ts";
 import { Windpark } from "./windrad.ts";
 
 /** Was die Daten vorgeben. `null` heißt: Die Kamerafahrt entscheidet. */
@@ -16,7 +18,7 @@ export type Wetterlage = {
   wind: number;
   kohle: number;
   sonne: number | null;
-  decke: number | null;
+  himmel: Partial<Himmel>;
 };
 
 /** Die Landschaft im Hintergrund. Sie folgt dem Scrollen und den Daten immer etwas verzögert. */
@@ -28,11 +30,12 @@ export class Landschaft {
   private dampf: THREE.IUniform<number>;
   private neigung: THREE.IUniform<number>;
   private gemeinsam: Gemeinsam;
+  private niederschlag: Niederschlag;
 
   private zielstelle = 0;
   private stelle = 0;
-  private lage: Wetterlage = { wind: 8, kohle: 0.4, sonne: null, decke: null };
-  private jetzt = { wind: 8, kohle: 0.4, sonne: 5, richtung: 0, decke: 0.7, seite: 0, hoch: 0 };
+  private lage: Wetterlage = { wind: 8, kohle: 0.4, sonne: null, himmel: {} };
+  private jetzt = { wind: 8, kohle: 0.4, sonne: 5, richtung: 0, decke: 0.7, grau: 0, regen: 0, flocken: 0, schneedecke: 0 };
   private maus = { x: 0, y: 0, zx: 0, zy: 0 };
   private letzte = 0;
   private schaerfe: number;
@@ -51,20 +54,15 @@ export class Landschaft {
     this.renderer.toneMappingExposure = 0.78;
     this.schaerfe = Math.min(devicePixelRatio, handy ? 1.25 : 1.5);
 
-    this.gemeinsam = {
-      uSonne: { value: new THREE.Vector3(0, 0.1, -1) },
-      uZeit: { value: 0 },
-      uDecke: { value: 0.7 },
-      uNacht: { value: 0 },
-      uRauschen: { value: baueRauschen(this.renderer).texture },
-    };
+    this.gemeinsam = neuesGemeinsam(baueRauschen(this.renderer).texture);
+    this.niederschlag = new Niederschlag(this.gemeinsam, handy);
     const szene = new THREE.Scene();
     this.park = new Windpark(this.gemeinsam);
     const feld = baueSolarfeld(this.gemeinsam);
     const stadt = baueStadt(this.gemeinsam);
     this.neigung = feld.neigung;
     this.dampf = stadt.dampf;
-    szene.add(baueHimmel(this.gemeinsam), baueGelaende(this.gemeinsam), this.park.objekt, feld.objekt, stadt.objekt);
+    szene.add(baueHimmel(this.gemeinsam), baueGelaende(this.gemeinsam), this.park.objekt, feld.objekt, stadt.objekt, this.niederschlag.objekt);
 
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new Bild(szene, this.kamera, this.gemeinsam, handy));
@@ -116,7 +114,8 @@ export class Landschaft {
     zu("wind", lage.wind, 3);
     zu("kohle", lage.kohle, 2);
     zu("sonne", lage.sonne ?? pose.sonne, 4);
-    zu("decke", lage.decke ?? pose.decke, 3);
+    zu("decke", lage.himmel.decke ?? pose.decke, 3);
+    for (const teil of ["grau", "regen", "flocken", "schneedecke"] as const) zu(teil, lage.himmel[teil] ?? 0, 3);
     // Am Handy ist das Bild schmal. Die Sonne rückt zur Mitte, damit man sie noch sieht.
     const schmal = this.kamera.aspect < 0.9;
     jetzt.richtung = pose.richtung * (schmal ? 0.45 : 1);
@@ -125,12 +124,17 @@ export class Landschaft {
     const seite = THREE.MathUtils.degToRad(jetzt.richtung);
     gemeinsam.uSonne.value.set(Math.sin(seite) * Math.cos(hoehe), Math.sin(hoehe), -Math.cos(seite) * Math.cos(hoehe));
     gemeinsam.uDecke.value = jetzt.decke;
+    gemeinsam.uGrau.value = jetzt.grau;
+    gemeinsam.uSchnee.value = jetzt.schneedecke;
+    this.niederschlag.regen.value = jetzt.regen;
+    this.niederschlag.schnee.value = jetzt.flocken;
     gemeinsam.uNacht.value = 1 - strecke(jetzt.sonne, -7, 4);
     this.dampf.value = jetzt.kohle;
     // Die Module folgen der Sonne, so wie nachgeführte Anlagen.
     this.neigung.value = 0.02 + 0.06 * strecke(jetzt.sonne, 0, 18);
     if (!ruhig) {
       gemeinsam.uZeit.value += dt * (0.6 + jetzt.wind * 0.13);
+      this.niederschlag.bewege(dt, jetzt.wind);
       this.park.drehe(drehzahl(jetzt.wind), dt);
     }
 

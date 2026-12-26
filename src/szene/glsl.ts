@@ -3,11 +3,14 @@ export const himmel = /* glsl */ `
 uniform vec3 uSonne;      // Richtung zur Sonne
 uniform float uZeit;
 uniform float uDecke;     // Dichte der Wolken
+uniform float uGrau;      // Trübes Licht bei geschlossener Wolkendecke
+uniform vec3 uMond;
+uniform float uBlitz;     // Helligkeit eines Blitzes, meistens 0
 
 vec3 sonnenlicht() {
   float y = uSonne.y;
   vec3 farbe = mix(vec3(1.0, 0.34, 0.10), vec3(1.0, 0.80, 0.56), smoothstep(0.0, 0.32, y));
-  return farbe * 5.0 * smoothstep(-0.05, 0.12, y);
+  return farbe * 5.0 * smoothstep(-0.05, 0.12, y) * (1.0 - 0.93 * uGrau);
 }
 
 vec3 himmelsfarbe(vec3 r) {
@@ -23,11 +26,16 @@ vec3 himmelsfarbe(vec3 r) {
   farbe += glut * band * (vec3(1.0, 0.36, 0.12) * pow(nah, 6.0) * 0.85 + vec3(0.30, 0.12, 0.20) * pow(nah, 1.5) * 0.14);
   float hof = max(dot(r, uSonne), 0.0);
   farbe += sonnenlicht() * (pow(hof, 120.0) * 0.06 + pow(hof, 1200.0) * 0.30);
+  float zumMond = max(dot(r, uMond), 0.0);
+  farbe += vec3(0.30, 0.36, 0.50) * (pow(zumMond, 40.0) * 0.05 + pow(zumMond, 900.0) * 0.25) * (1.0 - 0.8 * uGrau);
+  float hell = dot(farbe, vec3(0.30, 0.50, 0.20));
+  farbe = mix(farbe, vec3(0.86, 0.95, 1.08) * (hell * 0.55 + 0.10 * tag), uGrau * 0.92);
   return farbe;
 }
 
 vec3 sonnenscheibe(vec3 r) {
-  return sonnenlicht() * 14.0 * smoothstep(0.99972, 0.99990, dot(r, uSonne));
+  vec3 mond = vec3(0.95, 0.97, 1.0) * 1.6 * smoothstep(0.99955, 0.99965, dot(r, uMond)) * (1.0 - uGrau);
+  return mond + sonnenlicht() * 14.0 * smoothstep(0.99972, 0.99990, dot(r, uSonne));
 }
 
 float zufall(vec2 p) {
@@ -45,8 +53,9 @@ float rauschen(vec2 p) {
 
 export const wolkendichte = /* glsl */ `
 uniform sampler3D uRauschen;
-const float WOLKE_UNTEN = 225.0;
-const float WOLKE_OBEN = 425.0;
+uniform float uWolkenhoehe;
+#define WOLKE_UNTEN uWolkenhoehe
+#define WOLKE_OBEN (uWolkenhoehe + 200.0)
 
 float dichte(vec3 p, bool fein) {
   float h = (p.y - WOLKE_UNTEN) / (WOLKE_OBEN - WOLKE_UNTEN);

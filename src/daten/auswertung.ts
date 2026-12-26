@@ -1,5 +1,5 @@
 import { mittel } from "./aufbereiten.ts";
-import { gruppen, type Gruppe, type Spalte } from "./quellen.ts";
+import { gruppen, himmelsspalten, type Gruppe, type Himmelsspalte, type Spalte } from "./quellen.ts";
 import { istVollstaendig, type Tabelle } from "./tabelle.ts";
 import { monatVon, STUNDE, tageImMonat } from "./zeit.ts";
 
@@ -10,6 +10,8 @@ export type Mix = {
   verbraucht: number;
   windtempo: number;
   strahlung: number;
+  /** Nur für das Bild im Hintergrund. Fehlende Werte zählen dort als 0. */
+  himmel: Record<Himmelsspalte, number>;
 };
 
 /** Der Strommix einer Zeile, oder `null`, wenn ein Wert fehlt. */
@@ -25,6 +27,7 @@ export function mixVon(tabelle: Tabelle, zeile: number): Mix | null {
     verbraucht: wert("verbrauch") / 1000,
     windtempo: wert("windtempo"),
     strahlung: wert("strahlung"),
+    himmel: Object.fromEntries(himmelsspalten.map((s) => [s, tabelle.werte[s][zeile] ?? 0])) as Mix["himmel"],
   };
 }
 
@@ -39,6 +42,7 @@ export function durchschnitt(alle: (Mix | null)[]): Mix | null {
     verbraucht: von((m) => m.verbraucht),
     windtempo: von((m) => m.windtempo),
     strahlung: von((m) => m.strahlung),
+    himmel: Object.fromEntries(himmelsspalten.map((s) => [s, von((m) => m.himmel[s])])) as Mix["himmel"],
   };
 }
 

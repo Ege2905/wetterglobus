@@ -1,0 +1,187 @@
+import * as THREE from "three";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { Bodenszene, type Sonnenstand } from "./bodenszene.ts";
+import { strecke, weich } from "./fahrt.ts";
+import { Globus, type Schicht } from "./globus.ts";
+import { Linse } from "./linse.ts";
+import { baueRauschen } from "./rauschen.ts";
+import type { Szenenwetter } from "./wetterlage.ts";
+import { Weltkarte } from "./weltkarte.ts";
+
+/** Bei diesem Teil des Flugs wechselt das Bild vom Boden zum Globus, mitten im Weiß der Wolken. */
+const WECHSEL = 0.5;
+const FLUGZEIT = 4.2;
+
+/** Verbindet Bodenszene und Globus: ein Bild, eine Grafikkarte, dazwischen der Flug durch die Wolken. */
+export class Wetterwelt {
+  readonly boden: Bodenszene;
+  globus: Globus | null = null;
+  karte: Weltkarte | null = null;
+  /** Meldet, wenn der Flug beginnt (`null`) und wo er endet. */
+  beiWechsel: (ansicht: "boden" | "globus" | null) => void = () => {};
+  beiFehler: (fehler: unknown) => void = () => {};
+
+  private renderer: THREE.WebGLRenderer;
+  private rauschen: THREE.Texture;
+  private linse = new Linse();
+  private globuslinse = new Linse();
+  private bodenbild: EffectComposer;
+  private globusbild: EffectComposer | null = null;
+  private laedt: Promise<void> | null = null;
+  private handy = matchMedia("(max-width: 44rem)").matches;
+  private ruhig = matchMedia("(prefers-reduced-motion: reduce)");
+  private huelle: HTMLCanvasElement;
+  private schaerfe: number;
+  private letzte = 0;
+  private flug = 0;
+  private flugziel: 0 | 1 = 0;
+  /** Abstand, aus dem der Globus nach dem Start oder vor der Landung zu sehen ist. */
+  private fern = 3;
+  private ort = { laenge: 13.4, breite: 52.5 };
+  private schichten: Record<Schicht, boolean> = { wolken: true, wind: true, regen: true, temperatur: false };
+  private takt = { bilder: 0, zeit: 0 };
+
+  constructor(huelle: HTMLCanvasElement) {
+    this.huelle = huelle;
+    this.renderer = new THREE.WebGLRenderer({ canvas: huelle, antialias: false, powerPreference: "high-performance" });
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.schaerfe = Math.min(devicePixelRatio, this.handy ? 1.25 : 1.5);
+    this.rauschen = baueRauschen(this.renderer).texture;
+    this.boden = new Bodenszene(this.rauschen, this.linse, this.handy);
+    this.bodenbild = new EffectComposer(this.renderer);
+    this.bodenbild.addPass(this.boden.bild);
+    this.bodenbild.addPass(this.linse);
+    this.bodenbild.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.26, 0.6, 1.1));
+    this.bodenbild.addPass(new OutputPass());
+    this.passeAn();
+    addEventListener("resize", () => this.passeAn());
+    this.renderer.setAnimationLoop((zeit) => this.zeichne(zeit));
+  }
+
+  zeige(wetter: Szenenwetter, sonne: Sonnenstand) {
+    this.boden.zeige(wetter, sonne);
+  }
+
+  setzeOrt(laenge: number, breite: number) {
+    this.ort = { laenge, breite };
+    if (this.flug === 0) this.globus?.setzeOrt(laenge, breite);
+  }
+
+  zeigeSchicht(schicht: Schicht, an: boolean) {
+    this.schichten[schicht] = an;
+    this.globus?.zeigeSchicht(schicht, an);
+  }
+
+  get ansicht(): "boden" | "globus" | null {
+    return this.flug !== this.flugziel ? null : this.flug === 0 ? "boden" : "globus";
+  }
+
+  fliege(ziel: "boden" | "globus") {
+    const neu = ziel === "globus" ? 1 : 0;
+    if (neu === this.flugziel) return;
+    this.flugziel = neu;
+    this.beiWechsel(null);
+    this.fern = neu ? 3 : (this.globus?.abstand ?? 3);
+    if (neu === 0) return this.globus?.schaueAuf(this.ort.laenge, this.ort.breite);
+    this.laedt ??= this.ladeGlobus().catch((fehler: unknown) => {
+      this.laedt = null;
+      this.flugziel = 0;
+      this.beiFehler(fehler);
+    });
+  }
+
+  private async ladeGlobus() {
+    const [karte, bodenkarte] = await Promise.all([
+      Weltkarte.lade(),
+      new THREE.TextureLoader().loadAsync("./wetter/welt-boden.png"),
+    ]);
+    bodenkarte.wrapS = THREE.RepeatWrapping;
+    bodenkarte.generateMipmaps = false;
+    bodenkarte.minFilter = THREE.LinearFilter;
+    this.karte = karte;
+    const globus = new Globus(karte, bodenkarte, this.rauschen, this.handy);
+    globus.setzeOrt(this.ort.laenge, this.ort.breite);
+    for (const [schicht, an] of Object.entries(this.schichten)) globus.zeigeSchicht(schicht as Schicht, an);
+    const bild = new EffectComposer(this.renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
+    bild.addPass(new RenderPass(globus.szene, globus.kamera));
+    bild.addPass(this.globuslinse);
+    bild.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.30, 0.7, 0.95));
+    bild.addPass(new OutputPass());
+    this.globusbild = bild;
+    this.globus = globus;
+    this.passeAn();
+    globus.bewege(0, true); // Kamera schon jetzt richtig stellen
+  }
+
+  passeAn() {
+    const [b, h] = [innerWidth, innerHeight];
+    this.renderer.setPixelRatio(this.schaerfe);
+    this.renderer.setSize(b, h, false);
+    for (const bild of [this.bodenbild, this.globusbild]) {
+      bild?.setPixelRatio(this.schaerfe);
+      bild?.setSize(b, h);
+    }
+    this.boden.setzeGroesse(b * this.schaerfe, h * this.schaerfe);
+    if (this.globus) this.globus.kamera.aspect = b / h;
+    this.linse.setze("uSeite", b / h);
+    this.globuslinse.setze("uSeite", b / h);
+  }
+
+  private zeichne(zeit: number) {
+    const dt = Math.min(0.1, (zeit - this.letzte) / 1000);
+    this.letzte = zeit;
+    this.passeQualitaetAn(dt);
+    const ruhig = this.ruhig.matches;
+    this.fliegeWeiter(dt, ruhig);
+
+    const weiss = this.linse.uniforms.uWolkenfarbe.value as THREE.Color;
+    const hell = this.boden.helligkeit;
+    weiss.setRGB(hell * 0.92, hell * 0.96, hell * 1.04);
+    if (this.flug < WECHSEL) {
+      const hoch = weich(this.flug / WECHSEL);
+      this.linse.setze("uWeiss", weich(strecke(hoch, 0.55, 0.98)));
+      this.boden.zeichne(this.renderer, dt, ruhig, hoch);
+      this.bodenbild.render(dt);
+    } else if (this.globus && this.globusbild) {
+      const weiter = strecke(this.flug, WECHSEL, 1);
+      (this.globuslinse.uniforms.uWolkenfarbe.value as THREE.Color).copy(weiss);
+      this.globuslinse.setze("uWeiss", 1 - weich(strecke(weiter, 0, 0.5)));
+      if (this.flug < 1) this.globus.setzeAbstand(1.04 + (this.fern - 1.04) * weich(weiter) ** 1.5, true);
+      this.renderer.toneMappingExposure = 0.92;
+      this.globus.bewege(dt, ruhig);
+      this.globusbild.render(dt);
+    }
+    this.huelle.dataset.bereit = "";
+  }
+
+  private fliegeWeiter(dt: number, ruhig: boolean) {
+    if (this.flug === this.flugziel) return;
+    const vorher = this.flug;
+    const schritt = ruhig ? 1 : dt / FLUGZEIT;
+    let neu = this.flugziel ? Math.min(1, vorher + schritt) : Math.max(0, vorher - schritt);
+    // Ist der Globus noch nicht geladen, bleibt die Kamera so lange in den Wolken.
+    if (neu >= WECHSEL && !this.globus) neu = WECHSEL - 0.001;
+    this.flug = neu;
+    if (this.flug === this.flugziel) {
+      if (this.flug === 0) this.globus?.setzeOrt(this.ort.laenge, this.ort.breite);
+      this.beiWechsel(this.ansicht);
+    }
+  }
+
+  /** Läuft es ruckelig, wird das Bild etwas unschärfer gerechnet. */
+  private passeQualitaetAn(dt: number) {
+    if (dt >= 0.1 || this.flug !== this.flugziel) return;
+    const { takt } = this;
+    takt.bilder++;
+    takt.zeit += dt;
+    if (takt.bilder < 45) return;
+    if (takt.zeit / takt.bilder > 1 / 42 && this.schaerfe > 0.55) {
+      this.schaerfe = Math.max(0.55, this.schaerfe * 0.82);
+      this.passeAn();
+    }
+    takt.bilder = takt.zeit = 0;
+  }
+}

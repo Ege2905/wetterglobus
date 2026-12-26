@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#07080d" />
+    <meta name="description" content="Das Wetter als 3D-Landschaft: Regen, Schnee und Glatteis nach echter Vorhersage, dazu ein Globus mit Wind und Wolken." />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <title>Wetter</title>
+  </head>
+  <body class="wetterseite">
+    <canvas id="landschaft" tabindex="0" role="application" aria-label="Landschaft im gewählten Wetter. Pfeiltasten zum Umsehen, Minus zum Globus."></canvas>
+
+    <header class="leiste">
+      <button type="button" id="burger" class="burger" aria-expanded="false" aria-controls="menue">
+        <span class="unsichtbar">Menü</span><i></i><i></i><i></i>
+      </button>
+      <button type="button" id="flug" class="flug">Zum Globus</button>
+      <p id="meldung" class="meldung" role="alert" hidden></p>
+    </header>
+
+    <nav id="menue" class="menue" aria-label="Menü" hidden>
+      <h2 id="lagentitel">Wetterlage</h2>
+      <div id="lagen" class="lagen" role="group" aria-labelledby="lagentitel"></div>
+      <h2 id="zeitentitel">Tageszeit</h2>
+      <div id="tageszeiten" class="lagen" role="group" aria-labelledby="zeitentitel"></div>
+      <a href="./index.html">Zum Energie-Dashboard</a>
+      <details class="quellen">
+        <summary>Quellen</summary>
+        <p>
+          Vorhersage: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>,
+          <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>.
+        </p>
+        <p>
+          Warnungen: <a href="https://www.dwd.de/" target="_blank" rel="noopener">Quelle: Deutscher Wetterdienst</a>,
+          abgerufen über <a href="https://brightsky.dev/" target="_blank" rel="noopener">Bright Sky</a>.
+        </p>
+        <p>
+          Globus: eigene Karten, berechnet aus dem
+          <a href="https://registry.opendata.aws/noaa-gfs-bdp-pds/" target="_blank" rel="noopener">NOAA Global Forecast System (GFS)</a><span id="gfsstand"></span>.
+          Ländergrenzen: <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a>.
+        </p>
+        <p id="stand"></p>
+      </details>
+    </nav>
+
+    <main id="seite" aria-busy="true">
+      <section id="bodenansicht" class="bodenansicht">
+        <div class="ort">
+          <h1 id="titel" class="unsichtbar">Wetter</h1>
+          <label class="unsichtbar" for="ortswahl">Ort</label>
+          <select id="ortswahl" class="ortswahl"></select>
+          <p id="wann" class="wann"></p>
+          <p id="grad" class="grad"></p>
+          <p id="lagetext" class="lagetext"></p>
+          <p id="nebenwerte" class="leise"></p>
+          <button type="button" id="echt" class="textknopf" hidden>Echtes Wetter zeigen</button>
+          <div id="warnungen" class="warnungen"></div>
+        </div>
+        <div class="vorhersage">
+          <div id="diagramm" class="verlauf"></div>
+        </div>
+      </section>
+
+      <section id="globusansicht" class="globusansicht" aria-labelledby="globustitel" hidden>
+        <div class="ort">
+          <h2 id="globustitel" class="gross">Wetter weltweit</h2>
+          <p id="globuszeit" class="leise"></p>
+          <div id="punkt" class="punkt" aria-live="polite"></div>
+        </div>
+        <div class="schichtleiste">
+          <div id="legende" class="legende"></div>
+          <div id="schichten" class="schichten" role="group" aria-label="Ebenen"></div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/wetter.ts"></script>
+  </body>
+</html>

@@ -53,6 +53,7 @@ export function baueGelaende(gemeinsam: Gemeinsam): THREE.Object3D {
         varying vec3 vOrt, vNormale;
         ${himmel}
         ${beleuchtung}
+        uniform float uSchnee;
         void main() {
           vec2 p = vOrt.xz;
           float weite = length(vOrt - cameraPosition);
@@ -74,6 +75,8 @@ export function baueGelaende(gemeinsam: Gemeinsam): THREE.Object3D {
           farbe = mix(farbe, vec3(0.028, 0.050, 0.020), weg);
           vec3 n = normalize(vNormale);
           n = normalize(n + vec3(rauschen(p * 0.35) - 0.5, 0.0, rauschen(p.yx * 0.35 + 9.0) - 0.5) * 0.5 * nah);
+          float liegt = smoothstep(1.0 - uSchnee, 1.25 - uSchnee, rauschen(p * 0.02) * 0.6 + rauschen(p * 0.13) * 0.4 + 0.12);
+          farbe = mix(farbe, vec3(0.62, 0.66, 0.72), liegt * smoothstep(0.55, 0.85, n.y));
           vec3 blick = normalize(vOrt - cameraPosition);
           // Wolkenschatten wandern über das Land.
           float fleck = smoothstep(0.35, 0.65, rauschen(p * 0.0042 + uZeit * 0.018));

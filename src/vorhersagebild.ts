@@ -1,0 +1,141 @@
+import { tagVon } from "./daten/zeit.ts";
+import { ganz, wochentagKurz } from "./format.ts";
+import { stuecke, svg } from "./svg.ts";
+
+const LINKS = 34;
+const RECHTS = 6;
+
+type Reihe = { titel: string; klasse: string; werte: (number | null)[]; marken: number[]; text: (wert: number) => string };
+
+/** Zwei Diagramme auf einer Zeitachse: Niederschlagswahrscheinlichkeit und UV-Index. */
+export class Vorhersagebild {
+  private huelle: HTMLElement;
+  private beschreibe: (zeile: number) => string;
+  private zeiten: number[] = [];
+  private reihen: Reihe[] = [];
+  private breite = 0;
+  private hoehe = 0;
+  private jetzt = 0;
+  private aktiv = 0;
+  private uvmax = 4;
+  private zeiger = svg("path", { class: "zeiger" });
+  private felder: [number, number][] = [];
+  private werttexte: SVGTSpanElement[] = [];
+
+  /** `melde` bekommt die Stunde unter der Maus und ob sie fest gewählt ist. `null` heißt: zurück zur gewählten. */
+  constructor(huelle: HTMLElement, beschreibe: (zeile: number) => string, melde: (zeile: number | null, fest: boolean) => void) {
+    this.huelle = huelle;
+    this.beschreibe = beschreibe;
+    huelle.tabIndex = 0;
+    huelle.setAttribute("role", "slider");
+    huelle.setAttribute("aria-label", "Stunde der Vorhersage");
+    huelle.setAttribute("aria-valuemin", "0");
+    new ResizeObserver(() => {
+      if (huelle.clientWidth !== this.breite || innerHeight !== this.hoehe) this.zeichne();
+    }).observe(document.body);
+
+    const stelle = (e: PointerEvent) => {
+      const x = e.clientX - huelle.getBoundingClientRect().left - LINKS;
+      return this.begrenze(Math.floor((x / this.innen) * this.zeiten.length));
+    };
+    huelle.addEventListener("pointermove", (e) => melde(stelle(e), e.pointerType !== "mouse"));
+    huelle.addEventListener("pointerdown", (e) => melde(stelle(e), true));
+    huelle.addEventListener("pointerleave", (e) => {
+      if (e.pointerType === "mouse") melde(null, false);
+    });
+    huelle.addEventListener("keydown", (e) => {
+      const schritt: Record<string, number> = {
+        ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -24, PageUp: 24, Home: -Infinity, End: Infinity,
+      };
+      const neu = e.key === "Escape" ? this.jetzt : e.key in schritt ? this.aktiv + schritt[e.key] : null;
+      if (neu === null) return;
+      e.preventDefault();
+      melde(this.begrenze(neu), true);
+    });
+  }
+
+  private get innen() {
+    return this.breite - LINKS - RECHTS;
+  }
+
+  private begrenze(zeile: number) {
+    return Math.max(0, Math.min(this.zeiten.length - 1, zeile));
+  }
+
+  setze(zeiten: number[], jetzt: number, chance: (number | null)[], uv: (number | null)[]) {
+    this.zeiten = zeiten;
+    this.jetzt = jetzt;
+    // Bis mindestens 4, damit die Linie ab 3 immer im Bild ist.
+    const hoechster = Math.max(4, Math.ceil(uv.reduce<number>((m, w) => Math.max(m, w ?? 0), 0)));
+    this.reihen = [
+      { titel: "Niederschlagswahrscheinlichkeit", klasse: "wind", werte: chance, marken: [0, 50, 100], text: (w) => `${ganz(w)} %` },
+      { titel: "UV-Index", klasse: "sonne", werte: uv, marken: hoechster > 4 ? [0, 3, hoechster] : [0, 3], text: ganz },
+    ];
+    this.uvmax = hoechster;
+    this.huelle.setAttribute("aria-valuemax", String(zeiten.length - 1));
+    this.zeichne();
+  }
+
+  waehle(zeile: number) {
+    this.aktiv = zeile;
+    if (!this.zeiten.length) return;
+    const x = LINKS + ((zeile + 0.5) / this.zeiten.length) * this.innen;
+    // Je Diagramm ein Stück, damit die Linie nicht durch die Überschriften geht.
+    this.zeiger.setAttribute("d", this.felder.map(([oben, unten]) => `M${x} ${oben}V${unten}`).join(""));
+    this.reihen.forEach(({ werte, text }, i) => {
+      const wert = werte[zeile];
+      if (this.werttexte[i]) this.werttexte[i].textContent = wert === null ? "keine Angabe" : text(wert);
+    });
+    this.huelle.setAttribute("aria-valuenow", String(zeile));
+    this.huelle.setAttribute("aria-valuetext", this.beschreibe(zeile));
+  }
+
+  private zeichne() {
+    this.breite = this.huelle.clientWidth;
+    this.hoehe = innerHeight;
+    const { zeiten, breite } = this;
+    if (!zeiten.length || !breite) return;
+    const h = Math.round(Math.max(38, Math.min(74, innerHeight * 0.078)));
+    const [oben, abstand] = [26, 34];
+    const bild = svg("svg", { width: breite, height: oben + 2 * h + abstand + 24, "aria-hidden": "true" });
+    const x = (zeile: number) => LINKS + ((zeile + 0.5) / zeiten.length) * this.innen;
+
+    this.werttexte = this.reihen.map(({ titel, klasse, werte, marken }, nummer) => {
+      const start = oben + nummer * (h + abstand);
+      const ende = nummer === 0 ? 100 : this.uvmax;
+      const y = (wert: number) => start + h - (wert / ende) * h;
+      const wert = svg("tspan", { class: "wert", dx: 8 });
+      bild.append(svg("text", { x: 0, y: start - 12, class: "titel" }, titel, wert));
+      for (const marke of marken)
+        bild.append(
+          svg("line", { x1: LINKS, x2: breite - RECHTS, y1: y(marke), y2: y(marke), class: "gitter" }),
+          svg("text", { x: LINKS - 8, y: y(marke) + 4, class: "rechts" }, ganz(marke)),
+        );
+      const teile = stuecke(werte).map(([a, b]) => {
+        const punkte = [];
+        for (let i = a; i <= b; i++) punkte.push(`${x(i).toFixed(1)} ${y(werte[i]!).toFixed(1)}`);
+        return { linie: `M${punkte.join("L")}`, flaeche: `M${x(a)} ${y(0)}L${punkte.join("L")}L${x(b)} ${y(0)}Z` };
+      });
+      bild.append(
+        svg("path", { d: teile.map((t) => t.flaeche).join(""), class: `flaeche zart ${klasse}` }),
+        svg("path", { d: teile.map((t) => t.linie).join(""), class: `linie ${klasse}` }),
+      );
+      if (nummer === 1)
+        bild.append(svg("text", { x: breite - RECHTS, y: y(3) - 5, class: "rechts" }, "Ab 3: Haut schützen"));
+      return wert;
+    });
+
+    const unten = oben + 2 * h + abstand;
+    const anfaenge = zeiten.flatMap((zeit, i) => (i > 0 && tagVon(zeit) !== tagVon(zeiten[i - 1]) ? [i] : []));
+    const jeder = this.innen / (zeiten.length / 24) < 58 ? 2 : 1; // Am Handy ist nur für jeden zweiten Tag Platz.
+    for (const [nummer, i] of anfaenge.entries()) {
+      const px = LINKS + (i / zeiten.length) * this.innen;
+      bild.append(svg("line", { x1: px, x2: px, y1: oben, y2: unten + 5, class: "gitter" }));
+      if (nummer % jeder === 0 && breite - px > 44) bild.append(svg("text", { x: px + 4, y: unten + 18 }, wochentagKurz(zeiten[i])));
+    }
+    this.felder = [oben, oben + h + abstand].map((start) => [start - 4, start + h]);
+    bild.append(this.zeiger);
+    this.huelle.replaceChildren(bild);
+    this.waehle(this.begrenze(this.aktiv));
+  }
+}

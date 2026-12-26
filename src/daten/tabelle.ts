@@ -1,4 +1,4 @@
-import { spalten, type Spalte } from "./quellen.ts";
+import { pflichtspalten, spalten, type Spalte } from "./quellen.ts";
 
 /** Fehlt ein Wert, steht dort `null`. Nie 0, denn 0 ist eine echte Messung. */
 export type Wert = number | null;
@@ -33,5 +33,5 @@ export function schneide(tabelle: Tabelle, von: number, bis: number): Tabelle {
 }
 
 export function istVollstaendig(tabelle: Tabelle, zeile: number): boolean {
-  return spalten.every((spalte) => tabelle.werte[spalte][zeile] !== null);
+  return pflichtspalten.every((spalte) => tabelle.werte[spalte][zeile] !== null);
 }

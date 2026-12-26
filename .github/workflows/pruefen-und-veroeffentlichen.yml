@@ -6,7 +6,7 @@ on:
   pull_request:
   schedule:
     # Zeiten in UTC. Krumme Minuten, weil zur vollen Stunde viele Aufgaben warten.
-    - cron: "23 4,16 * * *"
+    - cron: "23 4,10,16,22 * * *"
   workflow_dispatch:
 
 permissions:
@@ -46,19 +46,24 @@ jobs:
 
   pruefen:
     needs: daten
-    # Bei einem Push wird "daten" übersprungen, das ist in Ordnung.
-    if: ${{ !cancelled() && needs.daten.result != 'failure' }}
+    # Läuft auch, wenn "daten" übersprungen wurde oder scheitert. Dann bleibt der Strom beim alten Stand, das Wetter wird trotzdem neu.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           # Nach dem Holen zählt der neueste Stand von main, nicht der vom Start des Laufs.
-          ref: ${{ needs.daten.result == 'success' && 'main' || github.ref }}
+          ref: ${{ needs.daten.result != 'skipped' && 'main' || github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Das Wetter wird bei jedem Lauf frisch geholt und nicht gespeichert, sonst würde das Repo ständig wachsen.
+      # Klappt es nicht, geht der Beispielstand aus dem Repo online und die Seite meldet, dass er veraltet ist.
+      - run: npm run wetter
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test

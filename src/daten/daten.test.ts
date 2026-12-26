@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { fuehreZusammen, leseSmard, leseWetter, zuTagen, type Reihe } from "./aufbereiten.ts";
 import { anteil, erkenntnisse, korrelation, mittelJeStufe, mixVon, type Punkt } from "./auswertung.ts";
-import { spalten, stromspalten, type Spalte, type Stromspalte } from "./quellen.ts";
+import { himmelsspalten, spalten, stromspalten, type Himmelsspalte, type Spalte, type Stromspalte } from "./quellen.ts";
 import { neueTabelle, schneide, verbinde, type Tabelle } from "./tabelle.ts";
 import { monateZwischen, monatsbeginn, STUNDE, tageImMonat, tagVon } from "./zeit.ts";
 
@@ -37,9 +37,14 @@ it("legt Strom und Wetter auf dieselbe Stunde", () => {
   ) as Record<Stromspalte, Reihe>;
   const wind: Reihe = new Map([[0, 4], [STUNDE, 6]]);
   const strahlung: Reihe = new Map([[0, 10], [STUNDE, 50]]);
-  const t = fuehreZusammen(0, 2 * STUNDE, strom, wind, strahlung);
+  const himmel = Object.fromEntries(
+    himmelsspalten.map((s) => [s, new Map([[0, 1], [STUNDE, 7]])]),
+  ) as Record<Himmelsspalte, Reihe>;
+  const t = fuehreZusammen(0, 2 * STUNDE, strom, wind, strahlung, himmel);
   expect(t.werte.gas).toEqual([100, 200]);
   expect(t.werte.windtempo).toEqual([5, null]);
+  expect(t.werte.niederschlag).toEqual([7, null]);
+  expect(t.werte.bewoelkung).toEqual([1, 7]);
   expect(t.werte.strahlung).toEqual([50, null]); // Das Mittel der ersten Stunde steht unter ihrem Ende.
 });
 

@@ -190,6 +190,11 @@ main[aria-busy="true"] :is(figure, .mixraster) {
   height: 260vh;
 }
 
+/* Mehr Weg, weil hier beim Scrollen die Tage durchlaufen. */
+.mix {
+  height: 520vh;
+}
+
 .tafel {
   position: sticky;
   top: 0;
@@ -267,6 +272,11 @@ main[aria-busy="true"] :is(figure, .mixraster) {
   font-weight: 500;
   line-height: 1;
   letter-spacing: -0.04em;
+}
+
+.zumwetter {
+  width: fit-content;
+  font-size: 1.1875rem;
 }
 
 .laengen {

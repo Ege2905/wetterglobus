@@ -37,12 +37,12 @@ const zeitText = (zeile: number) => (taeglich ? tagLang(zeiten[zeile]) : stundeT
 const verlauf = new Verlauf(
   $("verlauf"),
   (zeile) => `${zeitText(zeile)}: ${mixe[zeile] ? mixText(mixe[zeile]) : "keine Daten"}`,
-  waehle,
+  (zeile) => waehle(zeile ?? scrollzeile),
 );
 const windwolke = new Punktwolke(
   $("wind"),
   { klasse: "wind", titel: "Mehr Wind, mehr Windstrom", xName: "Wind in 100 m Höhe, m/s", einheit: "m/s", yName: "Windstrom in Gigawatt", stufe: 1 },
-  waehle,
+  (zeile) => waehle(zeile),
 );
 const sonnenwolke = new Punktwolke(
   $("sonne"),
@@ -50,7 +50,24 @@ const sonnenwolke = new Punktwolke(
   waehle,
 );
 
-const kapitel = new Kapitel(windwolke, sonnenwolke);
+/** Zeile, zu der gerade gescrollt ist. `null` zeigt den Durchschnitt. */
+let scrollzeile: number | null = null;
+let scrollanteil = 0;
+
+const kapitel = new Kapitel(windwolke, sonnenwolke, (anteil) => {
+  if (anteil === scrollanteil) return;
+  scrollanteil = anteil;
+  scrollzeile = zeileBei(anteil);
+  waehle(scrollzeile);
+});
+
+/** Bei 7 Tagen läuft jede Stunde durch, sonst immer der Mittag. Tag und Nacht würden zu schnell wechseln. */
+function zeileBei(anteil: number): number | null {
+  if (anteil === 0 || !zeiten.length) return null;
+  if (taeglich || laenge <= 7) return Math.round(anteil * (zeiten.length - 1));
+  const tag = Math.round(anteil * (zeiten.length / 24 - 1));
+  return Math.min(zeiten.length - 1, tag * 24 + 12);
+}
 
 /** Zeigt eine Stunde oder einen Tag in allen Diagrammen, `null` zeigt den ganzen Zeitraum. */
 function waehle(zeile: number | null) {
@@ -161,7 +178,8 @@ async function zeige() {
   $("stand").textContent =
     `Daten bis ${tagLang(tage.zeit[letzter])}, zuletzt abgerufen am ${datumUhrzeit(tage.geholt)}. ` +
     (fehlend ? `Im Zeitraum fehlen ${fehlend} von ${mixe.length} ${taeglich ? "Tagen" : "Stunden"}, sie bleiben als Lücke sichtbar.` : "");
-  waehle(null);
+  scrollzeile = zeileBei(scrollanteil);
+  waehle(scrollzeile);
   $("meldung").hidden = true;
   $("seite").setAttribute("aria-busy", "false");
 }
@@ -187,7 +205,7 @@ $("laengen").addEventListener("click", (e) => {
 });
 $("frueher").addEventListener("click", () => setzeEnde(bis - laenge));
 $("spaeter").addEventListener("click", () => setzeEnde(bis + laenge));
-$("loslassen").addEventListener("click", () => waehle(null));
+$("loslassen").addEventListener("click", () => waehle((scrollzeile = null)));
 $("nochmal").addEventListener("click", () => void starte());
 
 /** Zeigt die Woche rund um einen Tag. */

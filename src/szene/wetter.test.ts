@@ -1,0 +1,172 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { leseGrib } from "../daten/grib.ts";
+import { istGlatt, lagen, lageVon } from "../daten/lage.ts";
+import { vorhersagefelder, wetterorte, type Ortswetter, type Vorhersage, type Vorhersagefeld, type Warnung } from "../daten/orte.ts";
+import { aufKugel, sonnenpunkt } from "./globus.ts";
+import { sonnenstand } from "./fahrt.ts";
+import { seeabstand, SEE, talhoehe } from "./talform.ts";
+import { himmelsrichtung, istInnen, lies } from "./weltkarte.ts";
+import { szeneAus, vorlagen, wolkenbild } from "./wetterlage.ts";
+
+const zeit = (text: string) => Date.parse(text) / 1000;
+
+/** Ein Ort mit nur einer Stunde. Was nicht angegeben ist, ist 0. */
+function ort(werte: Partial<Record<Vorhersagefeld, number>>, warnungen: Warnung[] = []): Pick<Ortswetter, "werte" | "warnungen"> {
+  const felder = Object.keys(vorhersagefelder) as Vorhersagefeld[];
+  return { werte: Object.fromEntries(felder.map((f) => [f, [werte[f] ?? 0]])) as Ortswetter["werte"], warnungen };
+}
+const warnung = (ereignis: string, von = 100, bis = 200): Warnung => ({ titel: "", text: "", ereignis, code: 0, von, bis });
+
+describe("Wetterlage", () => {
+  it.each([
+    [0, "klar"], [2, "wolkig"], [3, "bedeckt"], [45, "nebel"], [61, "regen"], [81, "regen"], [95, "gewitter"], [73, "schnee"], [86, "schnee"], [66, "eis"],
+  ])("Code %i ist %s", (code, lage) => {
+    expect(lageVon(ort({ code }), 0, 0)).toBe(lage);
+  });
+
+  it("zeigt Eis nur, solange die Warnung gilt", () => {
+    const glatt = ort({ code: 0 }, [warnung("GLÄTTE")]);
+    expect([99, 100, 199, 200].map((z) => lageVon(glatt, z, 0))).toEqual(["klar", "eis", "eis", "klar"]);
+  });
+
+  it("hält Frost allein nicht für Glätte", () => {
+    expect(["GLATTEIS", "FROST", "WINDBÖEN"].map((e) => istGlatt(warnung(e)))).toEqual([true, false, false]);
+  });
+
+  it("zeigt Schnee, wenn er liegt, auch ohne Schneefall", () => {
+    const szene = szeneAus(ort({ code: 0, schneehoehe: 0.1 }), 0, 0);
+    expect(szene.schneedecke).toBe(1);
+    expect(szene.berge).toBe(1);
+    expect(szene.flocken).toBe(0);
+  });
+
+  it("macht starken Regen dichter als leichten", () => {
+    const staerke = (niederschlag: number) => szeneAus(ort({ code: 63, niederschlag }), 0, 0).regen;
+    expect(staerke(0.2)).toBeGreaterThan(0.2);
+    expect(staerke(3)).toBeGreaterThan(staerke(0.2));
+  });
+
+  it("hat für jede Lage eine Vorlage, und mehr Wolken decken mehr zu", () => {
+    for (const { id } of lagen) expect(vorlagen[id]).toBeDefined();
+    expect(wolkenbild(100).decke).toBeGreaterThan(wolkenbild(10).decke);
+  });
+});
+
+describe("Landschaft", () => {
+  it("hat in der Mitte einen See und dahinter nur im Winter hohe Berge", () => {
+    expect(seeabstand(0, SEE.z)).toBeLessThan(1);
+    expect(talhoehe(0, SEE.z, 1)).toBeLessThan(0);
+    expect(talhoehe(0, 0, 0)).toBeGreaterThan(2);
+    const hoechste = (berge: number) => Math.max(...Array.from({ length: 60 }, (_, i) => talhoehe((i - 30) * 80, -2400, berge)));
+    expect(hoechste(0)).toBeLessThan(150);
+    expect(hoechste(1)).toBeGreaterThan(400);
+  });
+});
+
+describe("Sonne und Globus", () => {
+  it("steht morgens im Osten, mittags im Süden, abends im Westen", () => {
+    const berlin = (z: string) => sonnenstand(zeit(z), 52.52, 13.4);
+    expect(berlin("2026-06-21T04:00:00Z").richtung).toBeLessThan(-60);
+    expect(Math.abs(berlin("2026-06-21T11:08:00Z").richtung)).toBeLessThan(3);
+    expect(berlin("2026-06-21T11:08:00Z").hoehe).toBeCloseTo(60.9, 0);
+    expect(berlin("2026-06-21T18:00:00Z").richtung).toBeGreaterThan(60);
+  });
+
+  it("findet den Ort, über dem die Sonne senkrecht steht", () => {
+    const punkt = sonnenpunkt(zeit("2026-12-21T12:00:00Z"));
+    expect(punkt.breite).toBeCloseTo(-23.4, 0);
+    expect(Math.abs(punkt.laenge)).toBeLessThan(2);
+  });
+
+  it("setzt Längen- und Breitengrad richtig auf die Kugel", () => {
+    expect(aufKugel(90, 0).x).toBeCloseTo(1);
+    expect(aufKugel(0, 90).y).toBeCloseTo(1);
+  });
+
+  it("erkennt Punkte in einer Fläche mit Loch", () => {
+    const quadrat = (a: number, b: number): [number, number][] => [[a, a], [b, a], [b, b], [a, b], [a, a]];
+    const flaeche = [quadrat(0, 10), quadrat(4, 6)];
+    expect([istInnen([2, 2], flaeche), istInnen([5, 5], flaeche), istInnen([12, 2], flaeche)]).toEqual([true, false, false]);
+  });
+
+  it("liest Karten über die Datumsgrenze hinweg", () => {
+    const daten = new Uint8ClampedArray(4 * 2 * 4);
+    for (let y = 0; y < 2; y++) daten[(y * 4 + 3) * 4] = 255; // Spalte bei 90° Ost
+    const bild = { breite: 4, hoehe: 2, daten };
+    expect(lies(bild, 0, 90, 0)).toBeCloseTo(1);
+    expect(lies(bild, 0, 135, 0)).toBeCloseTo(0.5);
+    expect(lies(bild, 0, -180, 0)).toBeCloseTo(0);
+  });
+
+  it("nennt Himmelsrichtungen", () => {
+    expect([0, 90, 200, 350].map(himmelsrichtung)).toEqual(["Nord", "Ost", "Süd", "Nord"]);
+  });
+});
+
+describe("Wetterdateien", () => {
+  const datei = (name: string) => JSON.parse(readFileSync(new URL(`../../public/wetter/${name}`, import.meta.url), "utf8")) as unknown;
+
+  it("enthalten alle Orte mit vollständigen, sinnvollen Reihen", () => {
+    const { zeit: zeiten, orte } = datei("vorhersage.json") as Vorhersage;
+    expect(orte.map((o) => o.name)).toEqual(wetterorte.map((o) => o.name));
+    expect(zeiten.every((z, i) => i === 0 || z - zeiten[i - 1] === 3600)).toBe(true);
+    for (const { werte } of orte) {
+      for (const reihe of Object.values(werte)) expect(reihe).toHaveLength(zeiten.length);
+      expect(werte.chance.every((w) => w === null || (w >= 0 && w <= 100))).toBe(true);
+      expect(werte.uv.every((w) => w === null || (w >= 0 && w < 15))).toBe(true);
+      expect(werte.temperatur.every((w) => w === null || Math.abs(w) < 50)).toBe(true);
+    }
+  });
+});
+
+describe("GRIB", () => {
+  it("liest ein Feld mit einfacher Packung", () => {
+    expect(leseGrib(kleinesGrib())).toMatchObject({ breite: 2, hoehe: 2 });
+    expect([...leseGrib(kleinesGrib()).werte]).toEqual([10, 11, 12, 13]);
+  });
+
+  it("weist fremde Dateien ab", () => {
+    expect(() => leseGrib(new Uint8Array(64))).toThrow();
+  });
+});
+
+/** Baut die kleinste mögliche GRIB2-Datei: 2 mal 2 Werte, 10 bis 13, je 8 Bit. */
+function kleinesGrib(): Uint8Array {
+  const abschnitt = (nummer: number, laenge: number, fuelle: (v: DataView) => void) => {
+    const bytes = new Uint8Array(laenge);
+    const v = new DataView(bytes.buffer);
+    v.setUint32(0, laenge);
+    v.setUint8(4, nummer);
+    fuelle(v);
+    return bytes;
+  };
+  const teile = [
+    abschnitt(1, 21, () => {}),
+    abschnitt(3, 72, (v) => {
+      v.setUint32(6, 4);
+      v.setUint32(30, 2);
+      v.setUint32(34, 2);
+    }),
+    abschnitt(4, 34, () => {}),
+    abschnitt(5, 21, (v) => {
+      v.setUint32(5, 4);
+      v.setFloat32(11, 10);
+      v.setUint8(19, 8);
+    }),
+    abschnitt(6, 6, (v) => v.setUint8(5, 255)),
+    abschnitt(7, 9, (v) => [0, 1, 2, 3].forEach((w, i) => v.setUint8(5 + i, w))),
+  ];
+  const kopf = new Uint8Array(16);
+  kopf.set(new TextEncoder().encode("GRIB"));
+  kopf[7] = 2;
+  const alles = [kopf, ...teile, new TextEncoder().encode("7777")];
+  const ergebnis = new Uint8Array(alles.reduce((s, t) => s + t.length, 0));
+  let stelle = 0;
+  for (const t of alles) {
+    ergebnis.set(t, stelle);
+    stelle += t.length;
+  }
+  new DataView(ergebnis.buffer).setUint32(12, ergebnis.length);
+  return ergebnis;
+}

@@ -54,6 +54,7 @@ export class Bild extends Pass {
         ${strahl}
         ${himmel}
         ${wolkendichte}
+        uniform vec3 uBlitzort;
         const int SCHRITTE = ${handy ? 28 : 48};
         // Wie viel Sonne an dieser Stelle der Wolke noch ankommt.
         float licht(vec3 p) {
@@ -97,6 +98,7 @@ export class Bild extends Pass {
             float weg = licht(p) * 0.045;
             float hell = max(exp(-weg), exp(-weg * 0.22) * 0.24) * (1.0 - 0.5 * exp(-d * 7.0));
             vec3 farbe = sonne * hell * streuung + mix(unten, oben, smoothstep(0.0, 0.8, hoehe));
+            if (uBlitz > 0.0) farbe += vec3(0.65, 0.75, 1.0) * uBlitz * 5.0 * exp(-distance(p, uBlitzort) * 0.0016);
             float anteil = durch * (1.0 - schwaechung);
             summe += farbe * anteil;
             weite += t * anteil;
@@ -127,6 +129,7 @@ export class Bild extends Pass {
         ${himmel}
         uniform sampler2D uBild, uWolken;
         uniform vec2 uPunkt;
+        uniform float uNebel, uDunst;
         void main() {
           vec3 farbe = texture2D(uBild, vUv).rgb;
           float tiefe = texture2D(uTiefe, vUv).r;
@@ -135,7 +138,7 @@ export class Bild extends Pass {
           if (tiefe < 1.0) {
             float weite = length(ende - uKamera);
             float tief = exp(-max(ende.y, 0.0) / 190.0); // Im Tal liegt mehr Dunst.
-            float dunst = 1.0 - exp(-weite * (0.00010 + 0.00022 * tief));
+            float dunst = 1.0 - exp(-weite * ((0.00010 + 0.00022 * tief) * uDunst + uNebel * uNebel * 0.020));
             farbe = mix(farbe, himmelsfarbe(vec3(r.x, min(r.y, 0.03), r.z)), dunst);
           }
           // Die kleinen Wolken weich vergrößern.
@@ -146,6 +149,10 @@ export class Bild extends Pass {
                + texture2D(uWolken, vUv + o * vec2(0.0, 1.5)) * 0.03125;
           }
           farbe = farbe * (1.0 - w.a) + w.rgb;
+          if (tiefe >= 1.0) {
+            float nebel = uNebel * (1.0 - 0.45 * smoothstep(0.0, 1.0, r.y));
+            farbe = mix(farbe, himmelsfarbe(vec3(r.x, min(r.y, 0.03), r.z)), clamp(nebel * 1.6, 0.0, 1.0));
+          }
           gl_FragColor = vec4(max(farbe, 0.0), 1.0);
         }`,
     });
@@ -196,8 +203,8 @@ export function baueHimmel(gemeinsam: Gemeinsam): THREE.Mesh {
           float los = zufall(zelle);
           vec2 punkt = vec2(zufall(zelle + 1.3), zufall(zelle + 7.1)) * 0.84 + 0.08;
           float stern = smoothstep(0.075, 0.0, length(fract(netz) - punkt)) * step(0.94, los);
-          farbe += stern * vec3(0.75, 0.85, 1.0) * (0.4 + 0.6 * sin(uZeit * 1.5 + los * 90.0) * 0.5 + 0.3) * uNacht * smoothstep(0.02, 0.3, r.y);
-          gl_FragColor = vec4(farbe, 1.0);
+          farbe += stern * vec3(0.75, 0.85, 1.0) * (0.4 + 0.6 * sin(uZeit * 1.5 + los * 90.0) * 0.5 + 0.3) * uNacht * (1.0 - uGrau) * smoothstep(0.02, 0.3, r.y);
+          gl_FragColor = vec4(farbe, 0.0); // 0 heißt: Hier ist freier Himmel. Das Wasser braucht das beim Spiegeln.
         }`,
     }),
   );

@@ -2,9 +2,11 @@
 
 ## In 30 Sekunden
 
-Das Dashboard zeigt, woher der deutsche Strom kommt und wie das Wetter ihn verändert. Zweimal am Tag holt ein Skript bei GitHub neue Daten, prüft sie und speichert sie als Dateien. Die Webseite liest nur diese Dateien. Deshalb braucht sie keinen eigenen Server, kostet nichts und läuft weiter, wenn eine Quelle ausfällt.
+Das Dashboard zeigt, woher der deutsche Strom kommt und wie das Wetter ihn verändert. Viermal am Tag holt ein Skript bei GitHub neue Daten, prüft sie und speichert sie als Dateien. Die Webseite liest nur diese Dateien. Deshalb braucht sie keinen eigenen Server, kostet nichts und läuft weiter, wenn eine Quelle ausfällt.
 
-Im Hintergrund liegt eine 3D-Landschaft. Scrollen bewegt die Kamera, und die Daten steuern Wind, Sonne, Wolken und Dampf.
+Im Hintergrund liegt eine 3D-Landschaft. Scrollen bewegt die Kamera, und die Daten steuern Wind, Sonne, Wolken, Regen, Schnee und Dampf.
+
+Die Wetterseite ist eine zweite Seite im selben Projekt. Dort steht die Kamera am Ufer eines Sees und zeigt die Vorhersage für 20 Orte. Von dort kommt man zu einem Globus mit dem Wetter der ganzen Welt.
 
 ## Der Weg der Daten
 
@@ -38,6 +40,23 @@ Den Ablauf beschreibt `.github/workflows/pruefen-und-veroeffentlichen.yml`.
 | `src/szene/bild.ts`, `glsl.ts`, `rauschen.ts` | Himmel, Wolken und Dunst |
 | `src/szene/windrad.ts`, `solarfeld.ts`, `stadt.ts`, `gelaende.ts` | Die Dinge in der Landschaft |
 | `src/szene/material.ts` | Licht und Farben für alle Dinge |
+
+Für die Wetterseite kommen dazu:
+
+| Datei | Aufgabe |
+|---|---|
+| `wetter.html`, `src/wetter.ts` | Die Seite: Ort, Menü, Warnungen, Maus und Tasten |
+| `src/vorhersagebild.ts` | Die beiden Diagramme |
+| `skripte/wetter-holen.ts` | Holt Vorhersage, Warnungen und Weltkarten |
+| `src/daten/grib.ts` | Liest das Dateiformat der Wetterdienste |
+| `src/daten/lage.ts` | Entscheidet aus den Werten, welche Wetterlage gilt |
+| `src/szene/wetterlage.ts` | Macht aus der Lage Zahlen für das Bild |
+| `src/szene/talform.ts`, `tal.ts` | Form des Tals, See, Gras, Bäume, Pfützen |
+| `src/szene/bodenszene.ts` | Kamera, Spiegelung im See, Blitze |
+| `src/szene/niederschlag.ts` | Regen und Schnee, auch im Dashboard |
+| `src/szene/linse.ts` | Fischauge, Tropfen und Frost auf dem Glas |
+| `src/szene/weltkarte.ts`, `globus.ts` | Weltwetter lesen und als Kugel zeichnen |
+| `src/szene/wetterwelt.ts` | Der Flug zwischen Boden und Globus |
 
 Der Ordner `src/daten` zeichnet nichts. Das Skript bei GitHub und die Webseite benutzen denselben Code daraus.
 
@@ -83,11 +102,12 @@ Die Seite scrollt dabei ganz normal. Ich fange das Scrollen nicht ab.
 | Daten | Im Bild |
 |---|---|
 | Windtempo | Drehzahl der Windräder und Tempo der Wolken |
-| Sonnenstrahlung | Sonnenhöhe im Solarkapitel, Wolken beim Strommix |
+| Sonnenstrahlung | Sonnenhöhe im Solarkapitel |
+| Bewölkung, Regen, Schneefall und Schneehöhe | Das Wetter beim Strommix |
 | Uhrzeit und Datum | Sonnenstand über der Mitte Deutschlands, nachts leuchtet die Stadt |
 | Anteil der Kohle | Dampf aus den Kühltürmen |
 
-Beim Strommix gilt die gewählte Stunde. Ist keine gewählt, bleibt es Dämmerung. Im Solarkapitel ist die Sonnenhöhe nur ein Bild für die Strahlung, kein echter Sonnenstand.
+Beim Strommix laufen die Tage beim Scrollen durch: bei 7 Tagen jede Stunde, bei 30 Tagen jeder Mittag, bei 12 Monaten jeder Tag. Mit der Maus wählt man selbst. Das Wetter ist der Mittelwert der zehn Orte für die Sonne, es kann also leicht regnen, obwohl es an vielen Orten trocken war. Im Solarkapitel ist die Sonnenhöhe nur ein Bild für die Strahlung, kein echter Sonnenstand.
 
 ### Die Wolken
 
@@ -98,6 +118,45 @@ Das ist der teuerste Teil. Darum werden die Wolken nur in halber Breite und Höh
 ### Die Spiegelung
 
 Jedes Solarmodul weiß, in welche Richtung es zeigt. Der Shader spiegelt den Blick der Kamera daran wie eine Kugel an einer Bande. Trifft der gespiegelte Blick die Sonne, wird der Punkt sehr hell, sonst zeigt er den Himmel aus dieser Richtung. Ein Filter lässt sehr helle Stellen überstrahlen.
+
+## Die Wetterseite
+
+### Woher die Daten kommen
+
+| Was | Quelle | Wie |
+|---|---|---|
+| Vorhersage je Stunde | Open-Meteo | JSON für 20 Orte |
+| Amtliche Warnungen | Deutscher Wetterdienst, über Bright Sky | Text, unverändert |
+| Weltwetter | GFS, das Modell des amerikanischen Wetterdienstes NOAA | GRIB2, wird zu Bildern umgerechnet |
+
+Diese Dateien speichert GitHub nicht im Repository, denn sie wären nach sechs Stunden alt und würden es ständig wachsen lassen. Sie werden bei jedem Bauen frisch geholt. Im Repository liegt nur ein Beispielstand. Ist die Vorhersage älter als 14 Stunden, sagt die Seite das.
+
+### Von der Vorhersage zum Bild
+
+1. Jede Stunde hat einen internationalen Wettercode, zum Beispiel 63 für Regen.
+2. `lageVon()` macht daraus eine von acht Lagen. Gefährliches geht vor: erst Eis, dann Gewitter, dann Schnee.
+3. **Eis** gilt, wenn der Wetterdienst gerade vor Glätte warnt oder gefrierender Regen vorhergesagt ist. Eine Frostwarnung allein reicht nicht, denn trockener Frost macht noch kein Glatteis.
+4. `szeneAus()` ergänzt die echten Werte: Wolken, Wind, Menge des Regens und ob es in den letzten sechs Stunden nass war.
+5. Das Bild geht weich in die neuen Werte über.
+
+Wählt man im Menü eine Lage, steht „Beispielansicht“ dabei und die Temperatur verschwindet. Sonst könnte jemand das Beispiel für die Vorhersage halten.
+
+### Die Landschaft am See
+
+- **Boden:** Ein Netz aus Ringen um die Kamera, vorne eng, hinten weit. Jeder Punkt kennt zwei Höhen, Hügelland und Hochgebirge. Bei Schnee gleitet er von der einen zur anderen.
+- **Spiegelung:** Die Szene wird zweimal gezeichnet, einmal von einer Kamera unter dem Wasser. Dieses zweite Bild liegt auf dem See und wird von den Wellen verzerrt.
+- **Regen und Schnee:** Ein paar Tausend Tropfen fallen nur in einem Kasten um die Kamera. Wer unten herausfällt, kommt oben wieder herein.
+- **Fischauge:** Die Kamera nimmt ein sehr weites Bild auf. Danach staucht `linse.ts` den Rand zusammen, dadurch biegt sich der Horizont.
+- **Blitze:** Im Abstand von vier bis zehn Sekunden, denn schnelles Flackern kann bei manchen Menschen Anfälle auslösen. Wer weniger Bewegung eingestellt hat, sieht keine.
+
+### Der Globus
+
+Das Skript holt für jedes halbe Grad der Erde Wolken, Temperatur, Niederschlag und Wind. Das sind 720 mal 361, also rund 260.000 Punkte je Wert. Es versteckt sie in den Farben von PNG-Bildern: Rot sind zum Beispiel die Wolken, Grün der Niederschlag. So sind sie klein, und die Grafikkarte kann sie direkt lesen.
+
+- **Wind:** Bis zu 5.200 Punkte treiben mit dem echten Wind und ziehen eine Spur. Nach höchstens vier Sekunden starten sie woanders, sonst sammeln sie sich alle an denselben Stellen.
+- **Tag und Nacht:** Berechnet aus Datum und Uhrzeit, über welchem Ort die Sonne senkrecht steht.
+- **Ländername:** Vom geklickten Punkt geht ein gedachter Strahl nach Osten. Kreuzt er die Grenze eines Landes ungerade oft, liegt der Punkt darin.
+- **Übergang:** Boden und Globus sind zwei getrennte Szenen. Gewechselt wird mitten in den Wolken, wenn alles weiß ist.
 
 ## Drei knifflige Stellen
 
@@ -140,9 +199,9 @@ Nachts sind Strahlung und Solarstrom beide 0. Diese Stunden lasse ich beim Vergl
 
 ## Entscheidungen
 
-- **Dateien statt Datenbank:** Die Daten ändern sich zweimal am Tag und sind für alle gleich. Dateien reichen dafür.
+- **Dateien statt Datenbank:** Die Daten ändern sich viermal am Tag und sind für alle gleich. Dateien reichen dafür.
 - **Eine Datei pro Monat:** Der Browser lädt nur, was er zeigt. Für 12 Monate genügen Tageswerte.
-- **Skript statt Abfrage im Browser:** Fällt eine Quelle aus, läuft die Seite weiter. Außerdem erfahren SMARD und Open-Meteo nichts über die Besucher.
+- **Skript statt Abfrage im Browser:** Fällt eine Quelle aus, läuft die Seite weiter. Außerdem erfahren die Quellen nichts über die Besucher.
 - **Zwei Punktwolken statt einer zweiten Achse:** Zwei verschiedene Skalen in einem Diagramm lassen sich so wählen, dass jeder Zusammenhang gut aussieht. Punktwolken zeigen ihn ehrlich.
 - **Sechs Gruppen statt elf Stromquellen:** Mehr Farben könnte man nicht mehr unterscheiden. Benachbarte Farben sind rechnerisch darauf geprüft, dass sie auch bei Farbenblindheit unterscheidbar bleiben.
 - **Echte 3D-Szene statt Video:** Ein Video könnte nicht auf die Daten reagieren und wäre viel größer.
@@ -167,6 +226,15 @@ three.js spricht mit der Grafikkarte, verwaltet die Kamera und liefert das Über
 **Was passiert, wenn SMARD ausfällt?**
 Das Skript versucht es viermal und bricht dann ab. Geschrieben wird erst, wenn alles da ist. Die Seite zeigt weiter die alten Daten. Sind sie älter als sechs Tage, erscheint ein Hinweis.
 
+**Warum fragt die Wetterseite das Wetter nicht live ab?**
+Dann würde jeder Besucher eine Anfrage auslösen, und bei vielen Besuchern wäre das Gratislimit weg. Eine Vorhersage ändert sich nur alle paar Stunden. Vier Abrufe am Tag reichen.
+
+**Ist das Wetter im Bild genau?**
+Die Zahlen sind die der Vorhersage. Das Bild übersetzt sie: Mehr Regen heißt mehr Tropfen, aber man kann keine Millimeter ablesen. Der See selbst ist erfunden.
+
+**Warum hast du das Format GRIB selbst gelesen?**
+Die fertigen Programme dafür sind groß und müssen installiert werden. Gebraucht werden nur drei Packarten, dafür reichen gut hundert Zeilen. Ein Test baut eine winzige Datei und prüft, dass die richtigen Zahlen herauskommen.
+
 **Warum fehlt Kernenergie?**
 Die letzten Kernkraftwerke gingen im April 2023 vom Netz. Die Daten beginnen im Januar 2025.
 
@@ -179,3 +247,5 @@ Die Wetterorte nach der Leistung gewichten, die dort wirklich steht. Danach käm
 2. Ändere in `quellen.ts` eine Gruppe, zum Beispiel Braunkohle und Steinkohle getrennt. Welche Stellen musst du anpassen?
 3. Füge in `index.html` einen Knopf für 90 Tage hinzu. Wann nimmt `main.ts` Stunden, wann Tage?
 4. Ergänze in `auswertung.ts` den Tag mit dem höchsten Anteil von Wind und Sonne und schreibe einen Test dafür.
+5. Füge in `orte.ts` deine Stadt hinzu und führe `npm run wetter` aus. Was musst du sonst noch ändern?
+6. Ändere in `lage.ts` die Schneehöhe, ab der alles weiß wird. Welcher Test prüft das?

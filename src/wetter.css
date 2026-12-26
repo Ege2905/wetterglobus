@@ -1,0 +1,413 @@
+/* Eigene Regeln der Wetterseite. Farben, Schrift und Knöpfe kommen aus style.css. */
+.wetterseite {
+  --rand: clamp(1.25rem, 4vw, 3.5rem);
+  --schatten: 0 0 1.5rem rgb(7 8 13 / 0.75), 0 1px 3px rgb(7 8 13 / 0.6);
+  overflow: hidden;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.wetterseite #landschaft {
+  z-index: 0;
+  cursor: grab;
+  touch-action: none;
+}
+
+.wetterseite #landschaft:active {
+  cursor: grabbing;
+}
+
+.wetterseite #landschaft:focus-visible {
+  outline-offset: -4px;
+}
+
+.wetterseite .leiste {
+  z-index: 4;
+  flex-wrap: wrap;
+  padding-bottom: 1rem;
+  background: none;
+  pointer-events: none;
+}
+
+.wetterseite .leiste > * {
+  pointer-events: auto;
+}
+
+.burger {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-left: -0.6rem;
+}
+
+.burger i {
+  width: 1.6rem;
+  height: 2px;
+  background: var(--perle);
+  box-shadow: 0 0 6px rgb(7 8 13 / 0.6);
+  transition:
+    transform 0.35s,
+    opacity 0.2s;
+}
+
+.burger[aria-expanded="true"] i:nth-of-type(1) {
+  transform: translateY(8px) rotate(45deg);
+}
+
+.burger[aria-expanded="true"] i:nth-of-type(2) {
+  opacity: 0;
+}
+
+.burger[aria-expanded="true"] i:nth-of-type(3) {
+  transform: translateY(-8px) rotate(-45deg);
+}
+
+.flug {
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  border: 1px solid rgb(241 236 226 / 0.45);
+  background: rgb(7 8 13 / 0.45);
+  transition: background 0.3s;
+}
+
+.flug:hover:enabled {
+  background: rgb(7 8 13 / 0.8);
+}
+
+/* ---- Menü ---- */
+
+.menue {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 3;
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  overflow: auto;
+  width: min(21rem, 100vw);
+  padding: 5.25rem var(--rand) 2rem;
+  background: rgb(7 8 13 / 0.9);
+  animation: herein 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@keyframes herein {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+.menue h2 {
+  font: 400 1.5rem/1.1 "Bodoni Moda Variable", serif;
+}
+
+.menue h2 + .lagen {
+  margin-bottom: 1.25rem;
+}
+
+.lagen {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  border: 1px solid var(--linie);
+  background: var(--linie);
+}
+
+.lagen button {
+  min-height: 2.75rem;
+  padding: 0 0.85rem;
+  background: var(--nacht);
+  text-align: left;
+}
+
+.lagen button:first-child {
+  grid-column: 1 / -1;
+}
+
+.lagen button:hover {
+  background: #1f212a;
+}
+
+.lagen button[aria-pressed="true"] {
+  background: var(--perle);
+  color: var(--nacht);
+}
+
+.menue > a,
+.quellen summary {
+  padding-block: 0.35rem;
+}
+
+.quellen {
+  padding: 0;
+  border: 0;
+  color: var(--leise);
+  font-size: 0.9375rem;
+}
+
+.quellen p + p {
+  margin-top: 0.6rem;
+}
+
+/* ---- Ansichten ---- */
+
+.bodenansicht,
+.globusansicht {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  /* Dunkler Verlauf links, damit die Schrift auch über Schnee lesbar ist. */
+  background: radial-gradient(ellipse 34rem 30rem at 0 12rem, rgb(7 8 13 / 0.62), transparent);
+  pointer-events: none;
+  transition:
+    opacity 0.7s,
+    visibility 0.7s;
+}
+
+.weg-geblendet {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.bodenansicht :is(select, button, .warnungen, .verlauf),
+.globusansicht :is(button) {
+  pointer-events: auto;
+}
+
+.ort {
+  display: grid;
+  justify-items: start;
+  gap: 0.15rem;
+  max-width: 27rem;
+  padding: 5rem var(--rand) 0;
+  text-shadow: var(--schatten);
+  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.ortswahl {
+  appearance: none;
+  field-sizing: content;
+  max-width: calc(100vw - 2 * var(--rand));
+  margin-left: -0.05em;
+  padding: 0 1.1em 0.08em 0;
+  border: 0;
+  background: linear-gradient(45deg, transparent 50%, var(--perle) 50%) calc(100% - 0.42em) 58% / 0.17em 0.17em no-repeat,
+    linear-gradient(-45deg, transparent 50%, var(--perle) 50%) calc(100% - 0.25em) 58% / 0.17em 0.17em no-repeat;
+  color: var(--perle);
+  font: 400 clamp(2.1rem, 4vw, 3.6rem) / 1.1 "Bodoni Moda Variable", serif;
+  letter-spacing: -0.03em;
+  text-overflow: ellipsis;
+  text-shadow: inherit;
+  cursor: pointer;
+}
+
+.ortswahl option {
+  background: var(--flaeche);
+  font: 400 1rem "Hanken Grotesk Variable", sans-serif;
+  letter-spacing: 0;
+}
+
+.wetterseite #wann {
+  order: 0;
+}
+
+.grad {
+  margin-top: 0.35rem;
+  font-size: clamp(3.4rem, 7vw, 6rem);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+
+.lagetext {
+  font-size: 1.3rem;
+}
+
+.wetterseite .ort .leise {
+  color: #dcdce2;
+}
+
+.warnungen {
+  display: grid;
+  gap: 0.35rem;
+  overflow: auto;
+  max-height: max(5rem, calc(100vh - 41rem));
+  margin-top: 0.75rem;
+  text-shadow: none;
+}
+
+.warnungen details {
+  max-width: 25rem;
+  padding: 0.45rem 0.8rem;
+  border: 0;
+  background: rgb(7 8 13 / 0.78);
+  font-size: 0.9375rem;
+}
+
+.warnungen details.gilt {
+  background: #7d2a18;
+}
+
+.warnungen p {
+  margin-top: 0.4rem;
+}
+
+.vorhersage {
+  padding: 3.5rem var(--rand) 0.75rem;
+  background: linear-gradient(to top, rgb(7 8 13 / 0.9), rgb(7 8 13 / 0.68) 62%, transparent);
+}
+
+svg .zart {
+  fill-opacity: 0.32;
+}
+
+svg .wert {
+  font-weight: 600;
+}
+
+/* ---- Globus ---- */
+
+.globusansicht .ort {
+  max-width: 22rem;
+}
+
+.punkt {
+  margin-top: 1rem;
+}
+
+.punkt h3 {
+  font-size: 1.35rem;
+}
+
+.punkt dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.15rem 1.25rem;
+  margin: 0.4rem 0 0;
+}
+
+.punkt dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.schichtleiste {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding: 0 var(--rand) 1.5rem;
+}
+
+.schichten {
+  display: flex;
+  gap: 1px;
+  border: 1px solid var(--linie);
+  background: var(--linie);
+}
+
+.schichten button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  background: rgb(7 8 13 / 0.85);
+}
+
+.schichten button[aria-pressed="true"] {
+  background: var(--perle);
+  color: var(--nacht);
+}
+
+.legende {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  text-shadow: var(--schatten);
+}
+
+.legende i {
+  display: block;
+  width: 15rem;
+  height: 0.5rem;
+  margin-block: 0.2rem;
+}
+
+.legende .enden {
+  display: flex;
+  justify-content: space-between;
+  width: 15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 60rem) {
+  .menue:not([hidden]) ~ main .ort {
+    transform: translateX(calc(21rem - var(--rand) + 1.5rem));
+  }
+}
+
+@media (max-height: 44rem) and (min-width: 44.01rem) {
+  .ort {
+    padding-top: 3.9rem;
+  }
+
+  .grad {
+    font-size: 3.25rem;
+  }
+
+  .vorhersage {
+    padding-top: 2rem;
+  }
+}
+
+@media (max-width: 44rem) {
+  .wetterseite .leiste {
+    justify-content: space-between;
+    padding: 0.6rem 1.25rem;
+    background: none;
+  }
+
+  .ort {
+    padding-top: 4rem;
+  }
+
+  .schichtleiste {
+    padding-bottom: 1rem;
+  }
+
+  .schichten {
+    width: 100%;
+  }
+
+  .schichten button {
+    flex: 1 1 auto;
+    padding: 0 0.4rem;
+    font-size: 0.875rem;
+  }
+
+  .punkt {
+    margin-top: 0.4rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menue {
+    animation: none;
+  }
+}
+
+/* Steht oben eine Meldung, rückt der Text darunter. */
+.leiste:has(.meldung:not([hidden])) ~ main .ort {
+  padding-top: 8.25rem;
+}
+
+@media (max-width: 44rem) {
+  .leiste:has(.meldung:not([hidden])) ~ main .ort {
+    padding-top: 10rem;
+  }
+}
