@@ -5,7 +5,8 @@
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { crc32, deflateSync } from "node:zlib";
 import { leseGrib, type Karte } from "../src/daten/grib.ts";
-import { ortsdatei, weltdatei, weltgrenzen, wetterorte, type Vorhersage, type Warnung, type Weltverzeichnis, type Wetterort } from "../src/daten/orte.ts";
+import { ortsdatei, weltdatei, weltgrenzen, wetterorte, type Vorhersage, type Weltverzeichnis, type Wetterort } from "../src/daten/orte.ts";
+import { leseWarnungen, pruefeKarte } from "../src/daten/pruefung.ts";
 import { leseVorhersagen, vorhersageAdresse } from "../src/daten/vorhersage.ts";
 import { STUNDE } from "../src/daten/zeit.ts";
 import { hole, holeJson } from "./abruf.ts";
@@ -14,10 +15,6 @@ const ORDNER = new URL("../public/wetter/", import.meta.url);
 const jetzt = Math.floor(Date.now() / 1000);
 
 // ---- Vorhersage und Warnungen ----
-
-type Alarm = Record<"headline_de" | "description_de" | "event_de" | "onset" | "effective" | "expires", string | null> & {
-  event_code: number | null;
-};
 
 /** So viele Orte passen in eine Anfrage. Alle auf einmal wären eine zu lange Adresse. */
 const PAKET = 100;
@@ -43,17 +40,8 @@ async function holeOrte() {
   console.log(`Vorhersage: ${alle.length} Orte, ${alle.reduce((n, v) => n + v.warnungen.length, 0)} Warnungen`);
 }
 
-async function holeWarnungen(breite: number, laenge: number): Promise<Warnung[]> {
-  const { alerts } = (await holeJson(`https://api.brightsky.dev/alerts?lat=${breite}&lon=${laenge}`)) as { alerts: Alarm[] };
-  const sekunden = (text: string | null) => (text ? Date.parse(text) / 1000 : null);
-  return alerts.map((a) => ({
-    titel: a.headline_de ?? "",
-    text: a.description_de ?? "",
-    ereignis: a.event_de ?? "",
-    code: a.event_code ?? 0,
-    von: sekunden(a.onset) ?? sekunden(a.effective) ?? jetzt,
-    bis: sekunden(a.expires) ?? jetzt + 24 * STUNDE,
-  }));
+async function holeWarnungen(breite: number, laenge: number) {
+  return leseWarnungen(await holeJson(`https://api.brightsky.dev/alerts?lat=${breite}&lon=${laenge}`), jetzt);
 }
 
 // ---- Weltkarte aus dem Modell GFS ----
@@ -133,7 +121,7 @@ async function schreibeBild(name: string, karten: Karte[], wandle: ((wert: numbe
 
 /** Holt die Weltkarten für eine Stunde des Laufs. */
 async function holeWeltkarte(lauf: number, stunde: number) {
-  const [wolken, regen, temperatur, u, v, schnee, eis] = await holeKarten(gfsDatei(lauf, stunde, "0p50"), [
+  const namen = [
     "TCDC:entire atmosphere",
     "PRATE:surface",
     "TMP:2 m above ground",
@@ -141,7 +129,10 @@ async function holeWeltkarte(lauf: number, stunde: number) {
     "VGRD:10 m above ground",
     "SNOD:surface",
     "ICEC:surface",
-  ]);
+  ];
+  const karten = await holeKarten(gfsDatei(lauf, stunde, "0p50"), namen);
+  karten.forEach((karte, i) => pruefeKarte(namen[i], karte));
+  const [wolken, regen, temperatur, u, v, schnee, eis] = karten;
   const zeit = lauf + stunde * STUNDE;
   const [kalt, warm] = weltgrenzen.temperatur;
   const windbyte = (wert: number) => wert / (2 * weltgrenzen.wind) + 0.5;
