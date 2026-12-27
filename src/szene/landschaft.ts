@@ -21,6 +21,9 @@ export type Wetterlage = {
   himmel: Partial<Himmel>;
 };
 
+/** So lange sinkt die Kamera, wenn man vom Globus kommt, in Sekunden. */
+const ANFLUGZEIT = 3;
+
 /** Die Landschaft im Hintergrund. Sie folgt dem Scrollen und den Daten immer etwas verzögert. */
 export class Landschaft {
   private renderer: THREE.WebGLRenderer;
@@ -38,6 +41,10 @@ export class Landschaft {
   private jetzt = { wind: 8, kohle: 0.4, sonne: 5, richtung: 0, decke: 0.7, grau: 0, regen: 0, flocken: 0, schneedecke: 0 };
   private maus = { x: 0, y: 0, zx: 0, zy: 0 };
   private letzte = 0;
+  /** Anflug vom Globus: 1 ist weit über den Wolken, 0 ist angekommen. */
+  private anflug = 0;
+  private vorlauf = 0;
+  private beiSicht: () => void = () => {};
   private schaerfe: number;
   /** Wahr, solange der Schlussteil das Bild ganz verdeckt. Dann wird nichts gezeichnet. */
   verdeckt = false;
@@ -83,6 +90,13 @@ export class Landschaft {
   fahre(stelle: number) {
     // Bei reduzierter Bewegung springt das Bild von Kapitel zu Kapitel, statt zu fliegen.
     this.zielstelle = this.ruhig.matches ? [0, 1.5, 2.5, 3.6][Math.min(3, Math.floor(stelle + 0.2))] : stelle;
+  }
+
+  /** Kommt von oben und hält über der Wolkendecke. `beiSicht` läuft, sobald das Bild flüssig steht. */
+  fliegeAn(beiSicht: () => void) {
+    this.anflug = 1;
+    this.vorlauf = 4;
+    this.beiSicht = beiSicht;
   }
 
   setzeLage(lage: Wetterlage) {
@@ -141,7 +155,12 @@ export class Landschaft {
     // ---- Kamera ----
     maus.x += (maus.zx - maus.x) * folge(2.5);
     maus.y += (maus.zy - maus.y) * folge(2.5);
-    this.kamera.position.set(...pose.ort);
+    // Die ersten Bilder dauern lange, weil die Grafikkarte noch lädt. Erst danach geht es los.
+    if (this.vorlauf > 0) {
+      if (--this.vorlauf === 0) this.beiSicht();
+    } else this.anflug = Math.max(0, this.anflug - dt / ANFLUGZEIT);
+    const hoch = this.anflug ** 3; // Schnell hinein, sanft abgebremst
+    this.kamera.position.set(pose.ort[0], pose.ort[1] + 1500 * hoch, pose.ort[2] + 500 * hoch);
     this.kamera.lookAt(...pose.ziel);
     if (!ruhig) {
       this.kamera.rotateY(-maus.x * 0.05);
@@ -161,7 +180,8 @@ export class Landschaft {
 
   /** Läuft es ruckelig, wird das Bild etwas unschärfer gerechnet. */
   private passeQualitaetAn(dt: number) {
-    if (dt >= 0.1) return; // Der Tab war wahrscheinlich im Hintergrund.
+    // Bei 0,1 war der Tab wahrscheinlich im Hintergrund. Im Anflug würde man das Umschalten sehen.
+    if (dt >= 0.1 || this.anflug > 0) return;
     this.bilder++;
     this.langsam += dt;
     if (this.bilder < 45) return;

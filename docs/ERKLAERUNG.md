@@ -187,6 +187,7 @@ Es gibt keine fertigen 3D-Modelle. Jede Stadt hat einen Bauplan im Code, der ein
 ### Der Globus
 
 - **Start:** Der Globus dreht sich langsam. Ein Klick auf „Wetter“ ändert die Adresse zu `#wetter`. Darauf reagiert das Programm: Es blendet die Bedienung ein und dreht zum gewählten Ort. Deshalb funktioniert auch der Zurück-Knopf im Browser.
+- **Flug zur Energie:** Ein Klick auf „Energie“ lässt die Kamera auf Deutschland zustürzen (`tauche()` in `wetterwelt.ts`), bis nur noch Wolkenfarbe zu sehen ist. Erst dann wechselt die Seite. Die Energie-Seite beginnt mit derselben Farbe, deshalb sieht man den Wechsel nicht. Dort sinkt die Kamera von oben herab und hält über der Wolkendecke (`fliegeAn()` in `landschaft.ts`). Wer weniger Bewegung eingestellt hat, wechselt ohne Flug.
 
 Das Skript holt für jedes halbe Grad der Erde Wolken, Temperatur, Niederschlag und Wind. Das sind 720 mal 361, also rund 260.000 Punkte je Wert. Es versteckt sie in den Farben von PNG-Bildern: Rot sind zum Beispiel die Wolken, Grün der Niederschlag. So sind sie klein, und die Grafikkarte kann sie direkt lesen.
 

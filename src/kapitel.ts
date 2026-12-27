@@ -57,6 +57,7 @@ export class Kapitel {
       const { Landschaft } = await import("./szene/landschaft.ts");
       const leinwand = document.querySelector<HTMLCanvasElement>("#landschaft")!;
       this.landschaft = new Landschaft(leinwand);
+      if (document.documentElement.classList.contains("anflug")) this.landschaft.fliegeAn(() => this.zeigeInhalt());
       // Manche Geräte nehmen der Seite die Grafikkarte wieder weg.
       leinwand.addEventListener("webglcontextlost", () => {
         this.landschaft = null;
@@ -71,7 +72,13 @@ export class Kapitel {
     }
   }
 
+  /** Nach dem Flug vom Globus lichten sich die Wolken, dann kommt die Schrift. */
+  private zeigeInhalt() {
+    document.documentElement.classList.add("angekommen");
+  }
+
   private ohneBild() {
+    this.zeigeInhalt();
     document.body.classList.add("ohne-bild");
     this.scrolle();
   }

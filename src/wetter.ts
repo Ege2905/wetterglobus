@@ -333,6 +333,33 @@ function zeigeStart() {
 }
 addEventListener("hashchange", zeigeStart);
 
+// ---- Flug zur Energie-Seite ----
+
+$("zurenergie").addEventListener("click", async (e) => {
+  // Neuer Tab, wenig Bewegung oder keine Grafikkarte: Dann ist es ein normaler Link.
+  if (e.ctrlKey || e.metaKey || e.shiftKey || !welt || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  e.preventDefault();
+  const ziel = ($("zurenergie") as HTMLAnchorElement).href;
+  // Lädt der Globus noch, beginnt der Flug erst in den Wolken.
+  if (welt.ansicht === "globus") document.documentElement.classList.add("taucht");
+  $("startansicht").classList.add("weg-geblendet");
+  void import("./szene/landschaft.ts"); // Schon während des Flugs laden
+  // Bleibt das Bild stehen, geht es trotzdem weiter.
+  await Promise.race([welt.tauche(), new Promise((weiter) => setTimeout(weiter, 5000))]);
+  try {
+    sessionStorage.setItem("anflug", "1");
+  } catch {
+    // Ohne Speicher erscheint die Seite ohne Anflug.
+  }
+  location.href = ziel;
+});
+// „Zurück“ holt die Seite so wieder, wie man sie verlassen hat, also mitten in den Wolken.
+addEventListener("pageshow", (e) => {
+  if (!e.persisted) return;
+  document.documentElement.classList.remove("taucht");
+  zeigeStart();
+});
+
 /** Blendet um, was zur Ansicht gehört. Während des Flugs und auf der Startseite ist nur das Bild zu sehen. */
 function zeigeAnsicht(ansicht: "boden" | "globus" | null) {
   if (amStart()) {

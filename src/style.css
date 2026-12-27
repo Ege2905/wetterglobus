@@ -54,6 +54,46 @@ body {
   opacity: 1;
 }
 
+/* ---- Flug vom Globus zur Energie ---- */
+
+/* Beide Seiten zeigen beim Wechsel dieselben Wolkenfarben, deshalb sieht man keinen Schnitt. */
+:is(.taucht, .anflug) body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  background: linear-gradient(#b98f8c, #d9a795 45%, #b5877f);
+  pointer-events: none;
+}
+
+.taucht body::after {
+  animation: in-die-wolken 0.8s 1.2s ease-in both;
+}
+
+@keyframes in-die-wolken {
+  from {
+    opacity: 0;
+  }
+}
+
+.anflug #landschaft {
+  transition: none;
+}
+
+.anflug :is(.leiste, main) {
+  opacity: 0;
+}
+
+.angekommen body::after {
+  opacity: 0;
+  transition: opacity 1.3s;
+}
+
+.angekommen :is(.leiste, main) {
+  opacity: 1;
+  transition: opacity 1.1s 1.7s;
+}
+
 .ohne-bild {
   background: linear-gradient(#07080d, #18233f 45%, #6b3a34 80%, #07080d) fixed;
 }
