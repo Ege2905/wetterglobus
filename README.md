@@ -2,7 +2,7 @@
 
 Das Wetter der ganzen Welt auf einem Globus. Von dort fliegst du durch die Wolken hinunter in eine von 418 Städten in 204 Ländern und Gebieten und stehst vor ihren Wahrzeichen, vom Weißen Haus über das Tadsch Mahal bis zur Shibuya-Kreuzung in Tokio. Jede Stadt hat ihr eigenes Bild, mit Menschen, Verkehr und Tieren. Die Vorhersage bestimmt, was passiert: Es regnet, blitzt, schneit oder friert.
 
-![Weißes Haus in Washington, Shibuya-Kreuzung im Regen, Tadsch Mahal am Abend, Québec im Schnee, Bungalows in der Südsee, die Chinesische Mauer, Moskau bei Nacht und der Globus mit Gradzahlen](docs/wetter.webp)
+![Verkehr und Menschen vor dem Weißen Haus, Shibuya-Kreuzung mit Schirmen im Regen, Tadsch Mahal am Abend, Québec im Schnee, Strand in der Südsee, die Chinesische Mauer am Meer, Moskau bei Nacht und der Globus mit Gradzahlen](docs/wetter.webp)
 
 Es gibt keinen eigenen Server. Ein Skript holt die Daten viermal am Tag bei GitHub und legt sie als Dateien zur Seite. Städte und Globus entstehen live auf der Grafikkarte mit [three.js](https://threejs.org), ohne Fotos, Videos oder fertige 3D-Modelle.
 
