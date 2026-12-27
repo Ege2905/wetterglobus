@@ -161,6 +161,8 @@ Die Adresse `info@glbes.com` ist kein eigenes Postfach. Im DNS der Domain steht,
 
 Welche Daten beim Besuch anfallen, steht unter `datenschutz/index.html`. Die Seite kommt ohne JavaScript aus. Ein Test vergleicht sie mit der Content Security Policy: Kommt ein neuer Dienst dazu, den der Browser fragen darf, muss er auch dort stehen.
 
+Das Impressum steht unter `impressum/index.html`, aber ohne Anschrift, denn der Code ist öffentlich und Git vergisst nichts. Die Anschrift liegt als Umgebungsvariable `IMPRESSUM_ANSCHRIFT` in den Einstellungen bei Vercel, zum Beispiel `Musterweg 1, 12345 Musterstadt`. Beim Bauen setzt `skripte/impressum.ts` sie ein. Fehlt sie, wie auf dem eigenen Rechner, entstehen weder die Seite noch die Links dorthin. Nach einer Änderung muss Vercel neu bauen. Öffentlich sichtbar ist die Anschrift auf der Seite trotzdem, Suchmaschinen werden nur gebeten, sie nicht aufzunehmen.
+
 ## Arbeiten mit Branches
 
 `main` ist immer die Version, die online ist. Direkt darauf wird nicht gearbeitet:

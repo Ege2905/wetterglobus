@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
+import { anschriftZeilen, mitImpressum } from "./skripte/impressum.ts";
 
 const lies = (pfad: string) => readFileSync(new URL(pfad, import.meta.url), "utf8");
 
@@ -24,14 +25,18 @@ const lizenztexte: Plugin = {
   },
 };
 
+// Die Anschrift steht nur in den Einstellungen bei Vercel, nicht im öffentlichen Code. Ohne sie wird kein Impressum gebaut.
+const anschrift = anschriftZeilen(process.env.IMPRESSUM_ANSCHRIFT);
+const impressum: Plugin = { name: "impressum", transformIndexHtml: (seite) => mitImpressum(seite, anschrift) };
+
 // Relative Pfade, damit die Seite auch in einem Unterordner läuft.
 export default defineConfig({
   base: "./",
-  plugins: [lizenztexte],
+  plugins: [lizenztexte, impressum],
   build: {
     // Nichts als `data:` in die Dateien einbetten, denn das verbietet die Content Security Policy.
     assetsInlineLimit: 0,
-    rolldownOptions: { input: ["index.html", "datenschutz/index.html", "lizenzen/index.html"] },
+    rolldownOptions: { input: ["index.html", "datenschutz/index.html", "lizenzen/index.html", ...(anschrift ? ["impressum/index.html"] : [])] },
   },
   // `npm run preview` schickt dieselben Schutz-Header wie Vercel. So fällt ein Fehler schon vor dem Hochladen auf.
   preview: { headers: Object.fromEntries(schutz.map(({ key, value }) => [key, value])) },
