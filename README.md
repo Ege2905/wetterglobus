@@ -22,6 +22,7 @@ Es gibt keinen eigenen Server. Ein Skript holt die Daten alle drei Stunden bei G
 - Kurven für Temperatur, Niederschlagswahrscheinlichkeit und UV-Index. Die Uhrzeit läuft am Strich mit, und jede Stunde zeigt ihr Wetter im Bild
 - Tabelle mit Uhrzeit, Wettersymbol und Temperatur für jede Stunde
 - Globus mit Wolken, Wind, Niederschlag und Temperatur. Die Gradzahlen stehen direkt auf der Karte
+- „Gerade auf der Welt“: Zeilen wie „In Sapporo schneit es“ zeigen, wo gerade etwas passiert. Ein Klick fliegt hin
 - Stadt, Land oder Wahrzeichen suchen und vom Globus aus hinfliegen
 - Direkter Link in jede Stadt, zum Beispiel [glbes.com/#los-angeles](https://www.glbes.com/#los-angeles). Er steht in der Adresszeile, sobald man in einer Stadt ist
 - Zwölf Sprachen, von Deutsch über Arabisch bis Koreanisch: Die Sprache richtet sich nach dem Browser und lässt sich im Menü umstellen

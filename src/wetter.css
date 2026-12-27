@@ -437,7 +437,7 @@
   max-width: 27rem;
   padding: 5rem var(--rand) 0;
   text-shadow: var(--schatten);
-  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: margin-left 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .bodenansicht .ort {
@@ -829,6 +829,72 @@ svg .wert {
   --wort: 3.46;
 }
 
+/* „Gerade auf der Welt“ steht rechts unten über den Ebenen. */
+.gerade {
+  position: absolute;
+  right: var(--rand);
+  bottom: calc(6rem + var(--unten));
+  text-align: right;
+}
+
+.gerade h3 {
+  margin-bottom: 0.25rem;
+  font-size: 1.1rem;
+}
+
+.gerade ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gerade button {
+  padding: 0.3rem 0;
+  border: 0;
+  background: none;
+  color: #d5d6de;
+  font: inherit;
+  text-align: inherit;
+  text-shadow: inherit;
+  cursor: pointer;
+}
+
+.gerade strong {
+  color: var(--perle);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: rgb(255 255 255 / 0.4);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+.gerade button:hover strong {
+  text-decoration-color: currentcolor;
+}
+
+/* Neben dem Globus ist nur in breiten Fenstern Platz. Sonst steht eine Zeile unter dem Titel und wechselt. */
+@media (max-width: 75rem), (max-height: 30rem) {
+  .gerade {
+    position: static;
+    width: 22rem;
+    max-width: 100%;
+    text-align: start;
+  }
+
+  .gerade h3,
+  .gerade li:not(.dran) {
+    display: none;
+  }
+
+  .gerade li {
+    animation: werte-auf 0.45s;
+  }
+
+  .gerade button {
+    min-height: 2.75rem;
+  }
+}
+
 .punkt {
   margin-top: 1rem;
 }
@@ -932,7 +998,7 @@ svg .wert {
 
 @media (min-width: 60rem) {
   .menue:not([hidden]) ~ main .globusansicht .ort {
-    transform: translateX(calc(21rem - var(--rand) + 1.5rem));
+    margin-left: calc(21rem - var(--rand) + 1.5rem); /* Kein `transform`, sonst würde sich `.gerade` an diesem Kasten ausrichten. */
   }
 }
 
@@ -1397,6 +1463,7 @@ svg .wert {
   .sprachliste,
   .zeichen[aria-busy="true"] svg,
   #globuszeit,
+  .gerade li,
   .punkt :is(.leise, dl) {
     animation: none !important;
   }

@@ -11,6 +11,7 @@ import { STUNDE } from "./daten/zeit.ts";
 import { einheiten, grad, gradGenau, gradText, regen, strecke, tempo } from "./einheiten.ts";
 import { merke } from "./gemerkt.ts";
 import { datumUhrzeit, eine, ganz, ortszeit, stundeText as kartenzeit, UHR } from "./format.ts";
+import { zeigeGerade } from "./gerade.ts";
 import { Globusschilder } from "./globusschilder.ts";
 import { sonnenstand } from "./szene/rechnen.ts";
 import type { Sonnenstand } from "./szene/bodenszene.ts";
@@ -616,6 +617,7 @@ async function frischeGlobusAuf() {
 setInterval(() => void frischeGlobusAuf(), 5 * 60_000);
 document.addEventListener("visibilitychange", () => void frischeGlobusAuf());
 
+let geradeLaeuft = false;
 /** Blendet um, was zur Ansicht gehört. Während des Flugs ist nur das Bild zu sehen. */
 function zeigeAnsicht(ansicht: "boden" | "globus" | null) {
   amBoden = ansicht === "boden";
@@ -645,6 +647,8 @@ function zeigeAnsicht(ansicht: "boden" | "globus" | null) {
   );
   folgeAdresse(); // Vielleicht wurde während des Flugs „Zurück“ gedrückt.
   if (ansicht === "globus" && welt?.karte) {
+    if (!geradeLaeuft) zeigeGerade($("gerade"), geheZu, () => schilder?.ordneNeu());
+    geradeLaeuft = true;
     zeigeKartenstand();
     if (!$("punkt").childElementCount) {
       const { laenge, breite } = ort ?? wetterorte[0];
