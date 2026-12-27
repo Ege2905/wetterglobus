@@ -4,7 +4,7 @@ Das Wetter der ganzen Welt auf einem Globus. Von dort fliegst du durch die Wolke
 
 ![Verkehr und Menschen vor dem Weißen Haus, Shibuya-Kreuzung mit Schirmen im Regen, Tadsch Mahal am Abend, Québec im Schnee, Strand in der Südsee, die Chinesische Mauer am Meer, Moskau bei Nacht und der Globus mit Gradzahlen](docs/wetter.webp)
 
-Es gibt keinen eigenen Server. Ein Skript holt die Daten viermal am Tag bei GitHub und legt sie als Dateien zur Seite. Städte und Globus entstehen live auf der Grafikkarte mit [three.js](https://threejs.org), ohne Fotos, Videos oder fertige 3D-Modelle.
+Es gibt keinen eigenen Server. Ein Skript holt die Daten viermal am Tag bei GitHub und legt sie als Dateien bei GitHub Pages ab. Die Seite selbst liegt bei Vercel und reicht diese Dateien durch. Städte und Globus entstehen live auf der Grafikkarte mit [three.js](https://threejs.org), ohne Fotos, Videos oder fertige 3D-Modelle.
 
 ## Das kann es
 

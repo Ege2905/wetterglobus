@@ -1,6 +1,6 @@
 import { defineConfig } from "vitest/config";
 
-// Relative Pfade, damit die Seite auch in einem Unterordner läuft (GitHub Pages).
+// Relative Pfade, damit die Seite auch in einem Unterordner läuft.
 export default defineConfig({
   base: "./",
   // Manche Tests bauen ganze Städte auf. Auf einem ausgelasteten Rechner dauert das länger als die üblichen 5 Sekunden.

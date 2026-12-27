@@ -1,4 +1,4 @@
-name: Wetter holen, prüfen und veröffentlichen
+name: Prüfen und Wetter veröffentlichen
 
 on:
   push:
@@ -26,19 +26,26 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Das Wetter wird bei jedem Lauf frisch geholt und nicht gespeichert, sonst würde das Repo ständig wachsen.
-      # Klappt es nicht, geht der Beispielstand aus dem Repo online und die Seite meldet, dass er veraltet ist.
+      # Das Wetter wird bei jedem Lauf frisch geholt und nicht im Repo gespeichert, sonst würde es ständig wachsen.
+      # Klappt es nicht, bleibt das letzte Wetter online und die Seite meldet irgendwann, dass es veraltet ist.
       - run: npm run wetter
+        id: wetter
         if: github.ref == 'refs/heads/main'
         continue-on-error: true
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      # Zu GitHub Pages gehen nur die Wetterdateien. Die Seite selbst baut Vercel und reicht sie von dort durch (vercel.json).
+      - run: mkdir ablage && cp -r public/wetter ablage/
+        if: steps.wetter.outcome == 'success'
       - uses: actions/upload-pages-artifact@v3
-        if: github.ref == 'refs/heads/main'
+        if: steps.wetter.outcome == 'success'
         with:
-          path: dist
+          path: ablage
+      # Erst hier als Fehler melden, damit die Prüfungen vorher trotzdem laufen.
+      - run: echo "Das Wetter konnte nicht geholt werden." && exit 1
+        if: steps.wetter.outcome == 'failure'
 
   veroeffentlichen:
     needs: pruefen

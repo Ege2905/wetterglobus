@@ -1,6 +1,6 @@
 /**
  * Holt die Daten der Wetterseite: Vorhersage, amtliche Warnungen und die Weltkarte für den Globus.
- * Läuft bei GitHub vor jedem Bau der Seite. Von Hand: `npm run wetter`
+ * Läuft viermal am Tag bei GitHub. Von Hand: `npm run wetter`
  */
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { crc32, deflateSync } from "node:zlib";

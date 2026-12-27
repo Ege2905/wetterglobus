@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build && rm -rf dist/wetter",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/wetter/:pfad*", "destination": "https://ege2905.github.io/wetterglobus/wetter/:pfad*" }
+  ]
+}
