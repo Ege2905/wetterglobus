@@ -35,7 +35,8 @@ const autofarben: [Farbe, number][] = [
 const knallfarben: Farbe[] = [[0.42, 0.02, 0.02], [0.03, 0.24, 0.36], [0.5, 0.27, 0.02], [0.05, 0.3, 0.14], [0.44, 0.07, 0.2], [0.5, 0.47, 0.4], [0.02, 0.04, 0.14]];
 const bunte: Fahrzeugart[] = ["roller", "fahrrad", "lastenrad", "tuktuk", "rikscha", "oldtimer", "jeepney", "karren"];
 
-const HALB = 135;
+/** So weit reicht jede Spur nach beiden Seiten. */
+export const HALB = 135;
 /** Was langsamer ist als der übrige Verkehr. */
 const langsam: Partial<Record<Fahrzeugart, number>> = { fahrrad: 5.5, lastenrad: 5, rikscha: 4, kutsche: 3, karren: 2.4 };
 export const AMPEL = { auto: 21, gelb: 23, zu: 25, fuss: 34, ganz: 37 };

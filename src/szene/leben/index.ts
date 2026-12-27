@@ -354,7 +354,7 @@ export class Leben {
 
   /** Wer und was gerade unterwegs ist. Für die Tests. */
   get stand() {
-    return { leute: this.menschen.liste, spuren: this.verkehr.spuren };
+    return { leute: this.menschen.liste, verkehr: this.verkehr, lage: this.lage, basis: this.basis, ausstattung: this.fest.formen };
   }
 
   /** Für das Spiegelbild im See: Von unten verdeckt die Uferkante alles, was auf dem Land steht. */

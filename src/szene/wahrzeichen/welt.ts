@@ -665,9 +665,9 @@ function shibuya(b: Bau) {
   for (let i = 0, g = -88; g > -165; i++, g -= 19) haus(17 - i * 1.5, g, 22, 18, 24 + z() * 22, -1);
   for (let i = 0, g = -59; g > -150; i++, g -= 20) haus(-26 - i * 1.2, g, 23, 19, 25 + z() * 16, 1);
   haus(-52, -52, 26, 26, 44, 0);
-  haus(-80, -40, 28, 30, 36, 0);
+  haus(-80, -48, 28, 30, 36, 0);
   for (let i = 0, g = -50; g > -140; i++, g -= 22) haus(58 + i * 2, g, 27, 21, 28 + z() * 24, -1);
-  haus(86, -38, 27, 24, 40, 0);
+  haus(86, -48, 27, 24, 40, 0);
   haus(-54, 10, 32, 38, 34, 1);
   haus(56, 14, 32, 42, 42, -1);
   // Hochhäuser dahinter
@@ -758,9 +758,6 @@ function timesSquare(b: Bau) {
       b.quader(0.9, 0.15, 0.35, seite * 10.4, 8.75, lz, licht(4, 3.4, 2.4));
     }
   }
-  // Rote Stufen
-  for (let i = 0; i < 11; i++) b.quader(9, 0.42, 0.8, 5.5, i * 0.42, -72 - i * 0.8, licht(0.9, 0.05, 0.04));
-  // Gelbe Taxis und andere Autos
-  const autos: [number, number, boolean][] = [[4.2, -13, true], [-4.6, -19, true], [-1, -31, false], [-7.8, -34, true], [4.4, -39, false], [-4.4, -52, true], [8.4, -27, true], [-8, -74, false], [-2, -83, true], [-5.6, -101, true]];
-  for (const [x, az, taxi] of autos) auto(b, x, az, taxi ? matt(0.62, 0.36, 0.01) : matt(0.05, 0.055, 0.065), taxi, x < 0);
+  // Rote Stufen auf der Insel in der Mitte, zwischen den Fahrspuren. Alle Autos kommen aus dem Verkehr in `leben`.
+  for (let i = 0; i < 11; i++) b.quader(6, 0.42, 0.8, -0.4, i * 0.42, -72 - i * 0.8, licht(0.9, 0.05, 0.04));
 }

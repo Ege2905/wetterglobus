@@ -196,7 +196,7 @@ In jeder der 418 Städte sind Menschen unterwegs, in den meisten auch Fahrzeuge,
 - **Schritte:** Der Prozessor rechnet nur, wo jemand steht und wie weit der Schritt ist. Knie, Arme und Rocksaum bewegt der Shader.
 - **Wetter:** Bei Regen gehen Schirme auf, bei Kälte trägt fast jeder Mantel und Mütze. Nachts und bei schlechtem Wetter sind weniger Leute draußen.
 - **Schatten:** Eine zweite Kamera schaut von oben und malt alle Schatten in ein Bild. Der Boden liest daraus ab, wo es dunkel ist. Schatten und Spiegelbild werden abwechselnd erneuert, das spart Zeit.
-- **Tests:** Jede Stadt wird ohne Bildschirm aufgebaut und läuft zwölf Sekunden. Der Test schlägt fehl, wenn sich niemand bewegt oder ein Fahrzeug in ein anderes fährt.
+- **Tests:** Jede Stadt wird ohne Bildschirm aufgebaut und läuft zwölf Sekunden. Danach fährt der Verkehr allein weiter, bis jede Ampel zweimal alle Phasen hatte. Der Test schlägt fehl, wenn sich niemand bewegt, wenn sich zwei Fahrzeuge überlappen (auch stehende und solche aus verschiedenen Spuren) oder wenn etwas Festes auf der Fahrbahn steht. So fielen am Times Square alte Autos auf, die noch fest zum Bauplan gehörten.
 
 ### Die Landschaft am See
 
