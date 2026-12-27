@@ -21,6 +21,8 @@ jobs:
   pruefen:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      wetter: ${{ steps.wetter.outcome }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -30,11 +32,23 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Das Wetter wird bei jedem Lauf frisch geholt und nicht im Repo gespeichert, sonst würde es ständig wachsen.
+      # Bei neuem Code reicht das Wetter, das schon online ist, solange es höchstens eine Stunde alt ist.
+      # Sonst sperrt Open-Meteo uns nach mehreren Änderungen kurz hintereinander. Nach Zeitplan und von Hand wird immer geholt.
+      - id: alter
+        if: github.ref == 'refs/heads/main'
+        run: |
+          geholt=0
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            geholt=$(curl -fsS --max-time 20 https://ege2905.github.io/wetterglobus/wetter/orte/berlin.json | jq -r '.geholt // 0') || geholt=0
+          fi
+          minuten=$(( ($(date +%s) - ${geholt:-0}) / 60 ))
+          if [ "$minuten" -gt 60 ]; then holen=ja; else holen=nein; echo "Das Wetter ist erst $minuten Minuten alt und bleibt online."; fi
+          echo "holen=$holen" >> "$GITHUB_OUTPUT"
+      # Das Wetter wird frisch geholt und nicht im Repo gespeichert, sonst würde es ständig wachsen.
       # Klappt es nicht, bleibt das letzte Wetter online und die Seite meldet irgendwann, dass es veraltet ist.
       - run: npm run wetter
         id: wetter
-        if: github.ref == 'refs/heads/main'
+        if: steps.alter.outputs.holen == 'ja'
         continue-on-error: true
       - run: npm run lint
       - run: npm run typecheck
@@ -65,7 +79,7 @@ jobs:
 
   veroeffentlichen:
     needs: pruefen
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && needs.pruefen.outputs.wetter == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
