@@ -4,6 +4,7 @@ import "./style.css";
 import "./wetter.css";
 import { codeText, lagen, lageVon, type Lage } from "./daten/lage.ts";
 import { ortsdatei, wetterorte, type Ortswetter, type Vorhersage, type Wetterort } from "./daten/orte.ts";
+import { leseVorhersagen, vorhersageAdresse } from "./daten/vorhersage.ts";
 import { STUNDE } from "./daten/zeit.ts";
 import { datumUhrzeit, eine, ganz, ortszeit, stundeText as deutscheZeit } from "./format.ts";
 import { Globusschilder } from "./globusschilder.ts";
@@ -124,10 +125,20 @@ function zeigeWarnungen(zeit: number | null) {
         gilt ? { class: "gilt" } : {},
         html("summary", {}, gilt ? w.titel : `${w.titel}, ab ${stundeText(w.von)}`),
         html("p", {}, w.text),
-        html("p", {}, `Gültig von ${stundeText(w.von)} bis ${stundeText(w.bis)}. Quelle: Deutscher Wetterdienst, abgerufen am ${datumUhrzeit(ort!.geholt)}.`),
+        html("p", {}, `Gültig von ${stundeText(w.von)} bis ${stundeText(w.bis)}. Quelle: Deutscher Wetterdienst, abgerufen am ${datumUhrzeit(ort!.warnungenVon)}.`),
       );
     }),
   );
+}
+
+/** Bei GitHub kommt alle drei Stunden neues Wetter. Fehlt es dreimal, sagt die Seite Bescheid. */
+const zuAlt = (zeit: number) => Date.now() / 1000 - zeit > 10 * STUNDE;
+
+/** Was an den gezeigten Daten zu alt ist, oder `null`. */
+function altersmeldung(o: Ortswetter): string | null {
+  if (zuAlt(o.geholt)) return `Die Vorhersage ist veraltet, sie stammt vom ${datumUhrzeit(o.geholt)}. Warnungen können fehlen.`;
+  if (o.land === "Deutschland" && zuAlt(o.warnungenVon)) return "Die amtlichen Warnungen sind gerade nicht aktuell. Es können welche fehlen.";
+  return null;
 }
 
 function setzeOrt(neu: Ortswetter) {
@@ -136,14 +147,13 @@ function setzeOrt(neu: Ortswetter) {
   ort = neu;
   const stunden = neu.werte.temperatur.map((_, i) => zeitVon(i));
   const nummer = (zeit: number) => Math.max(0, Math.min(stunden.length - 1, Math.floor((zeit - neu.beginn) / STUNDE)));
-  const nun = Date.now() / 1000;
-  jetzt = nummer(nun);
+  jetzt = nummer(Date.now() / 1000);
   gewaehlt = bisher === null ? jetzt : nummer(bisher);
   vorschau = null;
-  $("stand").textContent = `Zuletzt abgerufen am ${datumUhrzeit(neu.geholt)}. Amtliche Warnungen gibt es hier nur für Deutschland.`;
-  // Neue Daten kommen viermal am Tag.
-  if (nun - neu.geholt > 14 * STUNDE)
-    meldeFehler(`Die Vorhersage ist veraltet, sie stammt vom ${datumUhrzeit(neu.geholt)}. Warnungen können fehlen.`);
+  const amtlich = neu.land !== "Deutschland" ? "gibt es hier nur für Deutschland" : neu.warnungenVon ? `abgerufen am ${datumUhrzeit(neu.warnungenVon)}` : "konnten nicht geladen werden";
+  $("stand").textContent = `Vorhersage für ${neu.name} abgerufen am ${datumUhrzeit(neu.geholt)}. Amtliche Warnungen: ${amtlich}.`;
+  const zuMelden = altersmeldung(neu);
+  if (zuMelden) meldeFehler(zuMelden);
   $<HTMLSelectElement>("ortswahl").value = neu.name;
   ({ stundeText, uhrzeit, wochentagKurz } = ortszeit(neu.zone));
   diagramm.setze(stunden, jetzt, neu.werte, wochentagKurz, (zeit) => `${wochentagKurz(zeit).split(",")[0]}, ${uhrzeit(zeit)} Uhr`);
@@ -165,17 +175,65 @@ function setzeOrt(neu: Ortswetter) {
 /** Der Ort, der zuletzt verlangt wurde. Kommt eine ältere Datei später an, zählt sie nicht mehr. */
 let verlangt = "";
 
+/** Fragt Open-Meteo direkt nach einer Stadt. Warnungen sind nicht dabei. */
+async function holeLive(ziel: Wetterort): Promise<Pick<Vorhersage, "geholt" | "beginn" | "werte">> {
+  const antwort = await fetch(vorhersageAdresse([ziel]), { signal: AbortSignal.timeout(8000), referrerPolicy: "no-referrer" });
+  if (!antwort.ok) throw new Error(`Open-Meteo: Status ${antwort.status}`);
+  return { geholt: Math.floor(Date.now() / 1000), ...leseVorhersagen(await antwort.json(), [ziel])[0] };
+}
+
+/** Die gespeicherte Vorhersage. Fehlt sie, wird direkt gefragt. */
+async function holeOrt(ziel: Wetterort): Promise<Ortswetter> {
+  try {
+    const antwort = await fetch(`./wetter/${ortsdatei(ziel.name)}`, { cache: "no-cache" });
+    if (!antwort.ok) throw new Error(`Vorhersage: Status ${antwort.status}`);
+    const daten = (await antwort.json()) as Vorhersage;
+    return { ...ziel, ...daten, warnungenVon: daten.geholt };
+  } catch (fehler) {
+    console.warn(fehler);
+    return { ...ziel, ...(await holeLive(ziel)), warnungen: [], warnungenVon: 0 };
+  }
+}
+
+/** So alt darf die Vorhersage der gezeigten Stadt sein, bevor die Seite selbst nachfragt. */
+const FRISCH = STUNDE / 2;
+let letzterVersuch = { name: "", zeit: 0 };
+
+/** Ersetzt die gespeicherte Vorhersage durch eine ganz neue. Klappt es nicht, bleibt die gespeicherte stehen. */
+async function frischeAuf() {
+  const alt = ort;
+  const nun = Date.now() / 1000;
+  if (!alt || nun - alt.geholt < FRISCH) return;
+  // Nach einem Fehler nicht jede Minute neu fragen.
+  if (letzterVersuch.name === alt.name && nun - letzterVersuch.zeit < FRISCH / 3) return;
+  letzterVersuch = { name: alt.name, zeit: nun };
+  try {
+    const neu = await holeLive(alt);
+    if (ort !== alt) return; // Inzwischen ist eine andere Stadt gewählt.
+    if (altersmeldung(alt)) meldeFehler(null);
+    setzeOrt({ ...alt, ...neu });
+  } catch (fehler) {
+    console.warn("Keine neue Vorhersage, die gespeicherte bleibt stehen.", fehler);
+  }
+}
+/** Ist gerade eine Stadt zu sehen? Auf dem Globus wird nicht nachgefragt. */
+let amBoden = false;
+const frischeAufWennNoetig = () => {
+  if (amBoden && !document.hidden) void frischeAuf();
+};
+setInterval(frischeAufWennNoetig, 60_000);
+document.addEventListener("visibilitychange", frischeAufWennNoetig);
+
 /** Lädt die Vorhersage einer Stadt und zeigt sie. Meldet, ob es geklappt hat. */
 async function waehleOrt(ziel: Wetterort): Promise<boolean> {
   if (ziel.name === ort?.name) return true;
   verlangt = ziel.name;
   try {
-    const antwort = await fetch(`./wetter/${ortsdatei(ziel.name)}`, { cache: "no-cache" });
-    if (!antwort.ok) throw new Error(`Vorhersage: Status ${antwort.status}`);
-    const daten = (await antwort.json()) as Vorhersage;
+    const daten = await holeOrt(ziel);
     if (verlangt !== ziel.name) return false;
     meldeFehler(null);
-    setzeOrt({ ...ziel, ...daten });
+    setzeOrt(daten);
+    frischeAufWennNoetig();
     return true;
   } catch (fehler) {
     console.error(fehler);
@@ -280,7 +338,9 @@ async function fliegeNach(ziel: Wetterort) {
   const da = await waehleOrt(ziel);
   if (flugziel !== ziel.name) return;
   flugziel = null;
-  if (da && welt?.ansicht === "globus") welt.fliege("boden");
+  if (!da) return;
+  void frischeAuf(); // Schon während des Flugs, dann ist unten alles neu.
+  if (welt?.ansicht === "globus") welt.fliege("boden");
 }
 /** Dorthin geht es, sobald die Vorhersage da ist. */
 let flugziel: string | null = null;
@@ -321,6 +381,8 @@ function zeigePunkt(treffer: { laenge: number; breite: number; gebiet: Gebiet | 
 
 /** Blendet um, was zur Ansicht gehört. Während des Flugs ist nur das Bild zu sehen. */
 function zeigeAnsicht(ansicht: "boden" | "globus" | null) {
+  amBoden = ansicht === "boden";
+  frischeAufWennNoetig();
   $("bodenansicht").classList.toggle("weg-geblendet", ansicht !== "boden");
   $("globusansicht").hidden = false;
   $("globusansicht").classList.toggle("weg-geblendet", ansicht !== "globus");

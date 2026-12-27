@@ -6,7 +6,7 @@ on:
   pull_request:
   schedule:
     # Zeiten in UTC. Krumme Minuten, weil zur vollen Stunde viele Aufgaben warten.
-    - cron: "23 4,10,16,22 * * *"
+    - cron: "23 1-22/3 * * *"
   workflow_dispatch:
 
 permissions:
@@ -46,6 +46,17 @@ jobs:
       # Erst hier als Fehler melden, damit die Prüfungen vorher trotzdem laufen.
       - run: echo "Das Wetter konnte nicht geholt werden." && exit 1
         if: steps.wetter.outcome == 'failure'
+
+  # Nach 60 Tagen ohne neuen Code schaltet GitHub Zeitpläne ab. Neu einschalten stellt den Zähler zurück.
+  wachhalten:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/pruefen-und-veroeffentlichen.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
 
   veroeffentlichen:
     needs: pruefen

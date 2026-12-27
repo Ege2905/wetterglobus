@@ -6,7 +6,7 @@ Das Wetter der ganzen Welt auf einem Globus. Von dort fliegst du durch die Wolke
 
 ![Verkehr und Menschen vor dem Weißen Haus, Shibuya-Kreuzung mit Schirmen im Regen, Tadsch Mahal am Abend, Québec im Schnee, Strand in der Südsee, die Chinesische Mauer am Meer, Moskau bei Nacht und der Globus mit Gradzahlen](docs/wetter.webp)
 
-Es gibt keinen eigenen Server. Ein Skript holt die Daten viermal am Tag bei GitHub und legt sie als Dateien bei GitHub Pages ab. Die Seite selbst liegt bei Vercel und reicht diese Dateien durch. Städte und Globus entstehen live auf der Grafikkarte mit [three.js](https://threejs.org), ohne Fotos, Videos oder fertige 3D-Modelle.
+Es gibt keinen eigenen Server. Ein Skript holt die Daten alle drei Stunden bei GitHub und legt sie als Dateien bei GitHub Pages ab. Für die gezeigte Stadt fragt der Browser zusätzlich live nach. Die Seite selbst liegt bei Vercel und reicht diese Dateien durch. Städte und Globus entstehen live auf der Grafikkarte mit [three.js](https://threejs.org), ohne Fotos, Videos oder fertige 3D-Modelle.
 
 ## Das kann es
 
@@ -62,9 +62,10 @@ Wie das Programm funktioniert, steht in [`docs/ERKLAERUNG.md`](docs/ERKLAERUNG.m
 
 - Die Seite braucht WebGL 2. Fehlt es, bleiben Vorhersage, Warnungen und Diagramme für Berlin und jede andere Stadt über die Auswahlliste. Auf langsamen Geräten wird das Bild automatisch unschärfer.
 - Wer im System weniger Bewegung eingestellt hat, sieht feste Bilder statt des Flugs.
-- Die Vorhersage ist nicht live. Sie wird viermal am Tag geholt.
+- Die Vorhersage der gezeigten Stadt holt der Browser direkt bei Open-Meteo, wenn die gespeicherte älter als 30 Minuten ist. Open-Meteo sieht dabei die IP-Adresse und die Stadt. Klappt das nicht, gilt die gespeicherte.
+- Gespeicherte Vorhersagen und die Weltkarte kommen alle drei Stunden neu. GitHub kann solche Läufe verspäten oder auslassen.
 - Die Wahrzeichen sind vereinfacht und aus einfachen Formen gebaut. Größe und Abstände stimmen nicht, und viele Städte liegen hier an einem Wasser, das es dort nicht gibt. Manche Ziele stehen für die ganze Gegend: Bei Arusha siehst du den Kilimandscharo, bei Papeete den Berg von Bora Bora. Die Werbung am Times Square und in Shibuya ist erfunden. Auch die Menschen, Fahrzeuge und Tiere sind erfunden und zeigen keinen echten Verkehr. Kleidung und Straßenbild sind grobe Vereinfachungen: In jedem Land tragen viele Leute ganz normale Alltagskleidung. Berge erscheinen bei Schnee auch in Hamburg, und der Mond steht nicht an seiner echten Stelle.
-- Warnungen werden nur viermal am Tag geholt. Für wichtige Entscheidungen zählt [dwd.de](https://www.dwd.de/).
+- Warnungen werden nur alle drei Stunden geholt. Für wichtige Entscheidungen zählt [dwd.de](https://www.dwd.de/).
 - Ein paar kleine Inselgebiete haben keine Stadt zum Hinfliegen.
 - Die Gradzahlen auf der Karte kommen aus einem anderen Wettermodell als die Vorhersage einer Stadt. Sie können etwas abweichen.
 - Der Globus zeigt einen berechneten Zeitpunkt, keine Satellitenbilder. Feine Wolkenränder sind Zufall, nur die Verteilung ist echt.

@@ -4,7 +4,7 @@
 
 Man sieht zuerst einen Globus mit dem Wetter der ganzen Welt. Von dort fliegt die Kamera in eine Stadt, steht vor deren Wahrzeichen und zeigt die Vorhersage für 7 Tage. Zur Wahl stehen 420 Städte in 204 Ländern und Gebieten, davon 27 in Deutschland.
 
-Viermal am Tag holt ein Skript bei GitHub Vorhersage, Warnungen und Weltkarten und legt sie als Dateien bei GitHub Pages ab. Die Webseite liest nur diese Dateien. Deshalb braucht sie keinen eigenen Server, kostet nichts und läuft weiter, wenn eine Quelle ausfällt.
+Alle drei Stunden holt ein Skript bei GitHub Vorhersage, Warnungen und Weltkarten und legt sie als Dateien bei GitHub Pages ab. Die Webseite liest diese Dateien und fragt für die gezeigte Stadt zusätzlich live nach. Deshalb braucht sie keinen eigenen Server, kostet nichts und läuft weiter, wenn eine Quelle ausfällt.
 
 ## Aufbau
 
@@ -53,7 +53,13 @@ Der Ordner `src/daten` zeichnet nichts. Das Skript bei GitHub und die Webseite b
 | Amtliche Warnungen | Deutscher Wetterdienst, über Bright Sky | Text, unverändert, nur für deutsche Orte |
 | Weltwetter | GFS, das Modell des amerikanischen Wetterdienstes NOAA | GRIB2, wird zu Bildern umgerechnet |
 
-Diese Dateien speichert GitHub nicht im Repository, denn sie wären nach sechs Stunden alt und würden es ständig wachsen lassen. GitHub holt sie viermal am Tag frisch und legt sie bei GitHub Pages ab. Die Seite liegt bei Vercel. Fragt der Browser dort nach `/wetter/…`, reicht Vercel die Datei von GitHub Pages durch. Das steht in `vercel.json`. So muss die Seite für neues Wetter nicht neu gebaut werden, und es braucht kein geheimes Kennwort zwischen beiden Diensten. Im Repository liegt nur ein Beispielstand. Ist die Vorhersage älter als 14 Stunden, sagt die Seite das.
+Diese Dateien speichert GitHub nicht im Repository, denn sie wären nach drei Stunden alt und würden es ständig wachsen lassen. GitHub holt sie alle drei Stunden frisch und legt sie bei GitHub Pages ab. Die Seite liegt bei Vercel. Fragt der Browser dort nach `/wetter/…`, reicht Vercel die Datei von GitHub Pages durch. Das steht in `vercel.json`. So muss die Seite für neues Wetter nicht neu gebaut werden, und es braucht kein geheimes Kennwort zwischen beiden Diensten. Im Repository liegt nur ein Beispielstand. Ist die Vorhersage älter als 10 Stunden, sagt die Seite das.
+
+**Live-Abruf:** Beim Flug in eine Stadt erscheint zuerst die gespeicherte Vorhersage. Ist sie älter als 30 Minuten, fragt der Browser direkt bei Open-Meteo nach und tauscht die Werte aus. Bleibt die Seite offen, wiederholt er das alle 30 Minuten. Klappt es nicht, bleibt die gespeicherte Vorhersage stehen. Skript und Seite prüfen die Antwort mit demselben Code in `src/daten/vorhersage.ts`. Warnungen kommen weiter nur aus den Dateien.
+
+**Warum nicht jede Stunde für alle?** Open-Meteo zählt jede Stadt als einen Abruf und erlaubt 10.000 am Tag. Alle drei Stunden sind es 8 mal 420, also 3.360. Stündlich wären es 10.080 und damit zu viele.
+
+**Zeitplan wachhalten:** GitHub schaltet Zeitpläne ab, wenn 60 Tage lang kein neuer Code kommt. Deshalb schaltet sich der Ablauf bei jedem Lauf selbst wieder ein.
 
 ## Von der Vorhersage zum Bild
 
@@ -132,7 +138,7 @@ Das Skript holt für jedes halbe Grad der Erde Wolken, Temperatur, Niederschlag 
 
 ## Entscheidungen
 
-- **Dateien statt Datenbank:** Die Daten ändern sich viermal am Tag und sind für alle gleich. Dateien reichen dafür.
+- **Dateien statt Datenbank:** Die gespeicherten Daten ändern sich alle drei Stunden und sind für alle gleich. Dateien reichen dafür.
 - **Skript statt Abfrage im Browser:** Fällt eine Quelle aus, läuft die Seite weiter. Außerdem erfahren die Quellen nichts über die Besucher.
 - **Seite und Wetter getrennt:** Der Code ändert sich selten, das Wetter oft. Deshalb baut Vercel nur bei neuem Code. Klappt ein Abruf nicht, bleibt das letzte Wetter stehen.
 - **Eine Datei je Stadt:** Der Browser lädt nur die Vorhersage, die er zeigt.

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { leseGrib } from "../daten/grib.ts";
 import { istGlatt, lagen, lageVon } from "../daten/lage.ts";
 import { ortsdatei, vorhersagefelder, wetterorte, type Ortswetter, type Vorhersage, type Vorhersagefeld, type Warnung } from "../daten/orte.ts";
+import { leseVorhersagen, vorhersageAdresse } from "../daten/vorhersage.ts";
 import { aufKugel, sonnenpunkt } from "./globus.ts";
 import { symbol } from "../daten/lage.ts";
 import { ganz } from "../format.ts";
@@ -163,6 +164,21 @@ describe("Wetterdateien", () => {
       expect(werte.uv.every((w) => w === null || (w >= 0 && w < 25))).toBe(true);
       expect(werte.temperatur.every((w) => w === null || Math.abs(w) < 65)).toBe(true);
     }
+  });
+});
+
+describe("Antwort von Open-Meteo", () => {
+  const berlin = wetterorte[0];
+  const antwort = (zeit: number[]) => ({ hourly: { time: zeit, ...Object.fromEntries(Object.values(vorhersagefelder).map((name) => [name, zeit.map(() => 1)])) } });
+
+  it("wird für einen und für mehrere Orte gelesen", () => {
+    expect(leseVorhersagen(antwort([3600, 7200]), [berlin])).toMatchObject([{ beginn: 3600, werte: { temperatur: [1, 1], richtung: [1, 1] } }]);
+    expect(leseVorhersagen([antwort([0]), antwort([3600])], wetterorte.slice(0, 2)).map((v) => v.beginn)).toEqual([0, 3600]);
+    expect(vorhersageAdresse([berlin])).toContain("latitude=52.52&longitude=13.4&");
+  });
+
+  it("wird abgewiesen, wenn Orte, Stunden oder Werte fehlen", () => {
+    for (const falsch of [null, {}, { error: true }, [], antwort([]), antwort([0, 7200]), { hourly: { time: [0] } }]) expect(() => leseVorhersagen(falsch, [berlin])).toThrow();
   });
 });
 

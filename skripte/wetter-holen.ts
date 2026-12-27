@@ -1,11 +1,12 @@
 /**
  * Holt die Daten der Wetterseite: Vorhersage, amtliche Warnungen und die Weltkarte für den Globus.
- * Läuft viermal am Tag bei GitHub. Von Hand: `npm run wetter`
+ * Läuft alle drei Stunden bei GitHub. Von Hand: `npm run wetter`
  */
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { crc32, deflateSync } from "node:zlib";
 import { leseGrib, type Karte } from "../src/daten/grib.ts";
-import { ortsdatei, vorhersagefelder, weltgrenzen, wetterorte, type Vorhersage, type Vorhersagefeld, type Warnung, type Wetterort } from "../src/daten/orte.ts";
+import { ortsdatei, weltgrenzen, wetterorte, type Vorhersage, type Warnung, type Wetterort } from "../src/daten/orte.ts";
+import { leseVorhersagen, vorhersageAdresse } from "../src/daten/vorhersage.ts";
 import { STUNDE } from "../src/daten/zeit.ts";
 import { hole, holeJson } from "./abruf.ts";
 
@@ -14,7 +15,6 @@ const jetzt = Math.floor(Date.now() / 1000);
 
 // ---- Vorhersage und Warnungen ----
 
-type Meteo = { hourly: Record<string, (number | null)[]> };
 type Alarm = Record<"headline_de" | "description_de" | "event_de" | "onset" | "effective" | "expires", string | null> & {
   event_code: number | null;
 };
@@ -23,33 +23,13 @@ type Alarm = Record<"headline_de" | "description_de" | "event_de" | "onset" | "e
 const PAKET = 100;
 
 async function holeVorhersagen(orte: Wetterort[]): Promise<Vorhersage[]> {
-  const frage = new URLSearchParams({
-    latitude: orte.map((o) => o.breite).join(),
-    longitude: orte.map((o) => o.laenge).join(),
-    hourly: Object.values(vorhersagefelder).join(),
-    wind_speed_unit: "ms",
-    timeformat: "unixtime",
-    past_hours: "2",
-    forecast_hours: "168",
-  });
-  const antwort = (await holeJson(`https://api.open-meteo.com/v1/forecast?${frage}`)) as Meteo[];
-  if (!Array.isArray(antwort) || antwort.length !== orte.length)
-    throw new Error("Open-Meteo hat ein unbekanntes Format geliefert");
+  const vorhersagen = leseVorhersagen(await holeJson(vorhersageAdresse(orte)), orte);
   return Promise.all(
-    orte.map(async (ort, i) => {
-      const zeit = antwort[i].hourly.time as number[];
-      if (zeit.some((z, k) => z !== zeit[0] + k * STUNDE)) throw new Error(`Open-Meteo: Stunden fehlen für ${ort.name}`);
-      const felder = Object.entries(vorhersagefelder) as [Vorhersagefeld, string][];
-      const werte = Object.fromEntries(
-        felder.map(([feld, name]) => {
-          const liste = antwort[i].hourly[name];
-          if (liste?.length !== zeit.length) throw new Error(`Open-Meteo: ${name} fehlt für ${ort.name}`);
-          return [feld, liste];
-        }),
-      ) as Record<Vorhersagefeld, (number | null)[]>;
-      const warnungen = ort.land === "Deutschland" ? await holeWarnungen(ort.breite, ort.laenge) : [];
-      return { geholt: jetzt, beginn: zeit[0], werte, warnungen };
-    }),
+    orte.map(async (ort, i) => ({
+      geholt: jetzt,
+      ...vorhersagen[i],
+      warnungen: ort.land === "Deutschland" ? await holeWarnungen(ort.breite, ort.laenge) : [],
+    })),
   );
 }
 
