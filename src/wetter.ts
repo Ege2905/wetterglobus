@@ -303,12 +303,12 @@ $("schichten").append(...schichten.map(({ id, name }) => knopf(id, name)));
 
 function zeigeSchichten() {
   for (const k of $("schichten").querySelectorAll("button")) k.setAttribute("aria-pressed", String(an.has(k.dataset.id as Schicht)));
-  const skala = (titel: string, farben: string, links: string, rechts: string) =>
-    html("div", {}, titel, html("i", { style: `background:linear-gradient(to right,${farben})` }), html("div", { class: "enden" }, html("span", {}, links), html("span", {}, rechts)));
+  const skala = (titel: string, art: Schicht, links: string, rechts: string) =>
+    html("div", {}, titel, html("i", { class: art }), html("div", { class: "enden" }, html("span", {}, links), html("span", {}, rechts)));
   $("legende").replaceChildren(
-    ...(an.has("temperatur") ? [skala("Temperatur", "#8a48c4,#2f78d8 25%,#4a586a 50%,#a37526 66%,#dc9022 81%,#c8382c", "−40 °C", "40 °C")] : []),
-    ...(an.has("regen") ? [skala("Niederschlag", "#3fa0ee,#a15cf0", "schwach", "stark")] : []),
-    ...(an.has("wind") ? [skala("Wind", "#dff0ff44,#dff0ff 60%,#ffc46b", "schwach", "Sturm")] : []),
+    ...(an.has("temperatur") ? [skala("Temperatur", "temperatur", "−40 °C", "40 °C")] : []),
+    ...(an.has("regen") ? [skala("Niederschlag", "regen", "schwach", "stark")] : []),
+    ...(an.has("wind") ? [skala("Wind", "wind", "schwach", "Sturm")] : []),
   );
 }
 beiKnopf("schichten", (wahl) => {
