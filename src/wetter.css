@@ -187,7 +187,7 @@
 }
 
 .bodenansicht :is(select, button, .diagrammwahl, .warnungen, .verlauf, .stunden),
-.globusansicht :is(button, .suche, .projekt a) {
+.globusansicht :is(button, .projekt a) {
   pointer-events: auto;
 }
 
@@ -430,9 +430,7 @@ svg .wert {
 
 .suche {
   position: relative;
-  width: min(19rem, 100%);
-  margin-top: 0.8rem;
-  text-shadow: none;
+  width: 19rem;
 }
 
 .suche input {
@@ -490,6 +488,30 @@ svg .wert {
 
 .suche li[aria-selected="true"] {
   background: #30343f;
+}
+
+.lupe {
+  display: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-right: -0.6rem;
+}
+
+.lupe svg {
+  width: 1.6rem;
+  fill: none;
+  stroke: var(--perle);
+  stroke-width: 2;
+}
+
+.lupe .kreuz,
+.sucht .lupe .glas {
+  display: none;
+}
+
+.sucht .lupe .kreuz {
+  display: inline;
 }
 
 .globusansicht .ort {
@@ -679,13 +701,42 @@ svg .wert {
   /* Das Land steht unten in einer Reihe, damit es den Globus nicht verdeckt. */
   .globusansicht .ort {
     flex: 1;
-    grid-template-rows: repeat(4, auto) 1fr;
+    grid-template-rows: repeat(3, auto) 1fr;
     max-width: none;
+    padding-top: 0.6rem;
     padding-bottom: 1rem;
   }
 
-  .globusansicht .suche {
-    width: 100%;
+  /* Der Titel steht in einer Zeile mit dem Menüknopf und der Lupe. */
+  .globusansicht .gross {
+    display: grid;
+    align-items: center;
+    min-height: 2.75rem;
+    margin-left: 2.6rem;
+    font-size: min(2rem, 8vw);
+  }
+
+  .lupe {
+    display: grid;
+  }
+
+  .suche {
+    display: none;
+  }
+
+  /* Offen liegt das Suchfeld über Menüknopf und Titel. */
+  .sucht .burger {
+    display: none;
+  }
+
+  .sucht .suche {
+    display: block;
+    flex: 1;
+    width: auto;
+  }
+
+  .sucht .suche input {
+    background: var(--flaeche);
   }
 
   .punkt {
