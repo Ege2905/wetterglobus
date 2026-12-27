@@ -6,7 +6,9 @@ Das Dashboard zeigt, woher der deutsche Strom kommt und wie das Wetter ihn verä
 
 Im Hintergrund liegt eine 3D-Landschaft. Scrollen bewegt die Kamera, und die Daten steuern Wind, Sonne, Wolken, Regen, Schnee und Dampf.
 
-Die Wetterseite ist eine zweite Seite im selben Projekt. Dort steht die Kamera vor den Wahrzeichen einer Stadt und zeigt deren Vorhersage. Zur Wahl stehen 418 Städte in 204 Ländern und Gebieten, davon 27 in Deutschland. Von dort kommt man zu einem Globus mit dem Wetter der ganzen Welt.
+Die Startseite zeigt den Globus und zwei Knöpfe: links Wetter, rechts Energie. Das Wetter liegt auf derselben Seite wie der Start, deshalb erscheint es ohne neues Laden. Die Energie ist eine eigene Seite.
+
+Beim Wetter sieht man zuerst den Globus. In einer Stadt steht die Kamera vor den Wahrzeichen einer Stadt und zeigt deren Vorhersage. Zur Wahl stehen 418 Städte in 204 Ländern und Gebieten, davon 27 in Deutschland.
 
 ## Der Weg der Daten
 
@@ -45,7 +47,7 @@ Für die Wetterseite kommen dazu:
 
 | Datei | Aufgabe |
 |---|---|
-| `wetter.html`, `src/wetter.ts` | Die Seite: Ort, Menü, Warnungen, Maus und Tasten |
+| `index.html`, `src/wetter.ts` | Startseite und Wetter: Knöpfe, Ort, Menü, Warnungen, Maus und Tasten |
 | `src/vorhersagebild.ts` | Die drei Kurven mit der Uhrzeit am Strich |
 | `src/stundentabelle.ts` | Die Tabelle mit Uhrzeit, Symbol und Temperatur |
 | `src/stadtsuche.ts` | Das Suchfeld auf dem Globus |
@@ -184,6 +186,8 @@ Es gibt keine fertigen 3D-Modelle. Jede Stadt hat einen Bauplan im Code, der ein
 
 ### Der Globus
 
+- **Start:** Der Globus dreht sich langsam. Ein Klick auf „Wetter“ ändert die Adresse zu `#wetter`. Darauf reagiert das Programm: Es blendet die Bedienung ein und dreht zum gewählten Ort. Deshalb funktioniert auch der Zurück-Knopf im Browser.
+
 Das Skript holt für jedes halbe Grad der Erde Wolken, Temperatur, Niederschlag und Wind. Das sind 720 mal 361, also rund 260.000 Punkte je Wert. Es versteckt sie in den Farben von PNG-Bildern: Rot sind zum Beispiel die Wolken, Grün der Niederschlag. So sind sie klein, und die Grafikkarte kann sie direkt lesen.
 
 - **Wind:** Bis zu 5.200 Punkte treiben mit dem echten Wind und ziehen eine Spur. Nach höchstens vier Sekunden starten sie woanders, sonst sammeln sie sich alle an denselben Stellen.
@@ -291,7 +295,7 @@ Die Wetterorte nach der Leistung gewichten, die dort wirklich steht. Danach käm
 
 1. Ändere in `fahrt.ts` einen Haltepunkt, zum Beispiel die Höhe der Kamera am Windrad. Welcher Test schlägt an, wenn sie zu tief fliegt?
 2. Ändere in `quellen.ts` eine Gruppe, zum Beispiel Braunkohle und Steinkohle getrennt. Welche Stellen musst du anpassen?
-3. Füge in `index.html` einen Knopf für 90 Tage hinzu. Wann nimmt `main.ts` Stunden, wann Tage?
+3. Füge in `energie.html` einen Knopf für 90 Tage hinzu. Wann nimmt `main.ts` Stunden, wann Tage?
 4. Ergänze in `auswertung.ts` den Tag mit dem höchsten Anteil von Wind und Sonne und schreibe einen Test dafür.
 5. Füge in `staedte.ts` deine Stadt hinzu, baue ihr in der Datei ihrer Weltgegend ein Wahrzeichen und führe `npm run wetter` aus. Welcher Test sagt dir, wenn etwas fehlt?
 6. Ändere in `lage.ts` die Schneehöhe, ab der alles weiß wird. Welcher Test prüft das?

@@ -4,7 +4,9 @@ Wie viel deutscher Strom kommt aus Wind und Sonne, und was passiert, wenn beides
 
 ![Die Kamera fliegt aus den Wolken zum Windrad, dann über ein Solarfeld und in die Dämmerung mit dem Strommix](docs/vorschau.webp)
 
-Auf der Wetterseite stehst du vor den Wahrzeichen von 418 Städten in 204 Ländern und Gebieten, vom Weißen Haus über das Tadsch Mahal bis zur Shibuya-Kreuzung in Tokio. Jede Stadt hat ihr eigenes Bild. Die Vorhersage bestimmt, was passiert: Es regnet, blitzt, schneit oder friert. Von dort fliegst du durch die Wolken hinauf zum Globus und in eine andere Stadt wieder hinunter.
+Auf der Startseite wählst du vor dem drehenden Globus: links Wetter, rechts Energie.
+
+Beim Wetter siehst du zuerst den Globus mit dem Wetter der ganzen Welt. Von dort fliegst du durch die Wolken hinunter in eine Stadt und stehst vor den Wahrzeichen von 418 Städten in 204 Ländern und Gebieten, vom Weißen Haus über das Tadsch Mahal bis zur Shibuya-Kreuzung in Tokio. Jede Stadt hat ihr eigenes Bild. Die Vorhersage bestimmt, was passiert: Es regnet, blitzt, schneit oder friert.
 
 ![Weißes Haus in Washington, Shibuya-Kreuzung im Regen, Tadsch Mahal am Abend, Québec im Schnee, Bungalows in der Südsee, die Chinesische Mauer, Moskau bei Nacht und der Globus mit Gradzahlen](docs/wetter.webp)
 
@@ -53,7 +55,8 @@ Auf der Wetterseite:
 
 | Eingabe | Wirkung |
 |---|---|
-| Menü oben links | Wetterlage und Tageszeit wählen |
+| Menü oben links | Wetterlage und Tageszeit wählen, zurück zur Startseite oder zur Energie |
+| Knopf oben rechts | Zwischen Globus und Stadt wechseln |
 | Ziehen oder Pfeiltasten im Bild | Umsehen, auf dem Globus drehen |
 | Mausrad oder zwei Finger | Herauszoomen zum Globus, nah an einer Stadt wieder hinein |
 | Klick auf einen Städtenamen | In diese Stadt fliegen |

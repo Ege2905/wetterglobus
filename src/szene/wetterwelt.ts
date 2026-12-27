@@ -15,6 +15,7 @@ import { Weltkarte } from "./weltkarte.ts";
 /** Bei diesem Teil des Flugs wechselt das Bild vom Boden zum Globus, mitten im Weiß der Wolken. */
 const WECHSEL = 0.5;
 const FLUGZEIT = 4.2;
+const START_ABSTAND = 3.5;
 
 /** Verbindet Bodenszene und Globus: ein Bild, eine Grafikkarte, dazwischen der Flug durch die Wolken. */
 export class Wetterwelt {
@@ -39,8 +40,10 @@ export class Wetterwelt {
   private huelle: HTMLCanvasElement;
   private schaerfe: number;
   private letzte = 0;
-  private flug = 0;
-  private flugziel: 0 | 1 = 0;
+  private flug: number;
+  private flugziel: 0 | 1;
+  /** Dreht sich der Globus von selbst? So ist er auf der Startseite zu sehen. */
+  kreist = false;
   /** Abstand, aus dem der Globus nach dem Start oder vor der Landung zu sehen ist. */
   private fern = 3;
   private ort = { name: "", laenge: 13.4, breite: 52.5 };
@@ -48,10 +51,12 @@ export class Wetterwelt {
   private wechsel = 0;
   private gebaut = "";
   private schichten: Record<Schicht, boolean> = { wolken: true, wind: true, regen: true, temperatur: false };
+  private vorgewaermt = false;
   private takt = { bilder: 0, zeit: 0 };
 
-  constructor(huelle: HTMLCanvasElement) {
+  constructor(huelle: HTMLCanvasElement, beginn: "boden" | "globus") {
     this.huelle = huelle;
+    this.flug = this.flugziel = beginn === "globus" ? 1 : 0;
     this.renderer = new THREE.WebGLRenderer({ canvas: huelle, antialias: false, powerPreference: "high-performance" });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.schaerfe = Math.min(devicePixelRatio, this.handy ? 1.25 : 1.5);
@@ -85,13 +90,23 @@ export class Wetterwelt {
     if (this.flug === 0) this.globus?.setzeOrt(this.ort.laenge, this.ort.breite);
   }
 
+  /** Weiter weg und langsam drehend, oder nah am gewählten Ort. */
+  lasseKreisen(an: boolean) {
+    this.kreist = an;
+    if (this.flug !== 1 || !this.globus) return;
+    this.globus.setzeAbstand(an ? START_ABSTAND : 3, false);
+    if (!an) this.globus.schaueAuf(this.ort.laenge, this.ort.breite);
+  }
+
   zeigeSchicht(schicht: Schicht, an: boolean) {
     this.schichten[schicht] = an;
     this.globus?.zeigeSchicht(schicht, an);
   }
 
   get ansicht(): "boden" | "globus" | null {
-    return this.flug !== this.flugziel ? null : this.flug === 0 ? "boden" : "globus";
+    if (this.flug !== this.flugziel) return null;
+    if (this.flug === 0) return "boden";
+    return this.globus ? "globus" : null;
   }
 
   fliege(ziel: "boden" | "globus") {
@@ -100,7 +115,12 @@ export class Wetterwelt {
     this.flugziel = neu;
     this.beiWechsel(null);
     this.fern = neu ? 3 : (this.globus?.abstand ?? 3);
-    if (neu === 0) return this.globus?.schaueAuf(this.ort.laenge, this.ort.breite);
+    if (neu === 0) this.globus?.schaueAuf(this.ort.laenge, this.ort.breite);
+    else this.holeGlobus();
+  }
+
+  /** Lädt den Globus einmal. Klappt es nicht, geht es zum Boden. */
+  holeGlobus() {
     this.laedt ??= this.ladeGlobus().catch((fehler: unknown) => {
       this.laedt = null;
       this.flugziel = 0;
@@ -129,6 +149,7 @@ export class Wetterwelt {
     this.globus = globus;
     this.passeAn();
     globus.bewege(0, true); // Kamera schon jetzt richtig stellen
+    if (this.flug === 1) this.beiWechsel("globus");
   }
 
   passeAn() {
@@ -171,9 +192,18 @@ export class Wetterwelt {
       this.globuslinse.setze("uWeiss", 1 - weich(strecke(weiter, 0, 0.5)));
       if (this.flug < 1) this.globus.setzeAbstand(1.04 + (this.fern - 1.04) * weich(weiter) ** 1.5, true);
       this.renderer.toneMappingExposure = 0.92;
+      if (this.kreist && this.flug === 1 && !ruhig) this.globus.drehe(-dt * 9, 0);
       this.globus.bewege(dt, ruhig);
       this.globusbild.render(dt);
       if (this.flug === 1) this.nachGlobus();
+    } else {
+      // Beim Start am Globus: Solange er lädt, wird die Landschaft einmal unsichtbar gezeichnet. Dann ruckelt die erste Landung nicht.
+      if (!this.vorgewaermt) {
+        this.vorgewaermt = true;
+        this.boden.zeichne(this.renderer, 0, ruhig, 0);
+        this.bodenbild.render(0);
+      }
+      return;
     }
     this.huelle.dataset.bereit = "";
   }

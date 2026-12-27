@@ -96,7 +96,6 @@ export class Kapitel {
     setze(3, weich(strecke(mix, 0.06, 0.2)));
     this.wind.enthuelle(fest ? 1 : strecke(wind, 0.2, 0.62));
     this.sonne.enthuelle(fest ? 1 : strecke(sonne, 0.2, 0.62));
-    document.body.classList.toggle("unterwegs", auftakt > 0.2);
     if (mix > 0) this.laufe(this.zeitlauf(mix));
 
     if (this.landschaft) {

@@ -14,6 +14,13 @@
   color-scheme: dark;
 }
 
+/* Weicher Übergang zwischen Startseite und Energie. Ältere Browser wechseln einfach direkt. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
 *,
 *::before,
 *::after {
@@ -161,16 +168,6 @@ main[aria-busy="true"] :is(figure, .mixraster) {
   font: 400 1.4rem/1 "Bodoni Moda Variable", serif;
   letter-spacing: -0.02em;
   text-decoration: none;
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity 0.4s,
-    visibility 0.4s;
-}
-
-.unterwegs .heimweg {
-  opacity: 1;
-  visibility: visible;
 }
 
 .zeitraum {
@@ -274,9 +271,18 @@ main[aria-busy="true"] :is(figure, .mixraster) {
   letter-spacing: -0.04em;
 }
 
-.zumwetter {
-  width: fit-content;
+.wege {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.auftakt .wege {
   font-size: 1.1875rem;
+}
+
+/* Am Handy ist oben kein Platz für den Link zur Startseite, dafür steht er im Text. */
+.nur-schmal {
+  display: none;
 }
 
 .laengen {
@@ -675,6 +681,10 @@ footer {
 
   .heimweg {
     display: none;
+  }
+
+  .nur-schmal {
+    display: inline;
   }
 
   .zeitraum {

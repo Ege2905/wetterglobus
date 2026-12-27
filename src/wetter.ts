@@ -12,7 +12,7 @@ import type { Sonnenstand } from "./szene/bodenszene.ts";
 import type { Schicht } from "./szene/globus.ts";
 import { verbindeSuche } from "./stadtsuche.ts";
 import { Stundentabelle } from "./stundentabelle.ts";
-import { himmelsrichtung } from "./szene/weltkarte.ts";
+import { findeLand, himmelsrichtung, type Land } from "./szene/weltkarte.ts";
 import { szeneAus, vorlagen } from "./szene/wetterlage.ts";
 import type { Wetterwelt } from "./szene/wetterwelt.ts";
 import { html } from "./svg.ts";
@@ -293,9 +293,8 @@ verbindeSuche<Wetterort>($<HTMLInputElement>("suche"), $("treffer"), {
   waehle: (ziel) => void fliegeNach(ziel),
 });
 
-/** Zeigt Land und Wetter an einem Punkt des Globus. Die Stelle geht von -1 bis 1. */
-function zeigePunkt(x: number, y: number) {
-  const treffer = welt?.globus?.trifft(x, y);
+/** Zeigt Land und Wetter an einem Punkt des Globus. */
+function zeigePunkt(treffer: { laenge: number; breite: number; land: Land | null } | null | undefined) {
   if (!treffer || !welt?.karte) return;
   const w = welt.karte.wetterBei(treffer.laenge, treffer.breite);
   welt.globus!.markiere(treffer.land);
@@ -315,14 +314,38 @@ function zeigePunkt(x: number, y: number) {
   );
 }
 
-/** Blendet um, was zur Ansicht gehört. Während des Flugs ist nur das Bild zu sehen. */
+/** Auf der Startseite stehen nur die beiden Knöpfe vor dem Globus. `#wetter` in der Adresse öffnet das Wetter, so geht auch „Zurück“ im Browser. */
+const amStart = () => location.hash !== "#wetter";
+
+function zeigeStart() {
+  const start = amStart();
+  document.title = start ? "Energie und Wetter" : "Wetter";
+  document.body.classList.toggle("start", start);
+  $("startansicht").classList.toggle("weg-geblendet", !start);
+  leinwand.inert = start;
+  if (start) {
+    oeffneMenue(false);
+    flugziel = null;
+    welt?.fliege("globus");
+  }
+  welt?.lasseKreisen(start);
+  zeigeAnsicht(welt ? welt.ansicht : "boden");
+}
+addEventListener("hashchange", zeigeStart);
+
+/** Blendet um, was zur Ansicht gehört. Während des Flugs und auf der Startseite ist nur das Bild zu sehen. */
 function zeigeAnsicht(ansicht: "boden" | "globus" | null) {
+  if (amStart()) {
+    // Auf dem Weg vom Boden kommt der Globus erst jetzt an.
+    if (ansicht === "globus") welt?.lasseKreisen(true);
+    ansicht = null;
+  }
   $("bodenansicht").classList.toggle("weg-geblendet", ansicht !== "boden");
   $("globusansicht").hidden = false;
   $("globusansicht").classList.toggle("weg-geblendet", ansicht !== "globus");
   $<HTMLButtonElement>("flug").disabled = ansicht === null;
   if (ansicht === null) return;
-  $("flug").textContent = ansicht === "boden" ? "Zum Globus" : "Zurück zum Ort";
+  $("flug").textContent = ansicht === "boden" ? "Zum Globus" : `Nach ${ort?.name ?? "Berlin"}`;
   leinwand.setAttribute(
     "aria-label",
     ansicht === "boden"
@@ -332,7 +355,10 @@ function zeigeAnsicht(ansicht: "boden" | "globus" | null) {
   if (ansicht === "globus" && welt?.karte) {
     $("globuszeit").textContent = `Berechnetes Wetter für ${deutscheZeit(welt.karte.stand.zeit)}`;
     $("gfsstand").textContent = `, Lauf vom ${datumUhrzeit(welt.karte.stand.lauf)}`;
-    if (!$("punkt").childElementCount) zeigePunkt(0, 0);
+    if (!$("punkt").childElementCount) {
+      const { laenge, breite } = ort ?? wetterorte[0];
+      zeigePunkt({ laenge, breite, land: findeLand(welt.karte.laender, laenge, breite) });
+    }
   }
 }
 $("flug").addEventListener("click", () => welt?.fliege(welt.ansicht === "globus" ? "boden" : "globus"));
@@ -388,7 +414,7 @@ const loslassen = (e: PointerEvent) => {
   if (e.type === "pointerup" && gezogen < 6 && welt?.ansicht === "globus") {
     const stadt = schilder?.stadtBei(e.clientX, e.clientY);
     if (stadt) void fliegeNach(stadt);
-    else zeigePunkt(...stelle(e));
+    else zeigePunkt(welt.globus!.trifft(...stelle(e)));
   }
   finger.delete(e.pointerId);
 };
@@ -408,7 +434,7 @@ leinwand.addEventListener("keydown", (e) => {
     else welt?.boden.schaue(-x * 0.12, y * 0.08);
   } else if (e.key === "-") zoome(1.25);
   else if (e.key === "+") zoome(0.8);
-  else if (e.key === "Enter" && globus) zeigePunkt(0, 0);
+  else if (e.key === "Enter" && globus) zeigePunkt(welt!.globus!.trifft(0, 0));
   else return;
   e.preventDefault();
 });
@@ -418,7 +444,7 @@ leinwand.addEventListener("keydown", (e) => {
 async function ladeWelt() {
   try {
     const { Wetterwelt } = await import("./szene/wetterwelt.ts");
-    welt = new Wetterwelt(leinwand);
+    welt = new Wetterwelt(leinwand, "globus");
     welt.beiWechsel = zeigeAnsicht;
     welt.beiFehler = (fehler) => {
       console.error(fehler);
@@ -439,6 +465,8 @@ async function ladeWelt() {
     if (ort) welt.setzeOrt(ort);
     welt.nachGlobus = zeichneSchilder;
     zeige();
+    zeigeStart();
+    welt.holeGlobus();
   } catch (fehler) {
     console.warn("Die Landschaft kann hier nicht gezeichnet werden.", fehler);
     ohneBild();
@@ -450,13 +478,14 @@ function ohneBild() {
   welt = null;
   leinwand.remove();
   document.body.classList.add("ohne-bild");
-  zeigeAnsicht("boden");
+  zeigeStart();
   $("flug").hidden = true;
   $("burger").hidden = false;
   meldeFehler("Dieses Gerät kann die 3D-Landschaft nicht zeichnen. Die Vorhersage funktioniert trotzdem.");
 }
 
 async function starte() {
+  if (!amStart()) zeigeStart();
   void ladeWelt();
   const fern = [...new Set(wetterorte.map((o) => o.land))].filter((land) => land !== "Deutschland").sort((a, b) => a.localeCompare(b, "de"));
   const inLand = (land: string) => wetterorte.filter((o) => o.land === land).map(({ name }) => html("option", {}, name));
