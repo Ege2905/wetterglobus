@@ -53,3 +53,7 @@
   font-size: 0.8125rem;
   white-space: pre-wrap;
 }
+
+.text address {
+  font-style: normal;
+}
