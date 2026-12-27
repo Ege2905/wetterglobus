@@ -113,7 +113,7 @@ export class Globusschilder {
     }
     // Auf iPhones ragt das Bild über den Bildschirm hinaus. Gerechnet wird ab der Ecke des Bildes.
     const bild = this.huelle.getBoundingClientRect();
-    const belegt: Kasten[] = [...document.querySelectorAll("#globusansicht .ort > *, #legende, #schichten, #ebenen, #suchfeld, #lupe, #standort, #burger")]
+    const belegt: Kasten[] = [...document.querySelectorAll("#globusansicht .ort > *, #legende, #schichten, #ebenen, #suchfeld, #lupe, #standort, #burger, #logo")]
       .filter((e) => getComputedStyle(e).visibility === "visible") // Ein zugeklapptes Fach verdeckt nichts.
       .map((e) => {
         const r = e.getBoundingClientRect();
