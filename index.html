@@ -27,6 +27,7 @@
       <button type="button" id="burger" class="burger" aria-expanded="false" aria-controls="menue">
         <span class="unsichtbar" data-en="Menu">Menü</span><i></i><i></i><i></i>
       </button>
+      <canvas id="logo" class="logo" role="img" aria-label="Logo von GLBES" data-en-aria-label="GLBES logo"></canvas>
       <div id="suchfeld" class="suche" hidden>
         <label class="unsichtbar" for="suche" data-en="Search for a city and fly there">Stadt suchen und hinfliegen</label>
         <input id="suche" type="text" role="combobox" aria-expanded="false" aria-controls="treffer" aria-autocomplete="list" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="Stadt oder Land suchen" data-en-placeholder="Search city or country" />
@@ -131,7 +132,6 @@
       <section id="globusansicht" class="globusansicht" aria-labelledby="globustitel" hidden>
         <div id="schilder" class="schilder" aria-hidden="true"></div>
         <div class="ort">
-          <canvas id="logo" class="logo" role="img" aria-label="Logo von GLBES" data-en-aria-label="GLBES logo"></canvas>
           <h2 id="globustitel" class="gross" data-en="World weather">Wetter weltweit</h2>
           <p class="projekt"><span data-en="A project by">Ein Projekt von</span> <a href="https://ege-dugan.vercel.app/" target="_blank" rel="noopener">Ege Dugan</a></p>
           <p id="globuszeit" class="leise"></p>
