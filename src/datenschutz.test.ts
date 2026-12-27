@@ -7,5 +7,5 @@ const lies = (pfad: string) => readFileSync(new URL(`../${pfad}`, import.meta.ur
 it("nennt jeden Dienst, den der Browser fragen darf", () => {
   const dienste = [.../connect-src ([^;]+)/.exec(lies("vercel.json"))![1].matchAll(/https:\/\/(?:[\w-]+\.)*([\w-]+\.\w+)/g)].map((t) => t[1]);
   expect(dienste).toContain("open-meteo.com");
-  for (const dienst of dienste) expect(lies("datenschutz/index.html")).toContain(dienst);
+  for (const seite of ["datenschutz/index.html", "en/privacy/index.html"]) for (const dienst of dienste) expect(lies(seite)).toContain(dienst);
 });

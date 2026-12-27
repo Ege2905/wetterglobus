@@ -40,9 +40,11 @@ const sekunden = (wert: unknown) => {
 export function leseWarnungen(antwort: unknown, jetzt: number): Warnung[] {
   const alarme = (antwort as { alerts?: unknown } | null)?.alerts;
   if (!Array.isArray(alarme)) throw new Error("Bright Sky hat ein unbekanntes Format geliefert");
+  const englisch = (titel: string, inhalt: string) => (titel && inhalt ? { englisch: { titel, text: inhalt } } : {});
   return (alarme as Record<string, unknown>[]).slice(0, 50).map((a) => ({
     titel: text(a.headline_de, 300),
     text: text(a.description_de, 10_000),
+    ...englisch(text(a.headline_en, 300), text(a.description_en, 10_000)),
     ereignis: text(a.event_de, 200),
     code: typeof a.event_code === "number" ? a.event_code : 0,
     von: sekunden(a.onset) ?? sekunden(a.effective) ?? jetzt,

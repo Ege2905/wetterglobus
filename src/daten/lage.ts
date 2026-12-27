@@ -1,15 +1,16 @@
+import { t } from "../sprache.ts";
 import type { Ortswetter, Warnung } from "./orte.ts";
 
 /** Die Wetterlagen, die die Bodenszene zeigen kann. */
 export const lagen = [
-  { id: "klar", name: "Klar" },
-  { id: "wolkig", name: "Wolkig" },
-  { id: "bedeckt", name: "Bedeckt" },
-  { id: "nebel", name: "Nebel" },
-  { id: "regen", name: "Regen" },
-  { id: "gewitter", name: "Gewitter" },
-  { id: "schnee", name: "Schnee" },
-  { id: "eis", name: "Glatteis" },
+  { id: "klar", name: t("Klar", "Clear") },
+  { id: "wolkig", name: t("Wolkig", "Partly cloudy") },
+  { id: "bedeckt", name: t("Bedeckt", "Overcast") },
+  { id: "nebel", name: t("Nebel", "Fog") },
+  { id: "regen", name: t("Regen", "Rain") },
+  { id: "gewitter", name: t("Gewitter", "Thunderstorm") },
+  { id: "schnee", name: t("Schnee", "Snow") },
+  { id: "eis", name: t("Glatteis", "Black ice") },
 ] as const;
 export type Lage = (typeof lagen)[number]["id"];
 
@@ -21,16 +22,17 @@ export const warntVorGlaette = (warnungen: Warnung[], zeit: number) =>
 
 /** Übersetzt die internationalen Wettercodes (WMO) in Text. */
 export function codeText(code: number): string {
-  const texte: [number, string][] = [
-    [0, "Klar"], [1, "Meist klar"], [2, "Wolkig"], [3, "Bedeckt"], [45, "Nebel"], [48, "Nebel mit Raureif"],
-    [51, "Leichter Nieselregen"], [53, "Nieselregen"], [55, "Starker Nieselregen"],
-    [56, "Gefrierender Nieselregen"], [57, "Gefrierender Nieselregen"],
-    [61, "Leichter Regen"], [63, "Regen"], [65, "Starker Regen"], [66, "Gefrierender Regen"], [67, "Gefrierender Regen"],
-    [71, "Leichter Schneefall"], [73, "Schneefall"], [75, "Starker Schneefall"], [77, "Schneegriesel"],
-    [80, "Leichte Schauer"], [81, "Schauer"], [82, "Heftige Schauer"], [85, "Schneeschauer"], [86, "Starke Schneeschauer"],
-    [95, "Gewitter"], [96, "Gewitter mit Hagel"], [99, "Gewitter mit Hagel"],
+  const texte: [number, string, string][] = [
+    [0, "Klar", "Clear"], [1, "Meist klar", "Mostly clear"], [2, "Wolkig", "Partly cloudy"], [3, "Bedeckt", "Overcast"], [45, "Nebel", "Fog"], [48, "Nebel mit Raureif", "Freezing fog"],
+    [51, "Leichter Nieselregen", "Light drizzle"], [53, "Nieselregen", "Drizzle"], [55, "Starker Nieselregen", "Heavy drizzle"],
+    [56, "Gefrierender Nieselregen", "Freezing drizzle"], [57, "Gefrierender Nieselregen", "Freezing drizzle"],
+    [61, "Leichter Regen", "Light rain"], [63, "Regen", "Rain"], [65, "Starker Regen", "Heavy rain"], [66, "Gefrierender Regen", "Freezing rain"], [67, "Gefrierender Regen", "Freezing rain"],
+    [71, "Leichter Schneefall", "Light snow"], [73, "Schneefall", "Snow"], [75, "Starker Schneefall", "Heavy snow"], [77, "Schneegriesel", "Snow grains"],
+    [80, "Leichte Schauer", "Light showers"], [81, "Schauer", "Showers"], [82, "Heftige Schauer", "Violent showers"], [85, "Schneeschauer", "Snow showers"], [86, "Starke Schneeschauer", "Heavy snow showers"],
+    [95, "Gewitter", "Thunderstorm"], [96, "Gewitter mit Hagel", "Thunderstorm with hail"], [99, "Gewitter mit Hagel", "Thunderstorm with hail"],
   ];
-  return texte.find(([nummer]) => nummer === code)?.[1] ?? "Unbekannt";
+  const [, deutsch, englisch] = texte.find(([nummer]) => nummer === code) ?? [0, "Unbekannt", "Unknown"];
+  return t(deutsch, englisch);
 }
 
 /** Wettercode als Symbol. Nachts steht der Mond statt der Sonne. */

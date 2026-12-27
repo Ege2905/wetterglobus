@@ -10,8 +10,13 @@
   padding: 1.75rem clamp(1.25rem, 4vw, 3rem) 5rem;
 }
 
-.text > a {
-  justify-self: start;
+.text nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.text nav a {
   padding-block: 0.35rem;
 }
 

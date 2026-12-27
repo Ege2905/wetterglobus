@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { anschriftZeilen, mitImpressum } from "../skripte/impressum.ts";
 
 const lies = (pfad: string) => readFileSync(new URL(`../${pfad}`, import.meta.url), "utf8");
-const verweisend = ["index.html", "datenschutz/index.html", "lizenzen/index.html"];
+const verweisend = ["index.html", "datenschutz/index.html", "lizenzen/index.html", "en/privacy/index.html", "en/licenses/index.html"];
 
 describe("Impressum", () => {
   it("trennt die Anschrift an Komma und Umbruch", () => {
@@ -27,11 +27,12 @@ describe("Impressum", () => {
   });
 
   it.each(verweisend)("verweist in %s nur mit Anschrift auf das Impressum", (pfad) => {
-    expect(mitImpressum(lies(pfad), ["Musterweg 1", "12345 Musterstadt"])).toMatch(/href="[./]+\/impressum\/"/);
-    expect(mitImpressum(lies(pfad), undefined)).not.toMatch(/impressum/i);
+    expect(mitImpressum(lies(pfad), ["Musterweg 1", "12345 Musterstadt"])).toMatch(/href="[./]+\/(impressum|legal-notice)\/"/);
+    expect(mitImpressum(lies(pfad), undefined)).not.toMatch(/impressum|legal-notice/i);
   });
 
-  it("bittet Suchmaschinen, das Impressum nicht aufzunehmen", () => {
-    expect(lies("impressum/index.html")).toContain('name="robots" content="noindex');
+  it.each(["impressum/index.html", "en/legal-notice/index.html"])("nennt in %s die Anschrift und bittet Suchmaschinen, sie nicht aufzunehmen", (pfad) => {
+    expect(lies(pfad)).toContain("<!--anschrift-->");
+    expect(lies(pfad)).toContain('name="robots" content="noindex');
   });
 });

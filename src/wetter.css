@@ -168,7 +168,8 @@
   margin: 0 0 0 -0.6rem;
 }
 
-/* Bei offenem Menü lägen sie über dessen Text. */
+/* Bei offenem Menü lägen sie und ihr Schatten über dessen Text. */
+.stadt:has(.burger[aria-expanded="true"])::before,
 .stadt:has(.burger[aria-expanded="true"]) .zeichen {
   display: none;
 }
@@ -262,6 +263,10 @@
 .lagen button[aria-pressed="true"] {
   background: var(--perle);
   color: var(--nacht);
+}
+
+.sprachen button {
+  flex: 1;
 }
 
 .menue > a,

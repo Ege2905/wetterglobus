@@ -1,5 +1,6 @@
 import { codeText, symbol } from "./daten/lage.ts";
 import { ganz } from "./format.ts";
+import { t } from "./sprache.ts";
 import { html } from "./svg.ts";
 
 export type Stunde = { zeit: number; code: number | null; temperatur: number | null; nacht: boolean; glatt: boolean };
@@ -35,19 +36,19 @@ export class Stundentabelle {
       if (i < jetzt) return;
       if (i === jetzt || tag(zeit) !== tag(stunden[i - 1].zeit))
         tage.push(html("tbody", { role: "rowgroup" }, html("tr", { class: "tag", role: "row" }, html("th", { colspan: 3, scope: "rowgroup", role: "rowheader" }, tag(zeit)))));
-      const text = glatt ? "Glatteis" : codeText(code ?? -1);
+      const text = glatt ? t("Glatteis", "Black ice") : codeText(code ?? -1);
       const zeile = html(
         "tr",
         { "data-zeile": i, role: "row" },
-        html("th", { scope: "row", role: "rowheader" }, i === jetzt ? "Jetzt" : uhr(zeit)),
+        html("th", { scope: "row", role: "rowheader" }, i === jetzt ? t("Jetzt", "Now") : uhr(zeit)),
         html("td", { role: "cell", title: text }, html("span", { role: "img", "aria-label": text }, glatt ? "🧊" : symbol(code, nacht))),
         html("td", { role: "cell" }, temperatur === null ? "–" : `${ganz(temperatur)}°`),
       );
       this.zeilen[i] = zeile;
       tage.at(-1)!.append(zeile);
     });
-    const kopf = html("thead", { class: "unsichtbar", role: "rowgroup" }, html("tr", { role: "row" }, ...["Uhrzeit", "Wetter", "Temperatur"].map((t) => html("th", { scope: "col", role: "columnheader" }, t))));
-    this.huelle.replaceChildren(html("table", { role: "table", "aria-label": "Vorhersage je Stunde" }, kopf, ...tage));
+    const kopf = html("thead", { class: "unsichtbar", role: "rowgroup" }, html("tr", { role: "row" }, ...[t("Uhrzeit", "Time"), t("Wetter", "Weather"), t("Temperatur", "Temperature")].map((titel) => html("th", { scope: "col", role: "columnheader" }, titel))));
+    this.huelle.replaceChildren(html("table", { role: "table", "aria-label": t("Vorhersage je Stunde", "Hourly forecast") }, kopf, ...tage));
     this.huelle.scrollTo(0, 0);
   }
 
