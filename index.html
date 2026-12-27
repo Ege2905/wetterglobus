@@ -7,6 +7,17 @@
     <meta name="description" content="Das Wetter der Welt auf einem Globus und Strom aus Wind und Sonne in Deutschland, mit echten Daten." />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <title>Energie und Wetter</title>
+    <script>
+      // Wer von der anderen Seite herfliegt, startet in den Wolken. Das muss vor dem ersten Bild feststehen.
+      try {
+        if (sessionStorage.getItem("anflug")) {
+          sessionStorage.removeItem("anflug");
+          const { classList } = document.documentElement;
+          classList.add("anflug");
+          setTimeout(() => classList.contains("anflug") && classList.add("angekommen"), 8000); // Falls das Bild hängt
+        }
+      } catch {}
+    </script>
   </head>
   <body class="wetterseite start">
     <canvas id="landschaft" tabindex="0" role="application" aria-label="Landschaft im gewählten Wetter. Pfeiltasten zum Umsehen, Minus zum Globus."></canvas>

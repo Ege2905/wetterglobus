@@ -23,6 +23,7 @@ export type Wetterlage = {
 
 /** So lange sinkt die Kamera, wenn man vom Globus kommt, in Sekunden. */
 const ANFLUGZEIT = 3;
+const AUFSTIEGZEIT = 2;
 
 /** Die Landschaft im Hintergrund. Sie folgt dem Scrollen und den Daten immer etwas verzögert. */
 export class Landschaft {
@@ -45,6 +46,8 @@ export class Landschaft {
   private anflug = 0;
   private vorlauf = 0;
   private beiSicht: () => void = () => {};
+  /** Läuft beim Aufstieg zum Globus, sobald die Kamera oben ist. */
+  private beiOben: (() => void) | null = null;
   private schaerfe: number;
   /** Wahr, solange der Schlussteil das Bild ganz verdeckt. Dann wird nichts gezeichnet. */
   verdeckt = false;
@@ -97,6 +100,19 @@ export class Landschaft {
     this.anflug = 1;
     this.vorlauf = 4;
     this.beiSicht = beiSicht;
+  }
+
+  /** Steigt von der aktuellen Stelle durch die Wolken auf. */
+  steigeAuf(): Promise<void> {
+    this.vorlauf = 0;
+    this.verdeckt = false;
+    return new Promise((fertig) => (this.beiOben = fertig));
+  }
+
+  /** Wieder an der Stelle, die zum Scrollen passt. */
+  lande() {
+    this.beiOben = null;
+    this.anflug = 0;
   }
 
   setzeLage(lage: Wetterlage) {
@@ -158,6 +174,9 @@ export class Landschaft {
     // Die ersten Bilder dauern lange, weil die Grafikkarte noch lädt. Erst danach geht es los.
     if (this.vorlauf > 0) {
       if (--this.vorlauf === 0) this.beiSicht();
+    } else if (this.beiOben) {
+      this.anflug = Math.min(1, this.anflug + dt / AUFSTIEGZEIT);
+      if (this.anflug === 1) this.beiOben();
     } else this.anflug = Math.max(0, this.anflug - dt / ANFLUGZEIT);
     const hoch = this.anflug ** 3; // Schnell hinein, sanft abgebremst
     this.kamera.position.set(pose.ort[0], pose.ort[1] + 1500 * hoch, pose.ort[2] + 500 * hoch);

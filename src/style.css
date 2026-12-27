@@ -54,7 +54,7 @@ body {
   opacity: 1;
 }
 
-/* ---- Flug vom Globus zur Energie ---- */
+/* ---- Flug zwischen Globus und Energie ---- */
 
 /* Beide Seiten zeigen beim Wechsel dieselben Wolkenfarben, deshalb sieht man keinen Schnitt. */
 :is(.taucht, .anflug) body::after {
@@ -80,7 +80,12 @@ body {
   transition: none;
 }
 
-.anflug :is(.leiste, main) {
+.taucht :is(.leiste, main) {
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+.anflug :is(.leiste, .burger, .flug, .meldung, main) {
   opacity: 0;
 }
 
@@ -89,7 +94,7 @@ body {
   transition: opacity 1.3s;
 }
 
-.angekommen :is(.leiste, main) {
+.angekommen :is(.leiste, .burger, .flug, .meldung, main) {
   opacity: 1;
   transition: opacity 1.1s 1.7s;
 }

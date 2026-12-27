@@ -8,13 +8,13 @@
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <title>Energie</title>
     <script>
-      // Wer vom Globus kommt, startet in den Wolken. Das muss vor dem ersten Bild feststehen.
+      // Wer von der anderen Seite herfliegt, startet in den Wolken. Das muss vor dem ersten Bild feststehen.
       try {
         if (sessionStorage.getItem("anflug")) {
           sessionStorage.removeItem("anflug");
           const { classList } = document.documentElement;
           classList.add("anflug");
-          setTimeout(() => classList.add("angekommen"), 8000); // Falls die Landschaft hängt
+          setTimeout(() => classList.contains("anflug") && classList.add("angekommen"), 8000); // Falls das Bild hängt
         }
       } catch {}
     </script>

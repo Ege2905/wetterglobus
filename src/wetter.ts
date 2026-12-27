@@ -12,6 +12,7 @@ import type { Sonnenstand } from "./szene/bodenszene.ts";
 import type { Schicht } from "./szene/globus.ts";
 import { verbindeSuche } from "./stadtsuche.ts";
 import { Stundentabelle } from "./stundentabelle.ts";
+import { beiRueckkehr, fliegeZu, kommtAn, willFliegen, zeigeInhalt } from "./flug.ts";
 import { findeGebiet, type Gebiet } from "./szene/gebiete.ts";
 import { himmelsrichtung } from "./szene/weltkarte.ts";
 import { szeneAus, vorlagen } from "./szene/wetterlage.ts";
@@ -340,38 +341,25 @@ addEventListener("hashchange", zeigeStart);
 
 // ---- Flug zur Energie-Seite ----
 
-$("zurenergie").addEventListener("click", async (e) => {
-  // Neuer Tab, wenig Bewegung oder keine Grafikkarte: Dann ist es ein normaler Link.
-  if (e.ctrlKey || e.metaKey || e.shiftKey || !welt || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+$("zurenergie").addEventListener("click", (e) => {
+  const bild = welt;
+  if (!bild || !willFliegen(e)) return;
   e.preventDefault();
-  const ziel = ($("zurenergie") as HTMLAnchorElement).href;
-  // Lädt der Globus noch, beginnt der Flug erst in den Wolken.
-  if (welt.ansicht === "globus") document.documentElement.classList.add("taucht");
   $("startansicht").classList.add("weg-geblendet");
   void import("./szene/landschaft.ts"); // Schon während des Flugs laden
-  // Bleibt das Bild stehen, geht es trotzdem weiter.
-  await Promise.race([welt.tauche(), new Promise((weiter) => setTimeout(weiter, 5000))]);
-  try {
-    sessionStorage.setItem("anflug", "1");
-  } catch {
-    // Ohne Speicher erscheint die Seite ohne Anflug.
-  }
-  location.href = ziel;
+  // Lädt der Globus noch, beginnt der Flug erst in den Wolken.
+  void fliegeZu(($("zurenergie") as HTMLAnchorElement).href, () => bild.tauche(), bild.ansicht === "globus");
 });
-// „Zurück“ holt die Seite so wieder, wie man sie verlassen hat, also mitten in den Wolken.
-addEventListener("pageshow", (e) => {
-  if (!e.persisted) return;
-  document.documentElement.classList.remove("taucht");
-  zeigeStart();
-});
+beiRueckkehr(zeigeStart);
 
 /** Blendet um, was zur Ansicht gehört. Während des Flugs und auf der Startseite ist nur das Bild zu sehen. */
 function zeigeAnsicht(ansicht: "boden" | "globus" | null) {
   if (amStart()) {
     // Auf dem Weg vom Boden kommt der Globus erst jetzt an.
     if (ansicht === "globus") welt?.lasseKreisen(true);
-    ansicht = null;
   }
+  if (ansicht === "globus" && kommtAn()) welt?.taucheAuf(zeigeInhalt);
+  if (amStart()) ansicht = null;
   $("bodenansicht").classList.toggle("weg-geblendet", ansicht !== "boden");
   $("globusansicht").hidden = false;
   $("globusansicht").classList.toggle("weg-geblendet", ansicht !== "globus");
@@ -515,6 +503,7 @@ function ohneBild() {
   welt = null;
   leinwand.remove();
   document.body.classList.add("ohne-bild");
+  zeigeInhalt();
   zeigeStart();
   $("flug").hidden = true;
   $("burger").hidden = false;

@@ -17,6 +17,7 @@ const WECHSEL = 0.5;
 const FLUGZEIT = 4.2;
 const START_ABSTAND = 3.5;
 const TAUCHZEIT = 2;
+const AUFTAUCHZEIT = 3;
 
 const DEUTSCHLAND = { laenge: 10.4, breite: 51.2 };
 
@@ -54,8 +55,8 @@ export class Wetterwelt {
   private wechsel = 0;
   private gebaut = "";
   private schichten: Record<Schicht, boolean> = { wolken: true, wind: true, regen: true, temperatur: false };
-  /** Der Sturzflug zur Energie-Seite: wo er beginnt und wie weit er ist. */
-  private tauchgang: { t: number; abstand: number; laenge: number; breite: number; fertig: () => void } | null = null;
+  /** Der Sturzflug zur Energie-Seite oder zurück. `t` ist 0 weit draußen und 1 kurz über Deutschland. */
+  private tauchgang: { t: number; hinein: boolean; vorlauf: number; abstand: number; laenge: number; breite: number; fertig: () => void } | null = null;
   private vorgewaermt = false;
   private takt = { bilder: 0, zeit: 0 };
 
@@ -101,19 +102,30 @@ export class Wetterwelt {
     if (this.ansicht !== "globus" || !globus || this.ruhig.matches) return Promise.resolve();
     const { zl, zb } = globus.mitte;
     return new Promise((fertig) => {
-      this.tauchgang = { t: 0, abstand: globus.abstand, laenge: zl, breite: zb, fertig };
+      this.tauchgang = { t: 0, hinein: true, vorlauf: 0, abstand: globus.abstand, laenge: zl, breite: zb, fertig };
     });
+  }
+
+  /** Der Rückweg: beginnt kurz über Deutschland und zoomt heraus. `beiSicht` läuft, sobald das Bild flüssig steht. */
+  taucheAuf(beiSicht: () => void) {
+    const { globus } = this;
+    if (!globus || this.ruhig.matches) return beiSicht();
+    const { laenge, breite } = this.ort;
+    this.tauchgang = { t: 1, hinein: false, vorlauf: 4, abstand: this.kreist ? START_ABSTAND : 3, laenge, breite, fertig: beiSicht };
   }
 
   private taucheWeiter(dt: number, globus: Globus) {
     const flug = this.tauchgang!;
-    flug.t = Math.min(1, flug.t + dt / TAUCHZEIT);
+    if (flug.hinein) flug.t = Math.min(1, flug.t + dt / TAUCHZEIT);
+    else if (flug.vorlauf === 0) flug.t = Math.max(0, flug.t - dt / AUFTAUCHZEIT);
+    else if (--flug.vorlauf === 0) flug.fertig(); // Die ersten Bilder dauern lange, sie bleiben in den Wolken.
     const dreh = weich(strecke(flug.t, 0, 0.75));
     const weg = ((((DEUTSCHLAND.laenge - flug.laenge + 180) % 360) + 360) % 360) - 180;
     globus.setzeOrt(flug.laenge + weg * dreh, flug.breite + (DEUTSCHLAND.breite - flug.breite) * dreh);
     // Die Höhe schrumpft in gleichen Zeiten um den gleichen Faktor. So wirkt der Zoom gleichmäßig.
     globus.setzeAbstand(1 + (flug.abstand - 1) * (0.05 / (flug.abstand - 1)) ** (flug.t ** 1.8), true);
-    if (flug.t === 1) flug.fertig();
+    if (flug.hinein && flug.t === 1) flug.fertig();
+    if (!flug.hinein && flug.t === 0) this.tauchgang = null;
   }
 
   /** Weiter weg und langsam drehend, oder nah am gewählten Ort. */

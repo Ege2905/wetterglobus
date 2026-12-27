@@ -4,7 +4,7 @@ Wie viel deutscher Strom kommt aus Wind und Sonne, und was passiert, wenn beides
 
 ![Die Kamera fliegt aus den Wolken zum Windrad, dann über ein Solarfeld und in die Dämmerung mit dem Strommix](docs/vorschau.webp)
 
-Auf der Startseite wählst du vor dem drehenden Globus: links Wetter, rechts Energie. Zur Energie stürzt die Kamera vom Globus durch die Wolken und hält über der Wolkendecke.
+Auf der Startseite wählst du vor dem drehenden Globus: links Wetter, rechts Energie. Zur Energie stürzt die Kamera vom Globus durch die Wolken und hält über der Wolkendecke, zurück geht es genauso.
 
 Beim Wetter siehst du zuerst den Globus mit dem Wetter der ganzen Welt. Von dort fliegst du durch die Wolken hinunter in eine Stadt und stehst vor den Wahrzeichen von 418 Städten in 204 Ländern und Gebieten, vom Weißen Haus über das Tadsch Mahal bis zur Shibuya-Kreuzung in Tokio. Jede Stadt hat ihr eigenes Bild. Die Vorhersage bestimmt, was passiert: Es regnet, blitzt, schneit oder friert.
 

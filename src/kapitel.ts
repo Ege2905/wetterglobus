@@ -1,5 +1,6 @@
 import { anteil, type Mix } from "./daten/auswertung.ts";
 import { STUNDE } from "./daten/zeit.ts";
+import { beiRueckkehr, fliegeZu, kommtAn, willFliegen, zeigeInhalt } from "./flug.ts";
 import type { Punktwolke } from "./punktwolke.ts";
 import { sonnenhoehe, strecke, weich } from "./szene/fahrt.ts";
 import type { Landschaft, Wetterlage } from "./szene/landschaft.ts";
@@ -32,6 +33,7 @@ export class Kapitel {
     for (const tafel of this.tafeln) beobachter.observe(tafel);
     addEventListener("resize", () => this.scrolle());
     this.scrolle();
+    this.verbindeRueckflug();
     void this.ladeLandschaft();
   }
 
@@ -57,7 +59,7 @@ export class Kapitel {
       const { Landschaft } = await import("./szene/landschaft.ts");
       const leinwand = document.querySelector<HTMLCanvasElement>("#landschaft")!;
       this.landschaft = new Landschaft(leinwand);
-      if (document.documentElement.classList.contains("anflug")) this.landschaft.fliegeAn(() => this.zeigeInhalt());
+      if (kommtAn()) this.landschaft.fliegeAn(zeigeInhalt);
       // Manche Geräte nehmen der Seite die Grafikkarte wieder weg.
       leinwand.addEventListener("webglcontextlost", () => {
         this.landschaft = null;
@@ -72,13 +74,24 @@ export class Kapitel {
     }
   }
 
-  /** Nach dem Flug vom Globus lichten sich die Wolken, dann kommt die Schrift. */
-  private zeigeInhalt() {
-    document.documentElement.classList.add("angekommen");
+  /** Alle Links zur Startseite und zum Wetter steigen erst durch die Wolken auf. */
+  private verbindeRueckflug() {
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href^="./"]'))
+      link.addEventListener("click", (e) => {
+        const { landschaft } = this;
+        if (!landschaft || !willFliegen(e)) return;
+        e.preventDefault();
+        void import("./szene/wetterwelt.ts"); // Schon während des Flugs laden
+        void fliegeZu(link.href, () => landschaft.steigeAuf());
+      });
+    beiRueckkehr(() => {
+      this.landschaft?.lande();
+      this.scrolle();
+    });
   }
 
   private ohneBild() {
-    this.zeigeInhalt();
+    zeigeInhalt();
     document.body.classList.add("ohne-bild");
     this.scrolle();
   }
