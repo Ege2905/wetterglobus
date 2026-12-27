@@ -355,9 +355,11 @@ verbindeSuche<Wetterort>($<HTMLInputElement>("suche"), $("treffer"), {
   waehle: (ziel) => void fliegeNach(ziel),
 });
 
+let letzterPunkt: Parameters<typeof zeigePunkt>[0] = null;
 /** Lässt das Land an einem Punkt des Globus leuchten und zeigt sein Wetter, auf dem Meer das Wetter genau dort. */
 function zeigePunkt(treffer: { laenge: number; breite: number; gebiet: Gebiet | null } | null | undefined) {
   if (!treffer || !welt?.karte) return;
+  letzterPunkt = treffer;
   const { gebiet } = treffer;
   const imGebiet = gebiet && welt.karte.wetterIn(gebiet);
   const w = imGebiet ?? welt.karte.wetterBei(treffer.laenge, treffer.breite);
@@ -379,6 +381,34 @@ function zeigePunkt(treffer: { laenge: number; breite: number; gebiet: Gebiet | 
   );
 }
 
+function zeigeKartenstand() {
+  const { zeit, lauf } = welt!.karte!.stand;
+  $("globuszeit").textContent = `Berechnetes Wetter für ${deutscheZeit(zeit)}`;
+  $("gfsstand").textContent = `, Lauf vom ${datumUhrzeit(lauf)}`;
+}
+
+let kartePruefen = false;
+/** Bleibt die Seite offen, wechselt der Globus von selbst zur nächsten Weltkarte. */
+async function frischeGlobusAuf() {
+  if (document.hidden || kartePruefen || !welt) return;
+  kartePruefen = true;
+  try {
+    if (await welt.frischeKarteAuf()) {
+      // Die Schilder zeigen Gradzahlen, sie entstehen beim nächsten Bild neu.
+      $("schilder").replaceChildren();
+      schilder = null;
+      zeigeKartenstand();
+      zeigePunkt(letzterPunkt);
+    }
+  } catch (fehler) {
+    console.warn("Keine neue Weltkarte, die bisherige bleibt stehen.", fehler);
+  } finally {
+    kartePruefen = false;
+  }
+}
+setInterval(() => void frischeGlobusAuf(), 5 * 60_000);
+document.addEventListener("visibilitychange", () => void frischeGlobusAuf());
+
 /** Blendet um, was zur Ansicht gehört. Während des Flugs ist nur das Bild zu sehen. */
 function zeigeAnsicht(ansicht: "boden" | "globus" | null) {
   amBoden = ansicht === "boden";
@@ -396,8 +426,7 @@ function zeigeAnsicht(ansicht: "boden" | "globus" | null) {
       : "Globus mit Wetter. Pfeiltasten zum Drehen, Plus und Minus zum Zoomen, Enter für den Punkt in der Mitte.",
   );
   if (ansicht === "globus" && welt?.karte) {
-    $("globuszeit").textContent = `Berechnetes Wetter für ${deutscheZeit(welt.karte.stand.zeit)}`;
-    $("gfsstand").textContent = `, Lauf vom ${datumUhrzeit(welt.karte.stand.lauf)}`;
+    zeigeKartenstand();
     if (!$("punkt").childElementCount) {
       const { laenge, breite } = ort ?? wetterorte[0];
       zeigePunkt({ laenge, breite, gebiet: findeGebiet(welt.karte.gebiete, laenge, breite) });

@@ -1,9 +1,9 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import type { Topology } from "topojson-specification";
 import { describe, expect, it } from "vitest";
 import { leseGrib } from "../daten/grib.ts";
 import { istGlatt, lagen, lageVon } from "../daten/lage.ts";
-import { ortsdatei, vorhersagefelder, wetterorte, type Ortswetter, type Vorhersage, type Vorhersagefeld, type Warnung } from "../daten/orte.ts";
+import { ortsdatei, vorhersagefelder, weltdatei, wetterorte, type Ortswetter, type Vorhersage, type Vorhersagefeld, type Warnung, type Weltverzeichnis } from "../daten/orte.ts";
 import { leseVorhersagen, vorhersageAdresse } from "../daten/vorhersage.ts";
 import { aufKugel, sonnenpunkt } from "./globus.ts";
 import { symbol } from "../daten/lage.ts";
@@ -13,7 +13,7 @@ import { sonnenstand } from "./rechnen.ts";
 import { seeabstand, SEE, talhoehe } from "./talform.ts";
 import { bauplaene } from "./wahrzeichen/index.ts";
 import { enthaelt, findeGebiet, rasterIn, teileLand } from "./gebiete.ts";
-import { findeLand, himmelsrichtung, istInnen, leseLaender, liegtIn, lies } from "./weltkarte.ts";
+import { findeLand, himmelsrichtung, istInnen, leseLaender, liegtIn, lies, passendeZeit } from "./weltkarte.ts";
 import { szeneAus, vorlagen, wolkenbild } from "./wetterlage.ts";
 
 const datei = (name: string) => JSON.parse(readFileSync(new URL(`../../public/wetter/${name}`, import.meta.url), "utf8")) as unknown;
@@ -164,6 +164,23 @@ describe("Wetterdateien", () => {
       expect(werte.uv.every((w) => w === null || (w >= 0 && w < 25))).toBe(true);
       expect(werte.temperatur.every((w) => w === null || Math.abs(w) < 65)).toBe(true);
     }
+  });
+});
+
+describe("Weltkarten", () => {
+  it("wählt den Zeitpunkt, der am nächsten liegt", () => {
+    const zeiten = [0, 3, 6].map((h) => h * 3600);
+    expect([-9999, 5300, 5500, 99999].map((jetzt) => passendeZeit(zeiten, jetzt) / 3600)).toEqual([0, 0, 3, 6]);
+  });
+
+  it("liegen für jeden Zeitpunkt vor, immer drei Stunden auseinander", () => {
+    const { zeiten, lauf } = datei("welt.json") as Weltverzeichnis;
+    expect(zeiten.length).toBeGreaterThan(1);
+    zeiten.forEach((zeit, i) => {
+      expect(zeit).toBe(zeiten[0] + i * 3 * 3600);
+      expect(zeit).toBeGreaterThan(lauf);
+      for (const art of ["himmel", "wind"] as const) expect(existsSync(new URL(`../../public/wetter/${weltdatei(art, zeit)}`, import.meta.url))).toBe(true);
+    });
   });
 });
 

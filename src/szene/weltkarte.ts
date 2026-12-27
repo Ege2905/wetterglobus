@@ -1,6 +1,6 @@
 import { feature, mesh } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
-import { weltgrenzen, type Weltstand } from "../daten/orte.ts";
+import { weltdatei, weltgrenzen, type Weltstand, type Weltverzeichnis } from "../daten/orte.ts";
 import { rasterIn, teileLand, type Gebiet } from "./gebiete.ts";
 
 type Ring = [number, number][];
@@ -70,16 +70,26 @@ export function lies(bild: Bildpunkte, kanal: number, laenge: number, breite: nu
 
 const windwert = (byte: number) => (byte - 0.5) * 2 * weltgrenzen.wind;
 
+/** Der Zeitpunkt, der am nächsten an `jetzt` liegt. */
+export const passendeZeit = (zeiten: number[], jetzt: number) => zeiten.reduce((a, b) => (Math.abs(b - jetzt) < Math.abs(a - jetzt) ? b : a));
+
+async function holeStand(): Promise<Weltstand> {
+  const { zeiten, lauf } = (await holeDatei("welt.json")) as Weltverzeichnis;
+  return { zeit: passendeZeit(zeiten, Date.now() / 1000), lauf };
+}
+
+const holeBilder = (zeit: number) => Promise.all([bildpunkte(weltdatei("himmel", zeit)), bildpunkte(weltdatei("wind", zeit))]);
+
 export class Weltkarte {
-  readonly stand: Weltstand;
+  stand: Weltstand;
   readonly laender: Land[];
   /** Alle Länder, die ganz großen in Teilen. */
   readonly gebiete: Gebiet[];
   private mittelwerte = new Map<Gebiet, Punktwetter | null>();
   /** Grenzlinien als Folgen von Längen- und Breitengrad. */
   readonly grenzen: Ring[];
-  readonly himmel: Bildpunkte;
-  readonly wind: Bildpunkte;
+  himmel: Bildpunkte;
+  wind: Bildpunkte;
 
   private constructor(stand: Weltstand, laender: Land[], grenzen: Ring[], himmel: Bildpunkte, wind: Bildpunkte) {
     this.stand = stand;
@@ -91,19 +101,22 @@ export class Weltkarte {
   }
 
   static async lade(): Promise<Weltkarte> {
-    const json = async (name: string) => {
-      const antwort = await fetch(`./wetter/${name}`, { cache: "no-cache" });
-      if (!antwort.ok) throw new Error(`${name}: Status ${antwort.status}`);
-      return (await antwort.json()) as unknown;
-    };
-    const [stand, topologie, himmel, wind] = await Promise.all([
-      json("welt.json") as Promise<Weltstand>,
-      json("laender.json") as Promise<Topology>,
-      bildpunkte("welt-himmel.png"),
-      bildpunkte("welt-wind.png"),
+    const [[stand, [himmel, wind]], topologie] = await Promise.all([
+      holeStand().then(async (s) => [s, await holeBilder(s.zeit)] as const),
+      holeDatei("laender.json") as Promise<Topology>,
     ]);
     const sammlung = topologie.objects.laender as GeometryCollection<{ name: string }>;
     return new Weltkarte(stand, leseLaender(topologie), mesh(topologie, sammlung).coordinates as Ring[], himmel, wind);
+  }
+
+  /** Sieht nach, ob inzwischen eine andere Karte besser zur Uhrzeit passt. Meldet, ob sich etwas geändert hat. */
+  async frischeAuf(): Promise<boolean> {
+    const stand = await holeStand();
+    if (stand.zeit === this.stand.zeit && stand.lauf === this.stand.lauf) return false;
+    [this.himmel, this.wind] = await holeBilder(stand.zeit);
+    this.stand = stand;
+    this.mittelwerte.clear();
+    return true;
   }
 
   istLand(laenge: number, breite: number): boolean {
@@ -154,6 +167,12 @@ export class Weltkarte {
       windrichtung: ((Math.atan2(-summe.ost, -summe.nord) * 180) / Math.PI + 360) % 360,
     };
   }
+}
+
+async function holeDatei(name: string): Promise<unknown> {
+  const antwort = await fetch(`./wetter/${name}`, { cache: "no-cache" });
+  if (!antwort.ok) throw new Error(`${name}: Status ${antwort.status}`);
+  return antwort.json();
 }
 
 async function bildpunkte(name: string): Promise<Bildpunkte> {

@@ -126,6 +126,8 @@ Das ist der teuerste Teil. Darum werden die Wolken nur in halber Breite und Höh
 
 Das Skript holt für jedes halbe Grad der Erde Wolken, Temperatur, Niederschlag und Wind. Das sind 720 mal 361, also rund 260.000 Punkte je Wert. Es versteckt sie in den Farben von PNG-Bildern: Rot sind zum Beispiel die Wolken, Grün der Niederschlag. So sind sie klein, und die Grafikkarte kann sie direkt lesen.
 
+Davon speichert das Skript sechs Zeitpunkte im Abstand von drei Stunden, von kurz vor jetzt bis mindestens zwölf Stunden voraus. Die Seite lädt nur den, der am nächsten an der Uhrzeit liegt, also höchstens anderthalb Stunden daneben. Bleibt sie offen, sieht sie alle fünf Minuten nach und wechselt von selbst zur nächsten Karte. Fallen ein paar Läufe bei GitHub aus, stimmt der Globus deshalb trotzdem.
+
 - **Wind:** Bis zu 5.200 Punkte treiben mit dem echten Wind und ziehen eine Spur. Nach höchstens vier Sekunden starten sie woanders, sonst sammeln sie sich alle an denselben Stellen.
 - **Temperatur:** Farbe und Zahl zeigen dasselbe. Um 0 Grad ist die Karte dunkel, zur Kälte hin wird sie blau, zur Wärme hin orange und rot. Die Zahlen liest das Programm aus derselben Datei wie die Farben.
 - **Schilder:** Namen und Gradzahlen sind normaler Text über dem Bild. Für jedes Schild wird berechnet, wo sein Ort gerade liegt. Passt ein Name nicht rechts neben seinen Punkt, rückt er auf die linke Seite. Überdecken sich zwei auch dann noch, bleibt nur das wichtigere.

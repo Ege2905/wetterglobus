@@ -68,7 +68,7 @@ Wie das Programm funktioniert, steht in [`docs/ERKLAERUNG.md`](docs/ERKLAERUNG.m
 - Warnungen werden nur alle drei Stunden geholt. Für wichtige Entscheidungen zählt [dwd.de](https://www.dwd.de/).
 - Ein paar kleine Inselgebiete haben keine Stadt zum Hinfliegen.
 - Die Gradzahlen auf der Karte kommen aus einem anderen Wettermodell als die Vorhersage einer Stadt. Sie können etwas abweichen.
-- Der Globus zeigt einen berechneten Zeitpunkt, keine Satellitenbilder. Feine Wolkenränder sind Zufall, nur die Verteilung ist echt.
+- Der Globus zeigt berechnetes Wetter, keine Satellitenbilder. Es gibt eine Karte je drei Stunden, die gezeigte liegt also bis zu anderthalb Stunden neben der Uhrzeit. Feine Wolkenränder sind Zufall, nur die Verteilung ist echt.
 
 ## Datenquellen
 

@@ -2,7 +2,7 @@
  * Holt die Daten der Wetterseite: Vorhersage, amtliche Warnungen und die Weltkarte für den Globus.
  * Läuft alle drei Stunden bei GitHub. Von Hand: `npm run wetter`
  */
-import { copyFile, mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { crc32, deflateSync } from "node:zlib";
 import { leseGrib, type Karte } from "../src/daten/grib.ts";
 import { ortsdatei, weltdatei, weltgrenzen, wetterorte, type Vorhersage, type Warnung, type Weltverzeichnis, type Wetterort } from "../src/daten/orte.ts";
@@ -163,10 +163,6 @@ async function holeWelt() {
   // Erst jetzt weg mit den alten Karten.
   const gueltig = new Set(zeiten.flatMap((zeit) => [weltdatei("himmel", zeit), weltdatei("wind", zeit)]));
   for (const name of await readdir(ORDNER)) if (/^welt-(himmel|wind)/.test(name) && !gueltig.has(name)) await rm(new URL(name, ORDNER));
-  // Nur für die Umstellung: Die bisherige Seite sucht noch die alten Namen. Fällt mit der neuen Seite weg.
-  const zeit = zeiten.reduce((x, y) => (Math.abs(y - jetzt) < Math.abs(x - jetzt) ? y : x));
-  for (const art of ["himmel", "wind"] as const) await copyFile(new URL(weltdatei(art, zeit), ORDNER), new URL(`welt-${art}.png`, ORDNER));
-  await writeFile(new URL("welt.json", ORDNER), JSON.stringify({ zeiten, lauf, zeit }) + "\n");
   console.log(`Weltkarten: Lauf ${new Date(lauf * 1000).toISOString()}, Stunden ${stunden.join(", ")}`);
 
   // Land, Höhe und Bewuchs ändern sich kaum. Diese Karte liegt fest im Repository.

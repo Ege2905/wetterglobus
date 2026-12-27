@@ -36,6 +36,17 @@ const vec2 GROB = vec2(720.0, 361.0);
 const vec2 FEIN = vec2(1440.0, 721.0);
 `;
 
+function textur({ breite, hoehe, daten }: Bildpunkte): THREE.DataTexture {
+  // Zeilen umdrehen: In WebGL beginnt eine Textur unten.
+  const gedreht = new Uint8Array(daten.length);
+  for (let y = 0; y < hoehe; y++) gedreht.set(daten.subarray(y * breite * 4, (y + 1) * breite * 4), (hoehe - 1 - y) * breite * 4);
+  const t = new THREE.DataTexture(gedreht, breite, hoehe);
+  t.wrapS = THREE.RepeatWrapping;
+  t.minFilter = t.magFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+
 export class Globus {
   readonly szene = new THREE.Scene();
   readonly kamera = new THREE.PerspectiveCamera(38, 1, 0.01, 60);
@@ -54,16 +65,6 @@ export class Globus {
 
   constructor(karte: Weltkarte, bodenkarte: THREE.Texture, rauschen: THREE.Texture, handy: boolean) {
     this.karte = karte;
-    const textur = ({ breite, hoehe, daten }: Bildpunkte) => {
-      // Zeilen umdrehen: In WebGL beginnt eine Textur unten.
-      const gedreht = new Uint8Array(daten.length);
-      for (let y = 0; y < hoehe; y++) gedreht.set(daten.subarray(y * breite * 4, (y + 1) * breite * 4), (hoehe - 1 - y) * breite * 4);
-      const t = new THREE.DataTexture(gedreht, breite, hoehe);
-      t.wrapS = THREE.RepeatWrapping;
-      t.minFilter = t.magFilter = THREE.LinearFilter;
-      t.needsUpdate = true;
-      return t;
-    };
     const sonne = sonnenpunkt(karte.stand.zeit);
     this.uniforms = {
       uHimmel: { value: textur(karte.himmel) },
@@ -84,6 +85,17 @@ export class Globus {
       this.baueSterne(), this.baueErde(), this.wolken, this.baueLuft(),
       linien(karte.grenzen, new THREE.Color(1, 1, 1), 0.34, 1.0115), this.auswahl, this.windnetz,
     );
+  }
+
+  /** Übernimmt neue Bilder und den Sonnenstand aus der Karte. */
+  zeigeNeueKarte() {
+    const { uHimmel, uWindkarte, uSonne } = this.uniforms;
+    uHimmel.value.dispose();
+    uWindkarte.value.dispose();
+    uHimmel.value = textur(this.karte.himmel);
+    uWindkarte.value = textur(this.karte.wind);
+    const sonne = sonnenpunkt(this.karte.stand.zeit);
+    uSonne.value.copy(aufKugel(sonne.laenge, sonne.breite));
   }
 
   // ---- Bedienung ----

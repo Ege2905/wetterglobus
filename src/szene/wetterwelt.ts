@@ -141,6 +141,13 @@ export class Wetterwelt {
     if (this.flug === 1) this.beiWechsel("globus");
   }
 
+  /** Holt die Weltkarte, die gerade am besten passt. Meldet, ob es eine andere war. */
+  async frischeKarteAuf(): Promise<boolean> {
+    if (!this.globus || !(await this.karte!.frischeAuf())) return false;
+    this.globus.zeigeNeueKarte();
+    return true;
+  }
+
   passeAn() {
     const [b, h] = [innerWidth, innerHeight];
     this.renderer.setPixelRatio(this.schaerfe);
