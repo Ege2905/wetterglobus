@@ -15,8 +15,8 @@
       <h1>Datenschutz</h1>
       <p>
         Der Wetterglobus setzt keine Cookies, speichert nichts in deinem Browser außer dem üblichen Zwischenspeicher, misst keine
-        Besuche und zeigt keine Werbung. Es gibt keine Anmeldung und kein Formular. Deinen Standort fragt er nicht ab. Ganz ohne Daten
-        geht es trotzdem nicht: Damit eine Seite bei dir ankommt, braucht der Server deine IP-Adresse.
+        Besuche und zeigt keine Werbung. Es gibt keine Anmeldung und kein Formular. Deinen Standort fragt er nur ab, wenn du
+        auf „Wetter an meinem Standort“ tippst. Ganz ohne Daten geht es trotzdem nicht: Damit eine Seite bei dir ankommt, braucht der Server deine IP-Adresse.
       </p>
 
       <h2>Verantwortlich</h2>
@@ -46,8 +46,21 @@
         Siehst du dir eine Stadt an und ist ihre gespeicherte Vorhersage älter als 30 Minuten, fragt dein Browser direkt bei Open-Meteo
         nach. Das passiert auch, wenn eine gespeicherte Vorhersage fehlt. Der Dienst gehört der OpenMeteo GmbH, Hintere Schilligmatte 6,
         6463 Bürglen (UR), Schweiz. Er erhält deine IP-Adresse, technische Angaben zu deinem Browser, die Adresse dieser Seite und die
-        Koordinaten der gewählten Stadt, nicht deinen eigenen Standort. Open-Meteo löscht seine Protokolle nach eigenen Angaben nach
+        Koordinaten der gewählten Stadt, nicht deinen eigenen Standort, außer du
+        möchtest das (siehe nächster Abschnitt). Open-Meteo löscht seine Protokolle nach eigenen Angaben nach
         90 Tagen. Mehr dazu steht in den <a href="https://open-meteo.com/en/terms">Hinweisen von Open-Meteo</a>.
+      </p>
+
+      <h2>Wetter an deinem Standort</h2>
+      <p>
+        Tippst du auf „Wetter an meinem Standort“, fragt dein Browser zuerst, ob du das erlaubst. Sagst du Ja, rundet die Seite den
+        Standort auf bis zu 4 Kilometer und schickt nur diesen gerundeten Punkt mit deiner IP-Adresse an Open-Meteo. Von dort kommt die
+        Vorhersage. Bleibt die Ansicht offen, fragt die Seite etwa alle 30 Minuten mit demselben Punkt nach. Vercel und GitHub erhalten
+        deinen Standort nicht. Die Seite speichert ihn nicht, nach dem Schließen oder Neuladen ist er weg.
+      </p>
+      <p>
+        Wie dein Gerät den Standort bestimmt, entscheidet dein Browser. Manche Browser nutzen dafür einen Dienst ihres Herstellers. Mehr
+        dazu steht in den Datenschutzhinweisen deines Browsers.
       </p>
 
       <h2>Rechtsgrundlage</h2>
@@ -55,6 +68,11 @@
         Grundlage ist das berechtigte Interesse nach Art. 6 Abs. 1 lit. f DSGVO: eine Seite, die funktioniert, sicher ist und aktuelles
         Wetter zeigt. Du bist nicht verpflichtet, Daten anzugeben. Ohne IP-Adresse lässt sich die Seite aber nicht laden. Automatische
         Entscheidungen über dich oder Profile gibt es nicht.
+      </p>
+      <p>
+        Für deinen Standort ist die Grundlage deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Sie ist freiwillig, ohne sie funktioniert
+        alles andere genauso. Du kannst sie jederzeit für die Zukunft widerrufen: Nimm der Seite in den Einstellungen deines Browsers die
+        Erlaubnis für den Standort weg und lade sie neu.
       </p>
 
       <h2>Daten außerhalb der EU</h2>

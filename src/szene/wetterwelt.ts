@@ -75,7 +75,11 @@ export class Wetterwelt {
 
   setzeOrt(ort: Ort) {
     this.ort = ort;
-    if (ort.name === this.gebaut) return;
+    if (ort.name === this.gebaut) {
+      // Dasselbe Bild, aber vielleicht ein anderer Punkt: Der eigene Standort leiht sich das Bild einer Stadt.
+      if (this.flug === 0) this.globus?.setzeOrt(ort.laenge, ort.breite);
+      return;
+    }
     if (this.flug > 0 || !this.gebaut || this.ruhig.matches) this.baueStadt();
     else this.wechsel = 1;
   }

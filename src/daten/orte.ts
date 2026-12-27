@@ -63,7 +63,10 @@ export type Warnung = { titel: string; text: string; ereignis: string; code: num
 /** Inhalt der Datei einer Stadt. `beginn` ist die erste Stunde, danach folgt Stunde auf Stunde. */
 export type Vorhersage = { geholt: number; beginn: number; werte: Record<Vorhersagefeld, (number | null)[]>; warnungen: Warnung[] };
 /** `warnungenVon` ist der Abruf der Warnungen. Er kann älter sein als die Vorhersage, 0 heißt: keine geladen. */
-export type Ortswetter = Wetterort & Vorhersage & { warnungenVon: number };
+export type Ortswetter = Ziel & Vorhersage & { warnungenVon: number };
+
+/** Wohin es gehen kann: in eine Stadt oder zum eigenen Standort. Der hat kein eigenes Bild und leiht sich das der nächsten Stadt. */
+export type Ziel = Wetterort & { bild?: { name: string; km: number } };
 
 /** Jede Stadt hat ihre eigene Datei, damit die Seite nur lädt, was sie zeigt. „São Tomé“ wird „orte/sao-tome.json“. */
 export const ortsdatei = (name: string) =>

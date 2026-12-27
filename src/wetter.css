@@ -95,6 +95,20 @@
   transition: transform 0.25s;
 }
 
+.zeichen[aria-busy="true"] svg {
+  animation: suchend 1s ease-in-out infinite alternate;
+}
+
+@keyframes suchend {
+  to {
+    opacity: 0.35;
+  }
+}
+
+.hinweis {
+  max-width: 22rem;
+}
+
 .zeichen:hover svg {
   transform: scale(1.12);
 }
@@ -355,7 +369,7 @@
   align-self: stretch;
   flex: none;
   width: 13rem;
-  margin: 10.6rem 0 0 var(--rand);
+  margin: 13.5rem 0 0 var(--rand);
   background: rgb(7 8 13 / 0.8);
   scrollbar-color: rgb(241 236 226 / 0.3) transparent;
   scrollbar-width: thin;
@@ -889,7 +903,7 @@ svg .wert {
     align-items: center;
     min-height: 2.75rem;
     margin-left: 2.6rem;
-    font-size: min(2rem, 8vw);
+    font-size: min(2rem, 7.4vw);
   }
 
   .leiste:not(.stadt) #lupe {
@@ -901,7 +915,7 @@ svg .wert {
   }
 
   /* Offen liegt das Suchfeld über Menüknopf und Titel. */
-  .sucht:not(.stadt) .burger {
+  .sucht:not(.stadt) :is(.burger, #standort) {
     display: none;
   }
 
@@ -1047,7 +1061,8 @@ svg .wert {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .menue {
+  .menue,
+  .zeichen[aria-busy="true"] svg {
     animation: none;
   }
 }
