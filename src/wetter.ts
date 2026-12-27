@@ -305,7 +305,7 @@ $("diagrammwahl").addEventListener("click", (e) => {
 $("klappe").addEventListener("click", () => {
   const zu = $("vorhersage").classList.toggle("zu");
   $("klappe").setAttribute("aria-expanded", String(!zu));
-  $("klappe").textContent = zu ? "Diagramme zeigen" : "Diagramme ausblenden";
+  $("klappe").title = zu ? "Diagramme zeigen" : "Diagramme ausblenden";
   if (!zu) diagramm.zeigeDiagramm();
 });
 
