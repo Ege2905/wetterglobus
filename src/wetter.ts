@@ -361,6 +361,23 @@ verbindeSuche<Wetterort>($<HTMLInputElement>("suche"), $("treffer"), {
   waehle: (ziel) => void fliegeNach(ziel),
 });
 
+/** Am Handy liegt das Suchfeld hinter der Lupe. Am Computer ist es immer zu sehen. */
+function oeffneSuche(offen: boolean) {
+  document.querySelector(".leiste")!.classList.toggle("sucht", offen);
+  $("lupe").setAttribute("aria-expanded", String(offen));
+  if (!offen) return;
+  oeffneMenue(false);
+  $("suche").focus();
+}
+$("lupe").addEventListener("mousedown", (e) => e.preventDefault()); // Sonst schließt das Feld schon vor dem Klick.
+$("lupe").addEventListener("click", () => oeffneSuche($("lupe").getAttribute("aria-expanded") === "false"));
+$("suche").addEventListener("blur", () => oeffneSuche(false));
+$("suche").addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || $("lupe").getAttribute("aria-expanded") === "false") return;
+  oeffneSuche(false);
+  $("lupe").focus();
+});
+
 let letzterPunkt: Parameters<typeof zeigePunkt>[0] = null;
 /** Lässt das Land an einem Punkt des Globus leuchten und zeigt sein Wetter, auf dem Meer das Wetter genau dort. */
 function zeigePunkt(treffer: { laenge: number; breite: number; gebiet: Gebiet | null } | null | undefined) {
@@ -428,9 +445,12 @@ function zeigeAnsicht(ansicht: "boden" | "globus" | null) {
   $("bodenansicht").classList.toggle("weg-geblendet", ansicht !== "boden");
   $("globusansicht").hidden = false;
   $("globusansicht").classList.toggle("weg-geblendet", ansicht !== "globus");
-  $<HTMLButtonElement>("flug").disabled = ansicht === null;
+  // Oben rechts steht auf dem Globus die Suche und in der Stadt der Weg zurück.
+  const mitTasten = document.activeElement === $("flug");
+  $("flug").hidden = ansicht !== "boden";
+  $("suchfeld").hidden = $("lupe").hidden = ansicht !== "globus";
+  if (mitTasten && ansicht !== "boden") leinwand.focus();
   if (ansicht === null) return;
-  $("flug").textContent = ansicht === "boden" ? "Zum Globus" : `Nach ${ort?.name ?? "Berlin"}`;
   leinwand.setAttribute(
     "aria-label",
     ansicht === "boden"
@@ -445,7 +465,7 @@ function zeigeAnsicht(ansicht: "boden" | "globus" | null) {
     }
   }
 }
-$("flug").addEventListener("click", () => welt?.fliege(welt.ansicht === "globus" ? "boden" : "globus"));
+$("flug").addEventListener("click", () => welt?.fliege("globus"));
 
 /** Ganz nah am Globus geht es hinunter in die nächste Stadt, wenn eine in der Nähe ist. */
 function lande() {

@@ -15,7 +15,16 @@
       <button type="button" id="burger" class="burger" aria-expanded="false" aria-controls="menue">
         <span class="unsichtbar">Menü</span><i></i><i></i><i></i>
       </button>
-      <button type="button" id="flug" class="flug">Zum Globus</button>
+      <div id="suchfeld" class="suche" hidden>
+        <label class="unsichtbar" for="suche">Stadt suchen und hinfliegen</label>
+        <input id="suche" type="text" role="combobox" aria-expanded="false" aria-controls="treffer" aria-autocomplete="list" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="Stadt oder Land suchen" />
+        <ul id="treffer" role="listbox" aria-label="Städte" hidden></ul>
+      </div>
+      <button type="button" id="lupe" class="lupe" aria-expanded="false" aria-controls="suchfeld" hidden>
+        <span class="unsichtbar">Stadt suchen</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="glas" d="M15.5 15.5 21 21M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z" /><path class="kreuz" d="M5 5l14 14M19 5 5 19" /></svg>
+      </button>
+      <button type="button" id="flug" class="flug" hidden>Zum Globus</button>
       <p id="meldung" class="meldung" role="alert" hidden></p>
     </header>
 
@@ -88,11 +97,6 @@
           <h2 id="globustitel" class="gross">Wetter weltweit</h2>
           <p class="projekt">Ein Projekt von <a href="https://ege-dugan.vercel.app/" target="_blank" rel="noopener">Ege Dugan</a></p>
           <p id="globuszeit" class="leise"></p>
-          <div class="suche">
-            <label class="unsichtbar" for="suche">Stadt suchen und hinfliegen</label>
-            <input id="suche" type="text" role="combobox" aria-expanded="false" aria-controls="treffer" aria-autocomplete="list" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="Stadt oder Land suchen" />
-            <ul id="treffer" role="listbox" aria-label="Städte" hidden></ul>
-          </div>
           <div id="punkt" class="punkt" aria-live="polite"></div>
         </div>
         <div class="schichtleiste">

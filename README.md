@@ -29,11 +29,11 @@ Es gibt keinen eigenen Server. Ein Skript holt die Daten alle drei Stunden bei G
 | Eingabe | Wirkung |
 |---|---|
 | Menü oben links | In einer Stadt Wetterlage und Tageszeit wählen, überall Quellen ansehen |
-| Knopf oben rechts | Zwischen Globus und Stadt wechseln |
+| Knopf „Zum Globus“ in der Stadt | Zurück zum Globus |
 | Ziehen oder Pfeiltasten im Bild | Umsehen, auf dem Globus drehen |
 | Mausrad oder zwei Finger | Herauszoomen zum Globus, nah an einer Stadt wieder hinein |
 | Klick auf einen Städtenamen | In diese Stadt fliegen |
-| Suchfeld auf dem Globus | Stadt finden, Enter fliegt hin |
+| Suchfeld oben rechts, am Handy hinter der Lupe | Stadt finden, Enter fliegt hin |
 | Maus über einem Land | Das Land leuchtet, links steht sein Wetter. Sehr große Länder sind in West, Zentral und Ost geteilt |
 | Klick auf den Globus | Dasselbe am Handy, auf dem Meer das Wetter an dieser Stelle |
 | Maus oder Pfeiltasten im Diagramm | Andere Stunde zeigen, ein Klick hält sie fest |
