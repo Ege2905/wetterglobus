@@ -344,6 +344,19 @@ svg .uhr {
   background: linear-gradient(to top, rgb(7 8 13 / 0.9), rgb(7 8 13 / 0.68) 62%, transparent);
 }
 
+/* Die Lizenz von Open-Meteo verlangt den Link direkt bei den Daten. */
+.herkunft {
+  margin-top: 0.25rem;
+  color: var(--leise);
+  font-size: 0.8125rem;
+  text-align: right;
+}
+
+.herkunft a {
+  color: inherit;
+  pointer-events: auto;
+}
+
 svg .zart {
   fill-opacity: 0.32;
 }
