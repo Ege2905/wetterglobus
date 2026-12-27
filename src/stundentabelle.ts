@@ -1,5 +1,5 @@
 import { codeText, symbol } from "./daten/lage.ts";
-import { ganz } from "./format.ts";
+import { gradText } from "./einheiten.ts";
 import { t } from "./sprache.ts";
 import { html } from "./svg.ts";
 
@@ -42,7 +42,7 @@ export class Stundentabelle {
         { "data-zeile": i, role: "row" },
         html("th", { scope: "row", role: "rowheader" }, i === jetzt ? t("Jetzt", "Now") : uhr(zeit)),
         html("td", { role: "cell", title: text }, html("span", { role: "img", "aria-label": text }, glatt ? "🧊" : symbol(code, nacht))),
-        html("td", { role: "cell" }, temperatur === null ? "–" : `${ganz(temperatur)}°`),
+        html("td", { role: "cell" }, temperatur === null ? "–" : gradText(temperatur)),
       );
       this.zeilen[i] = zeile;
       tage.at(-1)!.append(zeile);

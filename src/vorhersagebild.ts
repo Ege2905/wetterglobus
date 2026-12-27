@@ -1,3 +1,4 @@
+import { grad } from "./einheiten.ts";
 import { ganz } from "./format.ts";
 import { t } from "./sprache.ts";
 import { stuecke, svg } from "./svg.ts";
@@ -79,13 +80,15 @@ export class Vorhersagebild {
     this.jetzt = jetzt;
     // Bis mindestens 4, damit die Linie ab 3 immer im Bild ist.
     const hoechster = Math.max(4, Math.ceil(uv.reduce<number>((m, w) => Math.max(m, w ?? 0), 0)));
-    const grade = temperatur.filter((w) => w !== null);
-    // Auf Fünfer gerundet. Die 0 bekommt eine eigene Linie, wenn sie nicht zu nah am Rand liegt.
+    const waerme = temperatur.map((w) => (w === null ? null : grad(w)));
+    const grade = waerme.filter((w) => w !== null);
+    // Auf Fünfer gerundet. Der Gefrierpunkt bekommt eine eigene Linie, wenn er nicht zu nah am Rand liegt.
+    const frost = grad(0);
     const tief = grade.length ? Math.floor(Math.min(...grade) / 5) * 5 : 0;
     const warm = Math.max(tief + 5, Math.ceil(Math.max(...grade) / 5) * 5);
-    const mitNull = Math.min(-tief, warm) > (warm - tief) * 0.25;
+    const mitFrost = Math.min(frost - tief, warm - frost) > (warm - tief) * 0.25;
     this.reihen = [
-      { titel: t("Temperatur", "Temperature"), klasse: "waerme", werte: temperatur, marken: mitNull ? [tief, 0, warm] : [tief, warm], text: (w) => `${ganz(w)}°`, von: tief, bis: warm },
+      { titel: t("Temperatur", "Temperature"), klasse: "waerme", werte: waerme, marken: mitFrost ? [tief, frost, warm] : [tief, warm], text: (w) => `${ganz(w)}°`, von: tief, bis: warm },
       { titel: t("Niederschlagswahrscheinlichkeit", "Chance of precipitation"), klasse: "wind", werte: chance, marken: [0, 50, 100], text: (w) => `${ganz(w)} %`, von: 0, bis: 100 },
       { titel: t("UV-Index", "UV index"), klasse: "sonne", werte: uv, marken: hoechster > 4 ? [0, 3, hoechster] : [0, 3], text: ganz, von: 0, bis: hoechster },
     ];

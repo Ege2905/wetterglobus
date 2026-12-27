@@ -24,12 +24,13 @@ Es gibt keinen eigenen Server. Ein Skript holt die Daten alle drei Stunden bei G
 - Globus mit Wolken, Wind, Niederschlag und Temperatur. Die Gradzahlen stehen direkt auf der Karte
 - Stadt, Land oder Wahrzeichen suchen und vom Globus aus hinfliegen
 - Deutsch und Englisch: Die Sprache richtet sich nach dem Browser und lässt sich im Menü umstellen
+- °C und km/h oder °F und mph, in den USA automatisch, sonst über das Menü
 
 ## Bedienung
 
 | Eingabe | Wirkung |
 |---|---|
-| Menü oben links | In einer Stadt Wetterlage und Tageszeit wählen, überall Sprache umstellen und Quellen ansehen |
+| Menü oben links | In einer Stadt Wetterlage und Tageszeit wählen, überall Sprache und Einheiten umstellen und Quellen ansehen |
 | Globus unter dem Menü, in der Stadt | Zurück zum Globus |
 | Ziehen oder Pfeiltasten im Bild | Umsehen, auf dem Globus drehen |
 | Mausrad oder zwei Finger | Herauszoomen zum Globus, nah an einer Stadt wieder hinein |
