@@ -14,6 +14,7 @@ Alle drei Stunden holt ein Skript bei GitHub Vorhersage, Warnungen und Weltkarte
 | `src/vorhersagebild.ts` | Die drei Kurven mit der Uhrzeit am Strich |
 | `src/stundentabelle.ts` | Die Tabelle mit Uhrzeit, Symbol und Temperatur |
 | `src/stadtsuche.ts` | Das Suchfeld auf dem Globus |
+| `src/stadtlink.ts` | Links, die direkt in eine Stadt führen |
 | `skripte/wetter-holen.ts` | Holt Vorhersage, Warnungen und Weltkarten |
 | `src/daten/grib.ts` | Liest das Dateiformat der Wetterdienste |
 | `src/daten/lage.ts` | Entscheidet aus den Werten, welche Wetterlage gilt |
@@ -137,6 +138,7 @@ Davon speichert das Skript sechs Zeitpunkte im Abstand von drei Stunden, von kur
 - **Handy:** Zuerst sind nur Bild, Wetter und Stunden zu sehen. Diagramme, Kartenebenen und der volle Text einer Warnung öffnen sich auf Antippen.
 - **Bild hinter Safaris Leisten:** Auf iPhones liegen Adressleiste und Menü durchsichtig über der Seite. Fest verankerte Flächen schneidet Safari dort ab. Deshalb ist die Seite auf iPhones oben und unten 130 Pixel höher als der Bildschirm, und `src/randlos.ts` hält sie in der Mitte. Der Blickwinkel der Kamera wächst mit, damit im sichtbaren Teil alles gleich groß bleibt.
 - **Mein Standort:** Open-Meteo kennt das Wetter für jeden Punkt der Erde, Landschaften gibt es aber nur für 420 Städte. Deshalb kommt das Wetter vom eigenen Standort und das Bild von der nächsten Stadt, mit Angabe der Entfernung. `src/daten/standort.ts` rundet den Punkt auf 0,05 Grad, bevor er den Browser verlässt, und sucht die nächste Stadt über die Entfernung auf der Erdkugel.
+- **Direkte Links:** In einer Stadt steht ihr Name in der Adresse, zum Beispiel `#los-angeles`. Wer den Link öffnet, landet gleich dort. „Zurück“ im Browser führt zum Globus oder in die Stadt davor. Der Teil hinter `#` bleibt im Browser, kein Server erfährt die Stadt aus dem Link. Der eigene Standort kommt nie in die Adresse.
 - **Landen:** Die Suche, ein Klick auf eine Stadt oder weites Hineinzoomen startet den Flug nach unten.
 - **Tag und Nacht:** Berechnet aus Datum und Uhrzeit, über welchem Ort die Sonne senkrecht steht.
 - **Ländername:** Vom geklickten Punkt geht ein gedachter Strahl nach Osten. Kreuzt er die Grenze eines Landes ungerade oft, liegt der Punkt darin.

@@ -23,6 +23,7 @@ Es gibt keinen eigenen Server. Ein Skript holt die Daten alle drei Stunden bei G
 - Tabelle mit Uhrzeit, Wettersymbol und Temperatur für jede Stunde
 - Globus mit Wolken, Wind, Niederschlag und Temperatur. Die Gradzahlen stehen direkt auf der Karte
 - Stadt, Land oder Wahrzeichen suchen und vom Globus aus hinfliegen
+- Direkter Link in jede Stadt, zum Beispiel [glbes.com/#los-angeles](https://www.glbes.com/#los-angeles). Er steht in der Adresszeile, sobald man in einer Stadt ist
 - Deutsch und Englisch: Die Sprache richtet sich nach dem Browser und lässt sich im Menü umstellen
 - °C und km/h oder °F und mph, in den USA automatisch, sonst über das Menü
 

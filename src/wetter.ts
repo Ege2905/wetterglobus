@@ -18,6 +18,7 @@ import type { Schicht } from "./szene/globus.ts";
 import { bildtext, gebietsname, ladeNamen, stadtname } from "./namen.ts";
 import { randlos } from "./randlos.ts";
 import { sprache, t, uebersetzeSeite } from "./sprache.ts";
+import { stadtAus, stadtlink } from "./stadtlink.ts";
 import { verbindeSuche } from "./stadtsuche.ts";
 import { Stundentabelle } from "./stundentabelle.ts";
 import { findeGebiet, type Gebiet } from "./szene/gebiete.ts";
@@ -31,6 +32,7 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const leinwand = $<HTMLCanvasElement>("landschaft");
 randlos();
 uebersetzeSeite();
+const seitentitel = document.title;
 await ladeNamen();
 
 /** Sonnenstände zum Auswählen. So gewählt, dass die Sonne gut im Bild steht. */
@@ -199,6 +201,7 @@ function setzeOrt(neu: Ortswetter) {
     { tag: wochentagKurz, uhr: uhrzeit },
   );
   welt?.setzeOrt({ ...neu, name: bildVon(neu) });
+  zeigeTitel();
   zeige();
 }
 
@@ -257,8 +260,8 @@ document.addEventListener("visibilitychange", frischeAufWennNoetig);
 
 /** Lädt die Vorhersage einer Stadt und zeigt sie. Meldet, ob es geklappt hat. */
 async function waehleOrt(ziel: Ziel): Promise<boolean> {
-  if (ziel.name === ort?.name && ziel.breite === ort.breite && ziel.laenge === ort.laenge) return true;
   verlangt = ziel.name;
+  if (ziel.name === ort?.name && ziel.breite === ort.breite && ziel.laenge === ort.laenge) return true;
   try {
     const daten = await holeOrt(ziel);
     if (verlangt !== ziel.name) return false;
@@ -279,7 +282,45 @@ async function waehleOrt(ziel: Ziel): Promise<boolean> {
 /** Springt unten von einer Stadt in die nächste, ohne Umweg über den Globus. */
 function wechsleStadt(ziel: Ziel) {
   lage = tageszeit = null;
-  void waehleOrt(ziel).then(zeige);
+  void waehleOrt(ziel).then((da) => {
+    if (da) merkeAdresse(ziel);
+    zeige();
+  });
+}
+
+// ---- Adresse ----
+
+/** Steht gerade eine Stadt in der Adresse? Der eigene Standort kommt dort nie hinein. */
+const inAdresse = () => stadtAus(location.hash, wetterorte);
+
+function zeigeTitel() {
+  document.title = amBoden && ort && !ort.bild ? `${stadtname(ort.name)} – ${seitentitel}` : seitentitel;
+}
+
+/** Schreibt die Stadt in die Adresse, oder `null` für den Globus. So lässt sie sich verschicken, und „Zurück“ im Browser funktioniert. */
+function merkeAdresse(ziel: Ziel | null) {
+  const stadt = ziel && !ziel.bild ? ziel.name : undefined;
+  const neu = stadt ? stadtlink(stadt) : "";
+  if (neu === location.hash) return;
+  // Aus `#tokyo` wird `#tokio`, das ist kein neuer Schritt im Verlauf.
+  const art = inAdresse()?.name === stadt ? "replaceState" : "pushState";
+  history[art](null, "", neu || location.pathname + location.search);
+}
+
+/** Geht dorthin, wo die Adresse hinzeigt. Läuft gerade ein Flug, passiert das nach der Ankunft. */
+function folgeAdresse() {
+  if (welt && !welt.ansicht) return;
+  const ziel = inAdresse();
+  if (!ziel) {
+    flugziel = null;
+    if (amBoden && ort && !ort.bild) welt?.fliege("globus");
+  } else if (!amBoden || ort?.name !== ziel.name) geheZu(ziel);
+}
+addEventListener("popstate", folgeAdresse);
+
+function zumGlobus() {
+  merkeAdresse(null);
+  welt?.fliege("globus");
 }
 
 $("echt").addEventListener("click", () => {
@@ -409,6 +450,7 @@ async function fliegeNach(ziel: Ziel) {
   if (flugziel !== ziel.name) return;
   flugziel = null;
   if (!da) return;
+  merkeAdresse(ziel);
   void frischeAuf(); // Schon während des Flugs, dann ist unten alles neu.
   if (welt?.ansicht === "globus") welt.fliege("boden");
 }
@@ -538,6 +580,7 @@ document.addEventListener("visibilitychange", () => void frischeGlobusAuf());
 /** Blendet um, was zur Ansicht gehört. Während des Flugs ist nur das Bild zu sehen. */
 function zeigeAnsicht(ansicht: "boden" | "globus" | null) {
   amBoden = ansicht === "boden";
+  zeigeTitel();
   frischeAufWennNoetig();
   // Wetterlage und Tageszeit gelten nur für die Stadt, in der sie gewählt wurden.
   $("stadtmenue").hidden = !amBoden || !welt;
@@ -561,6 +604,7 @@ function zeigeAnsicht(ansicht: "boden" | "globus" | null) {
       ? t("Landschaft im gewählten Wetter. Pfeiltasten zum Umsehen, Minus zum Globus.", "Landscape in the selected weather. Arrow keys to look around, minus for the globe.")
       : t("Globus mit Wetter. Pfeiltasten zum Drehen, Plus und Minus zum Zoomen, Enter für den Punkt in der Mitte.", "Globe with weather. Arrow keys to turn, plus and minus to zoom, Enter for the point in the centre."),
   );
+  folgeAdresse(); // Vielleicht wurde während des Flugs „Zurück“ gedrückt.
   if (ansicht === "globus" && welt?.karte) {
     zeigeKartenstand();
     if (!$("punkt").childElementCount) {
@@ -569,7 +613,7 @@ function zeigeAnsicht(ansicht: "boden" | "globus" | null) {
     }
   }
 }
-$("flug").addEventListener("click", () => welt?.fliege("globus"));
+$("flug").addEventListener("click", zumGlobus);
 
 /** Ganz nah am Globus geht es hinunter in die nächste Stadt, wenn eine in der Nähe ist. */
 function lande() {
@@ -583,7 +627,7 @@ function zoome(faktor: number) {
   if (!welt?.ansicht) return;
   if (welt.ansicht === "globus") {
     if (!welt.globus!.zoome(faktor)) lande();
-  } else if (faktor > 1.02) welt.fliege("globus");
+  } else if (faktor > 1.02) zumGlobus();
 }
 
 // ---- Maus, Finger und Tasten ----
@@ -655,13 +699,15 @@ leinwand.addEventListener("keydown", (e) => {
 
 // ---- Start ----
 
-async function ladeWelt() {
+/** Mit einem Link in eine Stadt beginnt die Seite gleich dort, sonst am Globus. */
+async function ladeWelt(direkt: Promise<boolean> | null) {
   try {
     const { Wetterwelt } = await import("./szene/wetterwelt.ts");
-    welt = new Wetterwelt(leinwand, "globus");
+    welt = new Wetterwelt(leinwand, (await direkt) ? "boden" : "globus");
     welt.beiWechsel = zeigeAnsicht;
     welt.beiFehler = (fehler) => {
       console.error(fehler);
+      merkeAdresse(ort); // Ohne Globus geht es zurück in die Stadt.
       meldeFehler(t("Der Globus konnte nicht geladen werden.", "The globe could not be loaded."));
     };
     leinwand.addEventListener("webglcontextlost", ohneBild);
@@ -700,8 +746,11 @@ function ohneBild() {
 
 async function starte() {
   zeigeAnsicht(null); // Bis der Globus steht, bleibt die Seite leer
-  void ladeWelt();
-  if (await waehleOrt(wetterorte[0])) $("seite").setAttribute("aria-busy", "false");
+  const ziel = inAdresse();
+  const da = waehleOrt(ziel ?? wetterorte[0]);
+  if (ziel) void da.then((ja) => ja && merkeAdresse(ziel));
+  void ladeWelt(ziel ? da : null);
+  if (await da) $("seite").setAttribute("aria-busy", "false");
 }
 
 void starte();

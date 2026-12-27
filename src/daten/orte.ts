@@ -68,9 +68,12 @@ export type Ortswetter = Ziel & Vorhersage & { warnungenVon: number };
 /** Wohin es gehen kann: in eine Stadt oder zum eigenen Standort. Der hat kein eigenes Bild und leiht sich das der nächsten Stadt. */
 export type Ziel = Wetterort & { bild?: { name: string; km: number } };
 
-/** Jede Stadt hat ihre eigene Datei, damit die Seite nur lädt, was sie zeigt. „São Tomé“ wird „orte/sao-tome.json“. */
-export const ortsdatei = (name: string) =>
-  `orte/${name.toLowerCase().replace(/ß/g, "ss").normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, " ").trim().replace(/ /g, "-")}.json`;
+/** Name ohne Sonderzeichen, für Dateien und Links: „São Tomé“ wird „sao-tome“. */
+export const kurzname = (name: string) =>
+  name.toLowerCase().replace(/ß/g, "ss").normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, " ").trim().replace(/ /g, "-");
+
+/** Jede Stadt hat ihre eigene Datei, damit die Seite nur lädt, was sie zeigt. */
+export const ortsdatei = (name: string) => `orte/${kurzname(name)}.json`;
 
 /** Für welchen Zeitpunkt eine Weltkarte gilt und wann das Modell gestartet ist. */
 export type Weltstand = { zeit: number; lauf: number };

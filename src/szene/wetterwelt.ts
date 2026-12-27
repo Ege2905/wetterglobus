@@ -118,6 +118,8 @@ export class Wetterwelt {
       this.laedt = null;
       this.flugziel = 0;
       this.beiFehler(fehler);
+      // Hatte der Flug noch gar nicht begonnen, meldet ihn sonst niemand als beendet.
+      if (this.flug === 0) this.beiWechsel("boden");
     });
   }
 
