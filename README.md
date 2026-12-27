@@ -35,7 +35,8 @@ Es gibt keinen eigenen Server. Ein Skript holt die Daten alle drei Stunden bei G
 | Klick auf einen Städtenamen | In diese Stadt fliegen |
 | Suchfeld oben rechts, am Handy und in der Stadt hinter der Lupe | Stadt finden, Enter fliegt hin. Von Stadt zu Stadt geht es direkt |
 | Stecknadel | Wetter am eigenen Standort, nach Erlaubnis im Browser |
-| „Diagramme“ unten links | Diagramme ein- und ausblenden, um mehr von der Stadt zu sehen |
+| „Diagramme“ unten links | Diagramme ein- und ausblenden, um mehr von der Stadt zu sehen. Am Handy sind sie anfangs zu |
+| „Ebenen“ auf dem Globus am Handy | Wolken, Wind, Niederschlag und Temperatur ein- und ausschalten, mit Legende |
 | Maus über einem Land | Das Land leuchtet, links steht sein Wetter. Sehr große Länder sind in West, Zentral und Ost geteilt |
 | Klick auf den Globus | Dasselbe am Handy, auf dem Meer das Wetter an dieser Stelle |
 | Maus oder Pfeiltasten im Diagramm | Andere Stunde zeigen, ein Klick hält sie fest |
@@ -62,7 +63,7 @@ Wie das Programm funktioniert, steht in [`docs/ERKLAERUNG.md`](docs/ERKLAERUNG.m
 
 ## Grenzen
 
-- Die Seite braucht WebGL 2. Fehlt es, bleiben Vorhersage, Warnungen und Diagramme für Berlin und jede andere Stadt über die Auswahlliste. Auf langsamen Geräten wird das Bild automatisch unschärfer.
+- Die Seite braucht WebGL 2. Fehlt es, bleiben Vorhersage, Warnungen und Diagramme für Berlin und jede andere Stadt über die Suche. Auf langsamen Geräten wird das Bild automatisch unschärfer.
 - Wer im System weniger Bewegung eingestellt hat, sieht feste Bilder statt des Flugs.
 - Die Vorhersage der gezeigten Stadt holt der Browser direkt bei Open-Meteo, wenn die gespeicherte älter als 30 Minuten ist. Open-Meteo sieht dabei die IP-Adresse und die Stadt, das steht auch in der [Datenschutzerklärung](https://www.glbes.com/datenschutz/). Klappt das nicht, gilt die gespeicherte.
 - Der eigene Standort wird nur auf Klick abgefragt, auf bis zu 4 Kilometer gerundet an Open-Meteo geschickt und nicht gespeichert. Amtliche Warnungen gibt es dort nicht, nur bei den Städten.
