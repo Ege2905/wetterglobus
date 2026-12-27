@@ -246,9 +246,15 @@ async function waehleOrt(ziel: Wetterort): Promise<boolean> {
   }
 }
 
+/** Springt unten von einer Stadt in die nächste, ohne Umweg über den Globus. */
+function wechsleStadt(ziel: Wetterort) {
+  lage = tageszeit = null;
+  void waehleOrt(ziel).then(zeige);
+}
+
 $("ortswahl").addEventListener("change", (e) => {
   const neu = wetterorte.find(({ name }) => name === (e.target as HTMLSelectElement).value);
-  if (neu) void waehleOrt(neu);
+  if (neu) wechsleStadt(neu);
 });
 $("echt").addEventListener("click", () => {
   if (lage || tageszeit) lage = tageszeit = null;
@@ -294,6 +300,13 @@ $("diagrammwahl").addEventListener("click", (e) => {
   if (!ziel) return;
   for (const knopf of $("diagrammwahl").querySelectorAll("button")) knopf.setAttribute("aria-pressed", String(knopf === ziel));
   diagramm.zeigeDiagramm(Number(ziel.dataset.id));
+});
+
+$("klappe").addEventListener("click", () => {
+  const zu = $("vorhersage").classList.toggle("zu");
+  $("klappe").setAttribute("aria-expanded", String(!zu));
+  $("klappe").textContent = zu ? "Diagramme zeigen" : "Diagramme ausblenden";
+  if (!zu) diagramm.zeigeDiagramm();
 });
 
 // ---- Globus ----
@@ -356,12 +369,16 @@ let landAmPunkt: string | undefined;
 let leuchtet: Gebiet | null = null;
 verbindeSuche<Wetterort>($<HTMLInputElement>("suche"), $("treffer"), {
   orte: () => wetterorte,
-  land: () => landAmPunkt,
+  land: () => (amBoden ? ort?.land : landAmPunkt),
   bild: (name) => welt?.boden.plan(name).bild ?? "",
-  waehle: (ziel) => void fliegeNach(ziel),
+  waehle: (ziel) => {
+    oeffneSuche(false);
+    if (amBoden) wechsleStadt(ziel);
+    else void fliegeNach(ziel);
+  },
 });
 
-/** Am Handy liegt das Suchfeld hinter der Lupe. Am Computer ist es immer zu sehen. */
+/** In der Stadt und am Handy liegt das Suchfeld hinter der Lupe. Auf dem Globus am Computer ist es immer zu sehen. */
 function oeffneSuche(offen: boolean) {
   document.querySelector(".leiste")!.classList.toggle("sucht", offen);
   $("lupe").setAttribute("aria-expanded", String(offen));
@@ -445,10 +462,11 @@ function zeigeAnsicht(ansicht: "boden" | "globus" | null) {
   $("bodenansicht").classList.toggle("weg-geblendet", ansicht !== "boden");
   $("globusansicht").hidden = false;
   $("globusansicht").classList.toggle("weg-geblendet", ansicht !== "globus");
-  // Oben rechts steht auf dem Globus die Suche und in der Stadt der Weg zurück.
+  // Oben rechts steht die Suche, in der Stadt dazu der Weg zurück.
   const mitTasten = document.activeElement === $("flug");
   $("flug").hidden = ansicht !== "boden";
-  $("suchfeld").hidden = $("lupe").hidden = ansicht !== "globus";
+  $("suchfeld").hidden = $("lupe").hidden = ansicht === null;
+  document.querySelector(".leiste")!.classList.toggle("stadt", ansicht === "boden");
   if (mitTasten && ansicht !== "boden") leinwand.focus();
   if (ansicht === null) return;
   leinwand.setAttribute(

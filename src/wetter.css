@@ -1,4 +1,9 @@
 /* Eigene Regeln der Wetterseite. Farben, Schrift und Knöpfe kommen aus style.css. */
+/* Etwas kleinere Schrift. Weil fast alles in rem angegeben ist, schrumpfen die Abstände mit. */
+:root:has(.wetterseite) {
+  font-size: 93.75%;
+}
+
 .wetterseite {
   --rand: clamp(1.25rem, 4vw, 3.5rem);
   --schatten: 0 0 1.5rem rgb(7 8 13 / 0.75), 0 1px 3px rgb(7 8 13 / 0.6);
@@ -24,6 +29,8 @@
 .wetterseite .leiste {
   z-index: 4;
   flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 0.5rem;
   padding-bottom: 1rem;
   background: none;
   pointer-events: none;
@@ -40,6 +47,7 @@
   gap: 6px;
   width: 2.75rem;
   height: 2.75rem;
+  margin-right: auto;
   margin-left: -0.6rem;
 }
 
@@ -65,19 +73,45 @@
   transform: translateY(-8px) rotate(-45deg);
 }
 
-.flug {
-  min-height: 2.75rem;
-  padding: 0 1.1rem;
+/* Knöpfe mit Bild: Globus und Lupe */
+.zeichen {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.stadt .zeichen {
   border: 1px solid rgb(241 236 226 / 0.45);
-  background: rgb(7 8 13 / 0.45);
+  background: rgb(7 8 13 / 0.6);
   transition: background 0.3s;
 }
 
-.flug:hover:enabled {
-  background: rgb(7 8 13 / 0.8);
+.stadt .zeichen:hover {
+  background: rgb(7 8 13 / 0.9);
 }
 
+.zeichen svg {
+  width: 1.6rem;
+  fill: none;
+  stroke: var(--perle);
+  stroke-width: 1.7;
+}
 
+.kreuz,
+.sucht .glas {
+  display: none;
+}
+
+.sucht .kreuz {
+  display: inline;
+}
+
+/* Auf dem Globus am Computer ist das Suchfeld immer offen, dort braucht es keine Lupe. */
+.leiste:not(.stadt) #lupe,
+.stadt:not(.sucht) .suche {
+  display: none;
+}
 
 /* ---- Menü ---- */
 
@@ -212,7 +246,7 @@
   background: linear-gradient(45deg, transparent 50%, var(--perle) 50%) calc(100% - 0.42em) 58% / 0.17em 0.17em no-repeat,
     linear-gradient(-45deg, transparent 50%, var(--perle) 50%) calc(100% - 0.25em) 58% / 0.17em 0.17em no-repeat;
   color: var(--perle);
-  font: 400 clamp(2.1rem, 4vw, 3.6rem) / 1.1 "Bodoni Moda Variable", serif;
+  font: 400 clamp(1.9rem, 3.4vw, 3.1rem) / 1.1 "Bodoni Moda Variable", serif;
   letter-spacing: -0.03em;
   text-overflow: ellipsis;
   text-shadow: inherit;
@@ -231,7 +265,7 @@
 
 .grad {
   margin-top: 0.35rem;
-  font-size: clamp(3.4rem, 7vw, 6rem);
+  font-size: clamp(2.9rem, 5.6vw, 5rem);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -239,7 +273,7 @@
 }
 
 .lagetext {
-  font-size: 1.3rem;
+  font-size: 1.15rem;
 }
 
 .wetterseite .ort .leise {
@@ -345,8 +379,37 @@ svg .uhr {
 }
 
 .vorhersage {
-  padding: 3.5rem var(--rand) 0.75rem;
+  padding: 1.5rem var(--rand) 0.75rem;
   background: linear-gradient(to top, rgb(7 8 13 / 0.9), rgb(7 8 13 / 0.68) 62%, transparent);
+}
+
+.klappe {
+  display: block;
+  min-height: 2rem;
+  margin-left: auto;
+  padding: 0 0.6rem;
+  background: rgb(7 8 13 / 0.6);
+  font-size: 0.875rem;
+}
+
+.klappe::after {
+  content: "";
+  display: inline-block;
+  width: 0.45em;
+  height: 0.45em;
+  margin: 0 0.2em 0.2em 0.6em;
+  border: solid currentcolor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+
+.zu .klappe::after {
+  margin-bottom: -0.1em;
+  transform: rotate(-135deg);
+}
+
+.klappe:hover {
+  background: rgb(7 8 13 / 0.9);
 }
 
 .vorhersage .diagrammwahl {
@@ -359,6 +422,10 @@ svg .uhr {
   .vorhersage .diagrammwahl {
     display: flex;
   }
+}
+
+.vorhersage.zu :is(.diagrammwahl, .verlauf) {
+  display: none;
 }
 
 /* Die Lizenz von Open-Meteo verlangt den Link direkt bei den Daten. */
@@ -442,6 +509,8 @@ svg .wert {
   background: rgb(7 8 13 / 0.78);
   color: var(--perle);
   font: inherit;
+  /* Unter 16 Pixeln vergrößert das iPhone beim Tippen die ganze Seite. */
+  font-size: 16px;
 }
 
 .suche input::placeholder {
@@ -488,30 +557,6 @@ svg .wert {
 
 .suche li[aria-selected="true"] {
   background: #30343f;
-}
-
-.lupe {
-  display: none;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  margin-right: -0.6rem;
-}
-
-.lupe svg {
-  width: 1.6rem;
-  fill: none;
-  stroke: var(--perle);
-  stroke-width: 2;
-}
-
-.lupe .kreuz,
-.sucht .lupe .glas {
-  display: none;
-}
-
-.sucht .lupe .kreuz {
-  display: inline;
 }
 
 .globusansicht .ort {
@@ -624,7 +669,6 @@ svg .wert {
   /* Schmal liegen beide Knöpfe unten nebeneinander, darüber bleibt der Globus frei. */
 
   .wetterseite .leiste {
-    justify-content: space-between;
     padding: 0.6rem 1.25rem;
     background: none;
   }
@@ -676,8 +720,13 @@ svg .wert {
   }
 
   .vorhersage {
-    padding-top: 0.75rem;
+    padding-top: 0.25rem;
     background: rgb(7 8 13 / 0.8);
+  }
+
+  .klappe {
+    margin-right: -0.6rem;
+    background: none;
   }
 
   .schichtleiste {
@@ -716,16 +765,17 @@ svg .wert {
     font-size: min(2rem, 8vw);
   }
 
-  .lupe {
+  .leiste:not(.stadt) #lupe {
     display: grid;
+    margin-right: -0.6rem;
   }
 
-  .suche {
+  .leiste:not(.sucht) .suche {
     display: none;
   }
 
   /* Offen liegt das Suchfeld über Menüknopf und Titel. */
-  .sucht .burger {
+  .sucht :is(.burger, #flug) {
     display: none;
   }
 
@@ -825,6 +875,7 @@ svg .wert {
     margin-top: 4rem;
   }
 
+  .klappe,
   #diagramm {
     display: none;
   }

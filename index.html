@@ -20,11 +20,14 @@
         <input id="suche" type="text" role="combobox" aria-expanded="false" aria-controls="treffer" aria-autocomplete="list" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="Stadt oder Land suchen" />
         <ul id="treffer" role="listbox" aria-label="Städte" hidden></ul>
       </div>
-      <button type="button" id="lupe" class="lupe" aria-expanded="false" aria-controls="suchfeld" hidden>
+      <button type="button" id="flug" class="zeichen" title="Zum Globus" hidden>
+        <span class="unsichtbar">Zum Globus</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM16 12c0 5-1.8 9-4 9s-4-4-4-9 1.8-9 4-9 4 4 4 9ZM3.6 9h16.8M3.6 15h16.8" /></svg>
+      </button>
+      <button type="button" id="lupe" class="zeichen" title="Stadt suchen" aria-expanded="false" aria-controls="suchfeld" hidden>
         <span class="unsichtbar">Stadt suchen</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path class="glas" d="M15.5 15.5 21 21M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z" /><path class="kreuz" d="M5 5l14 14M19 5 5 19" /></svg>
       </button>
-      <button type="button" id="flug" class="flug" hidden>Zum Globus</button>
       <p id="meldung" class="meldung" role="alert" hidden></p>
     </header>
 
@@ -77,7 +80,8 @@
         </div>
         <div id="stunden" class="stunden" tabindex="0" role="region" aria-label="Vorhersage als Tabelle"></div>
         </div>
-        <div class="vorhersage">
+        <div id="vorhersage" class="vorhersage">
+          <button type="button" id="klappe" class="klappe" aria-expanded="true" aria-controls="diagramm">Diagramme ausblenden</button>
           <div id="diagrammwahl" class="schichten diagrammwahl" role="group" aria-label="Diagramm">
             <button type="button" data-id="0" aria-pressed="true">Temperatur</button>
             <button type="button" data-id="1" aria-pressed="false">Niederschlag</button>
