@@ -267,7 +267,7 @@
   opacity: 0;
 }
 
-.bodenansicht :is(select, button, .diagrammwahl, .warnungen, .verlauf, .stunden),
+.bodenansicht :is(button, .diagrammwahl, .warnungen, .verlauf, .stunden),
 .globusansicht :is(button, .projekt a) {
   pointer-events: auto;
 }
@@ -290,27 +290,9 @@
   text-align: right;
 }
 
-.ortswahl {
-  appearance: none;
-  field-sizing: content;
-  max-width: calc(100vw - 2 * var(--rand));
-  padding: 0 0 0.08em 0.8em;
-  border: 0;
-  background: linear-gradient(45deg, transparent 50%, var(--perle) 50%) 0.12em 58% / 0.17em 0.17em no-repeat,
-    linear-gradient(-45deg, transparent 50%, var(--perle) 50%) 0.29em 58% / 0.17em 0.17em no-repeat;
-  color: var(--perle);
+.ortsname {
   font: 400 clamp(1.9rem, 3.4vw, 3.1rem) / 1.1 "Bodoni Moda Variable", serif;
   letter-spacing: -0.03em;
-  text-align-last: right;
-  text-overflow: ellipsis;
-  text-shadow: inherit;
-  cursor: pointer;
-}
-
-.ortswahl option {
-  background: var(--flaeche);
-  font: 400 1rem "Hanken Grotesk Variable", sans-serif;
-  letter-spacing: 0;
 }
 
 .wetterseite #wann {

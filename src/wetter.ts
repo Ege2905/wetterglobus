@@ -86,7 +86,6 @@ function zeige() {
   const sonne = tageszeiten.find(({ id }) => id === tageszeit)?.sonne ?? echteSonne();
   welt?.zeige(muster ? vorlagen[muster.id] : szeneAus(ort, zeit, i), sonne);
 
-  $("titel").textContent = `Wetter in ${ort.name}`;
   $("wann").textContent = muster ? "Beispielansicht" : i === jetzt ? `Jetzt, ${stundeText(zeit)}` : stundeText(zeit);
   if (!muster && ort.zone !== "Europe/Berlin") $("wann").textContent += " (Ortszeit)";
   $("grad").textContent = muster ? muster.name : mitEinheit(wert("temperatur"), ganz, "°");
@@ -154,7 +153,7 @@ function setzeOrt(neu: Ortswetter) {
   $("stand").textContent = `Vorhersage für ${neu.name} abgerufen am ${datumUhrzeit(neu.geholt)}. Amtliche Warnungen: ${amtlich}.`;
   const zuMelden = altersmeldung(neu);
   if (zuMelden) meldeFehler(zuMelden);
-  $<HTMLSelectElement>("ortswahl").value = neu.name;
+  $("ortsname").textContent = neu.name;
   ({ stundeText, uhrzeit, wochentagKurz } = ortszeit(neu.zone));
   diagramm.setze(stunden, jetzt, neu.werte, wochentagKurz, (zeit) => `${wochentagKurz(zeit).split(",")[0]}, ${uhrzeit(zeit)} Uhr`);
   tabelle.setze(
@@ -240,7 +239,6 @@ async function waehleOrt(ziel: Wetterort): Promise<boolean> {
     if (verlangt === ziel.name) {
       verlangt = "";
       meldeFehler(`Die Vorhersage für ${ziel.name} konnte nicht geladen werden. Bitte versuche es noch einmal.`);
-      if (ort) $<HTMLSelectElement>("ortswahl").value = ort.name;
     }
     return false;
   }
@@ -252,10 +250,6 @@ function wechsleStadt(ziel: Wetterort) {
   void waehleOrt(ziel).then(zeige);
 }
 
-$("ortswahl").addEventListener("change", (e) => {
-  const neu = wetterorte.find(({ name }) => name === (e.target as HTMLSelectElement).value);
-  if (neu) wechsleStadt(neu);
-});
 $("echt").addEventListener("click", () => {
   if (lage || tageszeit) lage = tageszeit = null;
   else gewaehlt = jetzt;
@@ -614,9 +608,6 @@ function ohneBild() {
 async function starte() {
   zeigeAnsicht(null); // Bis der Globus steht, bleibt die Seite leer
   void ladeWelt();
-  const fern = [...new Set(wetterorte.map((o) => o.land))].filter((land) => land !== "Deutschland").sort((a, b) => a.localeCompare(b, "de"));
-  const inLand = (land: string) => wetterorte.filter((o) => o.land === land).map(({ name }) => html("option", {}, name));
-  $("ortswahl").append(...["Deutschland", ...fern].map((land) => html("optgroup", { label: land }, ...inLand(land))));
   if (await waehleOrt(wetterorte[0])) $("seite").setAttribute("aria-busy", "false");
 }
 
