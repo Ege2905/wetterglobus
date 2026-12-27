@@ -7,6 +7,11 @@ export const UFERHOEHE = 4.2;
 export type Grund = "see" | "land" | "platz" | "meer";
 /** Ohne See ist die Mulde bis zu dieser Höhe aufgefüllt. */
 export const LANDHOEHE = 4.05;
+/**
+ * Wie der Boden direkt vor der Kamera geformt ist: wie gewachsen, als breiter flacher Strand
+ * oder eben für Straßen und Plätze. Bei "kai" ragt die Ebene bis zu einer Mauer ins Wasser.
+ */
+export type Vorne = "natur" | "strand" | "eben" | "kai";
 
 const glatt = (a: number, b: number, x: number) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
@@ -66,9 +71,35 @@ export function talhoehe(x: number, z: number, berge: number): number {
   return ufer + buckel + weg + Math.max(0, huegel) + gebirge * berge;
 }
 
+/** Wie weit ein Ort vom flachen Land entfernt ist: 0 mitten darin, 1 im Hügelland. */
+const huegelland = (x: number, z: number) => glatt(1.3, 1.5, Math.hypot(x / SEE.streckung, z - SEE.z) / SEE.radius);
+
+/** Flacher Strand: Vorne liegt eine Düne, das Wasser beginnt rund 50 Meter vor der Kamera. */
+export function strandhoehe(x: number, z: number): number {
+  const d = z + 52 - 4.5 * Math.sin(x * 0.034 + 1) - 1.8 * Math.sin(x * 0.11);
+  if (d < 0) return Math.max(-5, d * 0.07);
+  const t = Math.min(1, d / 56);
+  return LANDHOEHE * (0.42 * t + 0.58 * t * t * (3 - 2 * t));
+}
+/** Dieselbe Rechnung für die Grafikkarte. */
+export const strandform = /* glsl */ `
+float strandhoehe(vec2 p) {
+  float d = p.y + 52.0 - 4.5 * sin(p.x * 0.034 + 1.0) - 1.8 * sin(p.x * 0.11);
+  float t = clamp(d / 56.0, 0.0, 1.0);
+  return d < 0.0 ? max(-5.0, d * 0.07) : ${LANDHOEHE} * (0.42 * t + 0.58 * t * t * (3.0 - 2.0 * t));
+}
+`;
+
+/** Höhe des Bodens, auf dem Menschen und Tiere gehen. */
+export function gehhoehe(x: number, z: number, grund: Grund, vorne: Vorne): number {
+  if (vorne === "strand") return strandhoehe(x, z);
+  if (vorne !== "natur") return LANDHOEHE;
+  return standhoehe(x, z, grund);
+}
+
 /** Höhe, auf der Gebäude stehen. Im Meer ist das der Wasserspiegel. */
 export function standhoehe(x: number, z: number, grund: Grund): number {
   if (grund === "meer" && z < -30) return 0;
   const tal = talhoehe(x, z, 0);
-  return grund === "land" || grund === "platz" ? Math.max(tal, LANDHOEHE) : tal;
+  return grund === "land" || grund === "platz" ? LANDHOEHE + (Math.max(tal, LANDHOEHE) - LANDHOEHE) * huegelland(x, z) : tal;
 }

@@ -63,7 +63,12 @@ Für die Wetterseite kommen dazu:
 | `src/szene/wahrzeichen/deutschland.ts`, `europa.ts`, `ostasien.ts` und weitere | Die Baupläne, nach Weltgegend sortiert. In `welt.ts` stehen die ersten Weltstädte |
 | `src/szene/wahrzeichen/material.ts` | Fenster, Licht und Werbung an den Gebäuden |
 | `src/szene/strasse.ts` | Die Straßen am Times Square und in Shibuya, auch nass und vereist |
-| `src/szene/menge.ts` | Die Menschen auf der Shibuya-Kreuzung |
+| `src/szene/leben/plan.ts` | Was in welcher Stadt los ist: Fahrzeuge, Kleidung, Tiere, Boote, Pflaster |
+| `src/szene/leben/index.ts` | Baut das Leben einer Stadt auf und bewegt es |
+| `src/szene/leben/menschen.ts`, `figur.ts`, `trachten.ts` | Wege, Körper und Kleidung der Menschen |
+| `src/szene/leben/verkehr.ts`, `fahrzeuge.ts`, `kreuzung.ts` | Fahrzeuge, Ampeln, Shibuya und Times Square |
+| `src/szene/leben/fauna.ts`, `flotte.ts` | Tiere und Boote |
+| `src/szene/leben/raster.ts`, `schatten.ts`, `platte.ts` | Wo man laufen darf, Schatten am Boden, Straße und Gehweg |
 | `src/szene/bodenszene.ts` | Kamera, Spiegelung im See, Blitze |
 | `src/szene/niederschlag.ts` | Regen und Schnee, auch im Dashboard |
 | `src/szene/linse.ts` | Fischauge, Tropfen und Frost auf dem Glas |
@@ -174,9 +179,24 @@ Es gibt keine fertigen 3D-Modelle. Jede Stadt hat einen Bauplan im Code, der ein
 - **Nichts doppelt:** Ein Test misst für jede Stadt den Umriss vor dem Himmel, in 48 Spalten. Dann vergleicht er alle Städte miteinander. Sind sich zwei zu ähnlich, schlägt er fehl.
 - **Nur eine Stadt im Speicher:** Erst wenn du eine Stadt wählst, wird sie gebaut und ihre Vorhersage geladen. Auf meinem Rechner dauert das Bauen höchstens eine halbe Sekunde.
 - **Times Square** hat statt des Sees eine Straße. Bei Regen spiegelt sie die Tafeln. Die Werbung male ich im Browser selbst, damit keine echten Marken vorkommen.
-- **Shibuya:** Bis zu 340 Menschen gehen über die Kreuzung. Im Speicher liegt nur eine Figur, und die Grafikkarte zeichnet sie für jede Person neu: mit eigenem Weg, eigener Größe und Kleidung. Das heißt Instancing. Auch Schritte und Armschwung rechnet der Shader. Bei Regen und Schnee haben die meisten einen Schirm.
 - **Videowand:** Der Shader schiebt alle paar Sekunden das nächste gemalte Bild herein. Ein echtes Video gibt es nicht.
 - **Sonnenstand:** Die Höhe der Sonne stimmt, die Richtung nicht immer. Steht sie hoch, scheint sie von hinten auf die Gebäude, sonst sähe man nur dunkle Umrisse.
+
+### Das Leben in den Städten
+
+In jeder der 418 Städte sind Menschen unterwegs, in den meisten auch Fahrzeuge, Tiere oder Boote. Von Hand gebaut ist das nicht. Es entsteht in drei Stufen.
+
+1. **Der Plan:** `plan.ts` beschreibt zuerst die Weltgegend, dann das Land, dann die Stadt. Jede Stufe überschreibt nur, was anders ist. Den Rest entscheidet ein Zufall mit fester Startzahl. Deshalb hat jede Stadt zum Beispiel ihre eigene Busfarbe, und die bleibt bei jedem Besuch gleich.
+2. **Der Aufbau:** Ein Raster aus halben Metern merkt sich, wo Häuser, Wasser und Bänke stehen. Nur auf freien Feldern dürfen Leute gehen. Das Innere von Häusern wird gesperrt, weil man es von der Straße aus nicht erreicht.
+3. **Die Bewegung:** Jede Person hat ein Ziel, geht hin und sucht sich dann ein neues. Zu zweit läuft man nebeneinander, manche haben einen Hund.
+
+- **Verkehr:** Jedes Fahrzeug schaut auf Abstand und Tempo des Fahrzeugs davor und bremst oder beschleunigt danach. Das Verfahren heißt Intelligent Driver Model und kommt aus der Verkehrsforschung. Vor dem Zebrastreifen halten alle bei Rot.
+- **Shibuya:** Die Ampel steuert alles. Erst fahren die Autos, dann gehen Hunderte gleichzeitig kreuz und quer über die Straße.
+- **Viele Figuren, wenig Speicher:** Die Figur liegt nur in drei Feinheiten vor, für nah, mittel und fern. Die Grafikkarte zeichnet sie für jede Person neu, mit eigener Größe, Farbe und Kleidung. Das heißt Instancing. Alle Kleidungsstücke stecken schon in der Figur, und eine Zahl schaltet sie ein oder aus.
+- **Schritte:** Der Prozessor rechnet nur, wo jemand steht und wie weit der Schritt ist. Knie, Arme und Rocksaum bewegt der Shader.
+- **Wetter:** Bei Regen gehen Schirme auf, bei Kälte trägt fast jeder Mantel und Mütze. Nachts und bei schlechtem Wetter sind weniger Leute draußen.
+- **Schatten:** Eine zweite Kamera schaut von oben und malt alle Schatten in ein Bild. Der Boden liest daraus ab, wo es dunkel ist. Schatten und Spiegelbild werden abwechselnd erneuert, das spart Zeit.
+- **Tests:** Jede Stadt wird ohne Bildschirm aufgebaut und läuft zwölf Sekunden. Der Test schlägt fehl, wenn sich niemand bewegt oder ein Fahrzeug in ein anderes fährt.
 
 ### Die Landschaft am See
 
@@ -279,6 +299,15 @@ Die Zahlen sind die der Vorhersage. Das Bild übersetzt sie: Mehr Regen heißt m
 
 **Sind die Städte echt nachgebaut?**
 Nein, nur vereinfacht. Man soll sie an der Form erkennen. Größen und Abstände habe ich so gewählt, dass alles ins Bild passt.
+
+**Woher wissen die Figuren, wohin sie gehen?**
+Jede sucht sich zufällig ein freies Feld in ihrer Nähe und prüft, ob der gerade Weg dorthin frei ist. Das ist viel einfacher als eine echte Wegsuche und reicht für einen Platz.
+
+**Warum läuft das trotz Hunderter Figuren flüssig?**
+Der Prozessor braucht dafür auf meinem Rechner weniger als eine Millisekunde pro Bild. Die Formen berechnet die Grafikkarte, und weit entfernte Figuren haben weniger Ecken. Wird es trotzdem eng, sinkt die Bildschärfe.
+
+**Ist die Kleidung in den Ländern echt?**
+Nein, sie ist stark vereinfacht. Überall mischen sich Alltagskleidung und einzelne typische Stücke. Es soll nach der Gegend aussehen, aber keine Aussage über die Menschen sein.
 
 **Warum nimmst du keine fertigen 3D-Modelle?**
 418 Städte wären sehr viele Megabyte zum Laden, und bei jedem Modell müsste ich die Lizenz prüfen. Die Baupläne sind nur Text und wiegen zusammen weniger als ein paar Fotos.

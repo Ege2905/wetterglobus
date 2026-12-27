@@ -42,10 +42,11 @@ export function neuesGemeinsam(rauschen: THREE.Texture): Gemeinsam {
 /** Licht für alles aus mattem Material: Sonne, Himmel von oben, etwas Gegenlicht am Rand. */
 export const beleuchtung = /* glsl */ `
 uniform float uAufhellung;
+float gSchatten = 1.0, gKontakt = 1.0; // Böden setzen hier, wie viel Licht an dieser Stelle ankommt.
 vec3 beleuchte(vec3 farbe, vec3 n, vec3 blick, float glanz) {
   vec3 sonne = sonnenlicht();
   float schatten = mix(1.0, 0.45, uDecke); // Unter vielen Wolken kommt weniger direktes Licht an.
-  float direkt = max(dot(n, uSonne), 0.0) * schatten;
+  float direkt = max(dot(n, uSonne), 0.0) * schatten * gSchatten;
   vec3 oben = himmelsfarbe(normalize(vec3(n.x * 0.4, 0.9, n.z * 0.4)));
   vec3 seite = himmelsfarbe(normalize(vec3(n.x, 0.12, n.z)));
   vec3 umgebung = mix(seite * 0.75, oben, n.y * 0.5 + 0.5);
@@ -54,6 +55,7 @@ vec3 beleuchte(vec3 farbe, vec3 n, vec3 blick, float glanz) {
   float punkt = pow(max(dot(spiegel, uSonne), 0.0), 40.0);
   umgebung += vec3(0.10, 0.13, 0.20) * max(dot(n, uMond), 0.0) * (1.0 - 0.8 * uGrau);
   umgebung += vec3(0.55, 0.65, 1.0) * uBlitz * 0.22;
+  umgebung *= gKontakt;
   return farbe * (sonne * direkt * 0.55 + umgebung * 0.85 * uAufhellung) + sonne * (rand * 0.35 + punkt * 0.25) * glanz * schatten;
 }
 `;

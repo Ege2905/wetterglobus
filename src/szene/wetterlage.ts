@@ -45,12 +45,14 @@ export type Szenenwetter = Himmel & {
   nass: number;
   pfuetzen: number;
   berge: number;
+  /** 0 bei T-Shirt-Wetter, 1 wenn alle Mäntel und Mützen tragen. */
+  kaelte: number;
   /** Windtempo in m/s. */
   wind: number;
 };
 
 const ruhig: Szenenwetter = {
-  decke: 0.3, grau: 0, regen: 0, flocken: 0, schneedecke: 0, nebel: 0, gewitter: 0, eis: 0, nass: 0, pfuetzen: 0, berge: 0, wind: 3,
+  decke: 0.3, grau: 0, regen: 0, flocken: 0, schneedecke: 0, nebel: 0, gewitter: 0, eis: 0, nass: 0, pfuetzen: 0, berge: 0, kaelte: 0, wind: 3,
 };
 
 /** So sieht jede Lage aus, wenn man sie im Menü auswählt. */
@@ -61,8 +63,8 @@ export const vorlagen: Record<Lage, Szenenwetter> = {
   nebel: { ...ruhig, decke: 0.7, grau: 0.75, nebel: 0.8, nass: 0.4, wind: 1 },
   regen: { ...ruhig, decke: 0.84, grau: 0.9, regen: 0.8, nebel: 0.14, nass: 1, pfuetzen: 0.9, wind: 7 },
   gewitter: { ...ruhig, decke: 0.92, grau: 0.97, regen: 1, nebel: 0.12, gewitter: 1, nass: 1, pfuetzen: 1, wind: 13 },
-  schnee: { ...ruhig, decke: 0.52, grau: 0.35, flocken: 1, schneedecke: 1, berge: 1, wind: 2 },
-  eis: { ...ruhig, decke: 0.5, grau: 0.15, eis: 1, pfuetzen: 0.62, wind: 2 },
+  schnee: { ...ruhig, decke: 0.52, grau: 0.35, flocken: 1, schneedecke: 1, berge: 1, kaelte: 1, wind: 2 },
+  eis: { ...ruhig, decke: 0.5, grau: 0.15, eis: 1, pfuetzen: 0.62, kaelte: 0.9, wind: 2 },
 };
 
 /** Die Lage einer Stunde, mit den echten Werten für Wolken, Wind und Niederschlag. */
@@ -81,6 +83,7 @@ export function szeneAus(ort: Pick<Ortswetter, "werte" | "warnungen">, zeit: num
     // Nebel zählt nicht als Wolke, das Licht ist trotzdem grau.
     ...(lage === "nebel" ? { decke: vorlagen.nebel.decke, grau: vorlagen.nebel.grau } : {}),
     wind: wert("wind"),
+    kaelte: 1 - strecke(wert("gefuehlt"), 5, 15),
     regen: regnet(code) && lage !== "schnee" ? 0.25 + 0.75 * menge : 0,
     flocken: schneit(code) ? 0.35 + 0.65 * menge : 0,
     schneedecke: lage === "schnee" ? 1 : weiss,

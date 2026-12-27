@@ -1,15 +1,16 @@
 import * as THREE from "three";
 import { himmel } from "./glsl.ts";
+import { bodenschatten, type Lebenslicht } from "./leben/licht.ts";
 import { beleuchtung, type Gemeinsam } from "./material.ts";
 import { pfuetzen, wasserwerte, type Boden } from "./tal.ts";
 
 /** Asphalt für Szenen mitten in der Stadt. Nass spiegelt er die Leuchtreklame, bei Eis friert er zu. */
-export function baueStrasse(gemeinsam: Gemeinsam, boden: Boden, spiegel: THREE.Texture, spiegelmatrix: THREE.Matrix4): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> {
+export function baueStrasse(gemeinsam: Gemeinsam, boden: Boden, spiegel: THREE.Texture, spiegelmatrix: THREE.Matrix4, licht: Lebenslicht): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> {
   const netz = new THREE.Mesh(
     new THREE.PlaneGeometry(700, 1400).rotateX(-Math.PI / 2).translate(0, 0, -500),
     new THREE.ShaderMaterial({
       defines: { SPIEGEL: "" },
-      uniforms: { ...gemeinsam, ...boden, uSpiegel: { value: spiegel }, uSpiegelung: { value: spiegelmatrix }, uKreuzung: { value: 0 } },
+      uniforms: { ...gemeinsam, ...boden, uSpiegel: { value: spiegel }, uSpiegelung: { value: spiegelmatrix }, uKreuzung: { value: 0 }, uSpiegelda: { value: 1 }, ...licht },
       vertexShader: `varying vec3 vOrt; void main() { vOrt = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
       fragmentShader: /* glsl */ `
         varying vec3 vOrt;
@@ -18,6 +19,7 @@ export function baueStrasse(gemeinsam: Gemeinsam, boden: Boden, spiegel: THREE.T
         ${beleuchtung}
         ${wasserwerte}
         ${pfuetzen}
+        ${bodenschatten}
         // Zebrastreifen von a nach b. In der Ferne verschwimmen sie zu Grau, sonst flimmern sie.
         void ueberweg(inout float z, vec2 p, vec2 a, vec2 b, float halb) {
           vec2 d = normalize(b - a);
@@ -58,7 +60,9 @@ export function baueStrasse(gemeinsam: Gemeinsam, boden: Boden, spiegel: THREE.T
           farbe = mix(farbe, vec3(0.62, 0.66, 0.72), liegt);
           vec3 huckel = vec3(gestein((p + vec2(0.02, 0.0)) * 9.0) - gestein(p * 9.0), 0.0, gestein((p + vec2(0.0, 0.02)) * 9.0) - gestein(p * 9.0)) * 50.0;
           vec3 n = normalize(vec3(0.0, 1.0, 0.0) - huckel * 0.08 * nah);
+          setzeSchatten(vOrt);
           vec3 licht = beleuchte(farbe, n, blick, uNass * 0.2);
+          licht *= mix(1.0, gKontakt, 0.6);
           licht += farbe * vec3(0.85, 0.62, 0.80) * mix(0.15, 0.45, uNacht) * exp(-weite * 0.006);
           // Das Licht der Tafeln verschwimmt auf rauem Asphalt zu langen Streifen.
           vec4 ziel = uSpiegelung * vec4(vOrt, 1.0);

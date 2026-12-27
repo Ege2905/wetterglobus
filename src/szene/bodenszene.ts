@@ -2,12 +2,13 @@ import * as THREE from "three";
 import { Bild, baueHimmel } from "./bild.ts";
 import { strecke, weich } from "./fahrt.ts";
 import { fischwinkel, type Linse } from "./linse.ts";
-import { baueMenge } from "./menge.ts";
+import { Leben, type Aufbau } from "./leben/index.ts";
+import { wetterorte } from "../daten/orte.ts";
 import { matt, neuesGemeinsam, zufallsfolge, type Gemeinsam } from "./material.ts";
 import { Niederschlag } from "./niederschlag.ts";
 import { baueStrasse } from "./strasse.ts";
 import { baueTal, neuerBoden } from "./tal.ts";
-import { talhoehe } from "./talform.ts";
+import { gehhoehe, LANDHOEHE } from "./talform.ts";
 import { bauplaene, bodenarten, Wahrzeichen, wasserfarben } from "./wahrzeichen/index.ts";
 import { vorlagen, type Szenenwetter } from "./wetterlage.ts";
 
@@ -24,7 +25,8 @@ export class Bodenszene {
   private niederschlag: Niederschlag;
   private tal: ReturnType<typeof baueTal>;
   private strasse: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
-  private menge: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  private leben: Leben;
+  private aufbau: Aufbau = { art: "natur", vorne: "natur", kai: 0, tiefe: 0 };
   private wahrzeichen: Wahrzeichen;
   private linse: Linse;
 
@@ -44,6 +46,8 @@ export class Bodenszene {
   private sonne: Sonnenstand = { hoehe: 20, richtung: 0 };
   private frisch = true;
   private vorbereitet = false;
+  private dran = false;
+  private bewegt = false;
   /** Liegt Wasser vor der Kamera? Sonst braucht es kein Spiegelbild. */
   private wasser = true;
   private blick = { x: 0, y: 0, zx: 0, zy: 0 };
@@ -58,11 +62,11 @@ export class Bodenszene {
     this.gemeinsam.uDunst.value = 0.3;
     this.gemeinsam.uWolkenhoehe.value = 620;
     this.niederschlag = new Niederschlag(this.gemeinsam, handy);
+    this.leben = new Leben(this.gemeinsam, this.boden, this.spiegelbild.texture, this.spiegelmatrix, handy);
     this.tal = baueTal(
-      this.gemeinsam, this.boden, this.spiegelbild.texture, this.spiegelmatrix, matt(this.gemeinsam), handy,
+      this.gemeinsam, this.boden, this.spiegelbild.texture, this.spiegelmatrix, matt(this.gemeinsam), handy, this.leben.licht,
     );
-    this.strasse = baueStrasse(this.gemeinsam, this.boden, this.spiegelbild.texture, this.spiegelmatrix);
-    this.menge = baueMenge(this.gemeinsam, this.boden, handy);
+    this.strasse = baueStrasse(this.gemeinsam, this.boden, this.spiegelbild.texture, this.spiegelmatrix, this.leben.licht);
     this.wahrzeichen = new Wahrzeichen(this.gemeinsam);
     this.blitz = new THREE.Mesh(
       new THREE.BufferGeometry(),
@@ -71,7 +75,7 @@ export class Bodenszene {
     this.blitz.frustumCulled = false;
     this.blitz.visible = false;
     const { objekt, nurDirekt } = this.tal;
-    this.szene.add(baueHimmel(this.gemeinsam), objekt, nurDirekt, this.strasse, this.menge, this.wahrzeichen.objekt, this.niederschlag.objekt, this.blitz);
+    this.szene.add(baueHimmel(this.gemeinsam), objekt, nurDirekt, this.strasse, this.leben.objekt, this.wahrzeichen.objekt, this.niederschlag.objekt, this.blitz);
     this.bild = new Bild(this.szene, this.kamera, this.gemeinsam, handy);
   }
 
@@ -85,18 +89,24 @@ export class Bodenszene {
   /** Baut die Wahrzeichen einer Stadt auf und passt den Boden an. */
   setzeStadt(name: string) {
     const { wahrzeichen, tal, boden } = this;
-    wahrzeichen.setze(name, this.grund + 1.7);
+    wahrzeichen.setze(name, LANDHOEHE + 4);
     const { plan } = wahrzeichen;
     tal.objekt.visible = !plan.strasse;
     this.strasse.material.uniforms.uKreuzung.value = plan.strasse === "shibuya" ? 1 : 0;
-    this.menge.visible = plan.strasse === "shibuya";
     const grund = plan.grund ?? "see";
+    const land = wetterorte.find((o) => o.name === name)?.land ?? "Deutschland";
+    const aufbau = (this.aufbau = this.leben.setze({ name, land, grund, boden: plan.boden ?? "wiese", baum: plan.baum, strasse: plan.strasse, form: wahrzeichen.objekt.geometry }));
+    const natur = aufbau.vorne === "natur" || aufbau.art === "natur";
+    boden.uFlachstrand.value = aufbau.vorne === "strand" ? 1 : 0;
+    boden.uKai.value = aufbau.kai;
+    boden.uWeg.value = natur ? 1 : 0;
+    tal.steine.visible = aufbau.vorne === "natur";
     const { sand, strand, ton, wiese } = bodenarten[plan.boden ?? "wiese"];
     this.wasser = grund === "see" || grund === "meer";
     tal.see.visible = grund === "see";
     tal.meer.visible = grund === "meer";
-    tal.gras.visible = !sand && !strand && grund !== "platz";
-    tal.setzeBaum(plan.baum === undefined ? "nadel" : plan.baum, grund === "meer");
+    tal.gras.visible = !sand && !strand && natur && grund !== "platz";
+    tal.setzeBaum(plan.baum === undefined ? "nadel" : plan.baum, grund === "meer", natur);
     boden.uSand.value = sand ? 1 : 0;
     boden.uStrand.value = strand ? 1 : 0;
     boden.uSandton.value.setRGB(...(ton ?? bodenarten.wueste.ton!));
@@ -115,8 +125,19 @@ export class Bodenszene {
     return bauplaene[name];
   }
 
-  private get grund() {
-    return this.wahrzeichen.plan.strasse ? 0 : talhoehe(0, 0, 0);
+  /** Wo die Kamera steht: Höhe des Bodens, Augenhöhe darüber und Abstand nach hinten. */
+  private get stand(): { grund: number; augen: number; z: number } {
+    const { strasse, grund = "see" } = this.wahrzeichen.plan;
+    // In Shibuya steht man ein paar Stufen höher, sonst sähe man nur Köpfe.
+    if (strasse) return { grund: 0, augen: strasse === "shibuya" ? 3.1 : 1.9, z: 0 };
+    const { art, vorne } = this.aufbau;
+    const z = art === "natur" ? 4 : art === "strand" ? 0 : 12;
+    return { grund: gehhoehe(0, z, grund, vorne), augen: art === "natur" || art === "strand" ? 2.7 : 4.4, z };
+  }
+
+  /** Höhe der Fläche, in der sich alles spiegelt: See, Asphalt oder nasser Platz. */
+  private get spiegelhoehe(): number {
+    return this.wasser || this.wahrzeichen.plan.strasse ? 0 : LANDHOEHE + 0.03;
   }
 
   /** Umsehen mit Maus oder Finger, in Bogenmaß. */
@@ -145,6 +166,8 @@ export class Bodenszene {
       jetzt[feld] += ((feld === "berge" ? Math.max(ziel.berge, plan.berge ?? 0) : ziel[feld]) - jetzt[feld]) * folge(feld === "berge" ? 1.6 : feld === "eis" ? 2 : 2.4);
     this.sonne.hoehe += (this.sonnenziel.hoehe - this.sonne.hoehe) * folge(2.2);
     this.sonne.richtung += (this.sonnenziel.richtung - this.sonne.richtung) * folge(2.2);
+    const alles = ruhig || this.frisch || this.bewegt;
+    this.bewegt = this.frisch;
     this.frisch = false;
 
     const zeitschritt = ruhig ? 0 : dt;
@@ -162,7 +185,7 @@ export class Bodenszene {
     gemeinsam.uZeit.value += zeitschritt * (1.2 + jetzt.wind * 0.35);
     renderer.toneMappingExposure = 0.78 + 1.7 * nacht;
     // Bei grauem Himmel und nachts gewöhnt sich das Auge an wenig Licht.
-    gemeinsam.uAufhellung.value = 1.15 + 2.3 * jetzt.grau * (1 - nacht) + 1.4 * nacht;
+    gemeinsam.uAufhellung.value = 1.15 + 1.1 * (1 - nacht) * (1 - strecke(this.sonne.hoehe, 2, 22)) + 2.3 * jetzt.grau * (1 - nacht) + 1.4 * nacht;
 
     boden.uBerge.value = jetzt.berge;
     boden.uNass.value = jetzt.nass;
@@ -173,7 +196,6 @@ export class Bodenszene {
     boden.uFallzeit.value = (boden.uFallzeit.value + zeitschritt) % 3600;
     this.niederschlag.regen.value = jetzt.regen * (1 - flug);
     this.niederschlag.schnee.value = jetzt.flocken * (1 - flug);
-    this.menge.material.uniforms.uSchirme.value = Math.min(1, Math.max(jetzt.regen * 3, jetzt.flocken * 1.2));
     this.niederschlag.bewege(zeitschritt, jetzt.wind);
     this.blitze(zeitschritt, jetzt.gewitter);
 
@@ -182,18 +204,19 @@ export class Bodenszene {
     blick.x += (blick.zx - blick.x) * folge(7);
     blick.y += (blick.zy - blick.y) * folge(7);
     const fisch = weich(strecke(jetzt.eis, 0.25, 1)) * (1 - strecke(flug, 0, 0.25));
-    const { grund } = this;
+    const { grund, augen: stehend, z: hinten } = this.stand;
     // Hohe Türme sollen ganz ins Bild passen. Frei ist nur der Teil über dem Diagramm.
     const frei = Math.atan(Math.tan(THREE.MathUtils.degToRad(kamera.aspect < 0.9 ? 29 : 21)) * (1 - this.verdeckt));
     const hinauf = plan.strasse ? 0.13 : THREE.MathUtils.clamp(sicht - frei + 0.05, 0, 0.3);
     // Die Wahrzeichen stehen rechts der Mitte, neben dem Text. Am Handy dreht sich die Kamera zu ihnen.
     const schwenk = kamera.aspect < 0.9 && plan.strasse !== "broadway" ? (plan.strasse ? 0.17 : 0.23) * (1 - fisch) : 0;
-    // In Shibuya steht man ein paar Stufen höher, sonst sähe man nur Köpfe.
-    const augen = THREE.MathUtils.lerp(plan.strasse === "shibuya" ? 3.1 : 1.7, 0.5, fisch);
+    // In der Stadt bleibt man auch bei Glatteis auf Augenhöhe, sonst sähe man nur Pflaster.
+    const stadt = plan.strasse || this.aufbau.vorne === "kai" || (this.aufbau.vorne === "eben" && this.aufbau.art !== "natur");
+    const augen = THREE.MathUtils.lerp(stehend, stadt ? 1.7 : 0.5, fisch);
     const steigen = flug * flug * 640;
-    kamera.position.set(0, grund + augen + steigen, -flug * 60);
+    kamera.position.set(0, grund + augen + steigen, hinten - flug * 60);
     // Am Boden schaut man zum Horizont, bei Glatteis nach unten auf die Pfützen, beim Start in die Wolken.
-    const neigung = THREE.MathUtils.lerp(0.02 + Math.max(jetzt.berge * 0.05, hinauf), -0.42, fisch) + blick.y + Math.sin(Math.min(1, flug * 1.4) * Math.PI) * 0.5;
+    const neigung = THREE.MathUtils.lerp(0.02 + Math.max(jetzt.berge * 0.05, hinauf), stadt ? -0.16 : -0.42, fisch) + blick.y + Math.sin(Math.min(1, flug * 1.4) * Math.PI) * 0.5;
     kamera.rotation.set(neigung, -blick.x - schwenk, 0, "YXZ");
     kamera.fov = THREE.MathUtils.lerp(kamera.aspect < 0.9 ? 58 : 42, fischwinkel(kamera.aspect), fisch);
     const [b, h] = [1000 * kamera.aspect, 1000];
@@ -205,7 +228,16 @@ export class Bodenszene {
     linse.setze("uTropfen", ruhig ? 0 : jetzt.regen * (1 - flug));
     linse.setze("uFrost", jetzt.eis * (1 - flug));
     linse.setze("uSekunden", boden.uFallzeit.value);
-    if (flug < 0.5 && (this.wasser || plan.strasse)) this.spiegle(renderer);
+    this.dran = !this.dran;
+    if (flug < 0.6) {
+      this.leben.bewege(zeitschritt, jetzt, nacht, kamera.position);
+      // Schatten und Spiegelbild wechseln sich ab, das halbiert die Arbeit und fällt nicht auf.
+      if (alles || !this.dran) this.leben.zeichneSchatten(renderer);
+    }
+    // Der Platz spiegelt nur, wenn er nass ist.
+    const spiegelt = this.wasser || !!plan.strasse || jetzt.nass > 0.02;
+    this.tal.spiegelung.uSpiegelda.value = this.leben.platte.netz.material.uniforms.uSpiegelda.value = spiegelt && !this.wasser ? 1 : 0;
+    if (flug < 0.5 && spiegelt && (alles || this.dran)) this.spiegle(renderer);
     else this.tal.nurDirekt.visible = !plan.strasse;
     if (!this.vorbereitet) {
       // Übersetzt auch die Shader der Straßen im Hintergrund, sonst stockt der erste Besuch in Tokio oder New York.
@@ -221,7 +253,8 @@ export class Bodenszene {
     const { kamera, spiegelkamera: k } = this;
     const vorne = new THREE.Vector3(0, 0, -1).applyQuaternion(kamera.quaternion);
     const oben = new THREE.Vector3(0, 1, 0).applyQuaternion(kamera.quaternion);
-    k.position.set(kamera.position.x, -kamera.position.y, kamera.position.z);
+    const ebenhoehe = this.spiegelhoehe;
+    k.position.set(kamera.position.x, 2 * ebenhoehe - kamera.position.y, kamera.position.z);
     k.up.set(-oben.x, oben.y, -oben.z).negate();
     k.lookAt(k.position.x + vorne.x, k.position.y - vorne.y, k.position.z + vorne.z);
     k.updateMatrixWorld();
@@ -234,7 +267,7 @@ export class Bodenszene {
       .multiply(k.matrixWorldInverse);
 
     // Die vordere Schnittebene wird schräg auf die Wasserfläche gelegt (Verfahren nach Eric Lengyel).
-    const ebene = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.02).applyMatrix4(k.matrixWorldInverse);
+    const ebene = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.02 - ebenhoehe).applyMatrix4(k.matrixWorldInverse);
     const c = new THREE.Vector4(ebene.normal.x, ebene.normal.y, ebene.normal.z, ebene.constant);
     const e = k.projectionMatrix.elements;
     const q = new THREE.Vector4((Math.sign(c.x) + e[8]) / e[0], (Math.sign(c.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]);
@@ -244,12 +277,19 @@ export class Bodenszene {
 
     const { strasse } = this.wahrzeichen.plan;
     this.tal.nurDirekt.visible = this.strasse.visible = false;
+    const { platte } = this.leben;
+    const mitPlatte = platte.netz.visible;
+    if (this.wasser) this.leben.zeigeNurBoote(true);
+    else platte.netz.visible = this.tal.land.visible = false;
     this.niederschlag.objekt.visible = false;
     renderer.setRenderTarget(this.spiegelbild);
     renderer.clear();
     renderer.render(this.szene, k);
     renderer.setRenderTarget(null);
     this.tal.nurDirekt.visible = !strasse;
+    this.tal.land.visible = true;
+    this.leben.zeigeNurBoote(false);
+    platte.netz.visible = mitPlatte;
     this.strasse.visible = !!strasse;
     this.niederschlag.objekt.visible = true;
   }
