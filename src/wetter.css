@@ -417,10 +417,27 @@ svg .uhr {
   margin-bottom: 0.75rem;
 }
 
-/* Kleine Bildschirme zeigen nur ein Diagramm. Dieselbe Bedingung steht in vorhersagebild.ts. */
-@media (max-width: 44rem) {
+/* Schmale oder niedrige Fenster zeigen nur ein Diagramm. Dieselbe Bedingung steht in vorhersagebild.ts. */
+@media (max-width: 44rem), (max-height: 47rem) {
   .vorhersage .diagrammwahl {
     display: flex;
+  }
+}
+
+/* Niedrig, aber breit: Umschalter und „ausblenden“ teilen sich eine Zeile. */
+@media (max-height: 47rem) and (min-width: 44.01rem) {
+  .klappe {
+    float: right;
+    min-height: 2.75rem;
+  }
+
+  .vorhersage .diagrammwahl {
+    width: fit-content;
+  }
+
+  .verlauf,
+  .herkunft {
+    clear: both;
   }
 }
 
@@ -651,7 +668,7 @@ svg .wert {
   }
 }
 
-@media (max-height: 44rem) and (min-width: 44.01rem) {
+@media (max-height: 47rem) and (min-width: 44.01rem) {
   .ort {
     padding-top: 3.9rem;
   }
@@ -865,7 +882,22 @@ svg .wert {
   }
 }
 
-/* Quer gehaltenes Handy: Für Diagramme fehlt die Höhe, die Stunden stehen in der Tabelle. */
+/* Sehr niedrig: Es bleiben Werte, Warnungen und Stunden. Für Diagramme fehlt die Höhe. */
+@media (max-height: 37rem) {
+  .klappe,
+  .vorhersage .diagrammwahl,
+  #diagramm {
+    display: none;
+  }
+}
+
+@media (max-width: 44rem) and (max-height: 37rem) {
+  .legende {
+    display: none;
+  }
+}
+
+/* Quer gehaltenes Handy oder sehr niedriges Fenster: Für Diagramme fehlt die Höhe, die Stunden stehen in der Tabelle. */
 @media (max-height: 30rem) and (min-width: 44.01rem) {
   .ort {
     padding-top: 3.6rem;
@@ -873,11 +905,6 @@ svg .wert {
 
   .stunden {
     margin-top: 4rem;
-  }
-
-  .klappe,
-  #diagramm {
-    display: none;
   }
 
   .vorhersage {
