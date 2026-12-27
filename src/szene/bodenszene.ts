@@ -53,6 +53,8 @@ export class Bodenszene {
   private blick = { x: 0, y: 0, zx: 0, zy: 0 };
   /** Anteil der Höhe, den die Tafeln unten verdecken. Das Motiv rückt entsprechend nach oben. */
   verdeckt = 0;
+  /** Höhe des Bildes geteilt durch die Höhe des sichtbaren Teils. */
+  private ueberhoehe = 1;
   /** Anteil der Breite, den die Tabelle rechts verdeckt. */
   verdecktRechts = 0;
 
@@ -146,7 +148,8 @@ export class Bodenszene {
     this.blick.zy = THREE.MathUtils.clamp(this.blick.zy + dy, -0.25, 0.5);
   }
 
-  setzeGroesse(breite: number, hoehe: number) {
+  setzeGroesse(breite: number, hoehe: number, ueberhoehe: number) {
+    this.ueberhoehe = ueberhoehe;
     this.kamera.aspect = breite / hoehe;
     this.spiegelbild.setSize(Math.max(64, Math.round(breite * 0.5)), Math.max(64, Math.round(hoehe * 0.5)));
   }
@@ -205,11 +208,12 @@ export class Bodenszene {
     blick.y += (blick.zy - blick.y) * folge(7);
     const fisch = weich(strecke(jetzt.eis, 0.25, 1)) * (1 - strecke(flug, 0, 0.25));
     const { grund, augen: stehend, z: hinten } = this.stand;
+    const verhaeltnis = kamera.aspect * this.ueberhoehe;
     // Hohe Türme sollen ganz ins Bild passen. Frei ist nur der Teil über dem Diagramm.
-    const frei = Math.atan(Math.tan(THREE.MathUtils.degToRad(kamera.aspect < 0.9 ? 29 : 21)) * (1 - this.verdeckt));
+    const frei = Math.atan(Math.tan(THREE.MathUtils.degToRad(verhaeltnis < 0.9 ? 29 : 21)) * (1 - this.verdeckt));
     const hinauf = plan.strasse ? 0.13 : THREE.MathUtils.clamp(sicht - frei + 0.05, 0, 0.3);
     // Die Wahrzeichen stehen rechts der Mitte, neben dem Text. Am Handy dreht sich die Kamera zu ihnen.
-    const schwenk = kamera.aspect < 0.9 && plan.strasse !== "broadway" ? (plan.strasse ? 0.17 : 0.23) * (1 - fisch) : 0;
+    const schwenk = verhaeltnis < 0.9 && plan.strasse !== "broadway" ? (plan.strasse ? 0.17 : 0.23) * (1 - fisch) : 0;
     // In der Stadt bleibt man auch bei Glatteis auf Augenhöhe, sonst sähe man nur Pflaster.
     const stadt = plan.strasse || this.aufbau.vorne === "kai" || (this.aufbau.vorne === "eben" && this.aufbau.art !== "natur");
     const augen = THREE.MathUtils.lerp(stehend, stadt ? 1.7 : 0.5, fisch);
@@ -218,9 +222,10 @@ export class Bodenszene {
     // Am Boden schaut man zum Horizont, bei Glatteis nach unten auf die Pfützen, beim Start in die Wolken.
     const neigung = THREE.MathUtils.lerp(0.02 + Math.max(jetzt.berge * 0.05, hinauf), stadt ? -0.16 : -0.42, fisch) + blick.y + Math.sin(Math.min(1, flug * 1.4) * Math.PI) * 0.5;
     kamera.rotation.set(neigung, -blick.x - schwenk, 0, "YXZ");
-    kamera.fov = THREE.MathUtils.lerp(kamera.aspect < 0.9 ? 58 : 42, fischwinkel(kamera.aspect), fisch);
+    const halb = Math.atan(Math.tan(THREE.MathUtils.degToRad(verhaeltnis < 0.9 ? 29 : 21)) * this.ueberhoehe);
+    kamera.fov = THREE.MathUtils.lerp(THREE.MathUtils.radToDeg(2 * halb), fischwinkel(kamera.aspect), fisch);
     const [b, h] = [1000 * kamera.aspect, 1000];
-    const hoch = this.verdeckt * 0.5 * h * (1 - fisch) * (1 - flug);
+    const hoch = ((this.verdeckt * 0.5 * h) / this.ueberhoehe) * (1 - fisch) * (1 - flug);
     kamera.setViewOffset(b, h, this.verdecktRechts * 0.75 * b * (1 - fisch) * (1 - flug), hoch, b, h);
     kamera.updateMatrixWorld();
 

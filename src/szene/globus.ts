@@ -52,6 +52,8 @@ export class Globus {
   readonly kamera = new THREE.PerspectiveCamera(38, 1, 0.01, 60);
   /** Abstand der Kamera vom Erdmittelpunkt, die Erde hat den Radius 1. */
   abstand = 3.1;
+  /** Höhe des Bildes geteilt durch die Höhe des sichtbaren Teils. */
+  ueberhoehe = 1;
   private zielabstand = 3.1;
   private blick = { laenge: 10, breite: 45, zl: 10, zb: 45 };
   private karte: Weltkarte;
@@ -178,7 +180,8 @@ export class Globus {
     this.kamera.position.copy(aufKugel(blick.laenge, blick.breite, this.abstand));
     this.kamera.lookAt(0, 0, 0);
     // Im Hochformat passt die Kugel sonst nicht ins Bild.
-    this.kamera.fov = this.kamera.aspect < 1 ? 2 * Math.atan(Math.tan(19 * GRAD) / Math.max(0.55, this.kamera.aspect)) / GRAD : 38;
+    const seite = this.kamera.aspect * this.ueberhoehe;
+    this.kamera.fov = (2 * Math.atan((Math.tan(19 * GRAD) * this.ueberhoehe) / (seite < 1 ? Math.max(0.55, seite) : 1))) / GRAD;
     this.kamera.updateProjectionMatrix();
     this.kamera.updateMatrixWorld();
     if (!ruhig) this.uniforms.uZeit.value += dt;

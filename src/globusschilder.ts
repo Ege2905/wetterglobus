@@ -110,15 +110,17 @@ export class Globusschilder {
         this.lege(weite);
       }
     }
-    const belegt: Kasten[] = [...document.querySelectorAll("#globusansicht .ort > *, #legende, #schichten, #suchfeld, #lupe, #standort, #burger")].map((e) => {
+    // Auf iPhones ragt das Bild über den Bildschirm hinaus. Gerechnet wird ab der Ecke des Bildes.
+    const bild = this.huelle.getBoundingClientRect();
+    const belegt: Kasten[] = [...document.querySelectorAll("#globusansicht .ort > *, #legende, #schichten, #ebenen, #suchfeld, #lupe, #standort, #burger")].map((e) => {
       const r = e.getBoundingClientRect();
-      return [r.left, r.top, r.right, r.bottom];
+      return [r.left, r.top - bild.top, r.right, r.bottom - bild.top];
     });
     for (const s of [...this.staedte, ...this.raster]) {
       const p = s.ort || this.zahlen ? globus.zeigeAuf(s.laenge, s.breite) : null;
       let da = false;
       if (p) {
-        const [x, y] = [((p.x + 1) / 2) * innerWidth, ((1 - p.y) / 2) * innerHeight];
+        const [x, y] = [((p.x + 1) / 2) * innerWidth, ((1 - p.y) / 2) * bild.height];
         // Bei Städten sitzt der Punkt links auf dem Ort, Zahlen stehen mittig.
         // Ist rechts davon kein Platz, darf der Name einer Stadt auch links vom Punkt stehen.
         const oben = y - s.h / 2;
@@ -137,6 +139,11 @@ export class Globusschilder {
         s.element.style.visibility = da ? "visible" : "hidden";
       }
     }
+  }
+
+  /** Beim nächsten Bild alle Schilder neu verteilen, auch wenn sich der Globus nicht bewegt. */
+  ordneNeu() {
+    this.stand = "";
   }
 
   private legemitte: [number, number] | null = null;

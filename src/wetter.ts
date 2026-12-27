@@ -12,6 +12,7 @@ import { Globusschilder } from "./globusschilder.ts";
 import { sonnenstand } from "./szene/rechnen.ts";
 import type { Sonnenstand } from "./szene/bodenszene.ts";
 import type { Schicht } from "./szene/globus.ts";
+import { randlos } from "./randlos.ts";
 import { verbindeSuche } from "./stadtsuche.ts";
 import { Stundentabelle } from "./stundentabelle.ts";
 import { findeGebiet, type Gebiet } from "./szene/gebiete.ts";
@@ -23,6 +24,7 @@ import { Vorhersagebild } from "./vorhersagebild.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const leinwand = $<HTMLCanvasElement>("landschaft");
+randlos();
 
 /** Sonnenstände zum Auswählen. So gewählt, dass die Sonne gut im Bild steht. */
 const tageszeiten = [
@@ -92,6 +94,7 @@ function zeige() {
   const sonne = tageszeiten.find(({ id }) => id === tageszeit)?.sonne ?? echteSonne();
   welt?.zeige(muster ? vorlagen[muster.id] : szeneAus(ort, zeit, i), sonne);
 
+  $("wann").classList.toggle("jetzt", !muster && i === jetzt);
   $("wann").textContent = muster ? "Beispielansicht" : i === jetzt ? `Jetzt, ${stundeText(zeit)}` : stundeText(zeit);
   if (!muster && ort.zone !== "Europe/Berlin") $("wann").textContent += " (Ortszeit)";
   $("grad").textContent = muster ? muster.name : mitEinheit(wert("temperatur"), ganz, "°");
@@ -308,11 +311,20 @@ $("diagrammwahl").addEventListener("click", (e) => {
   diagramm.zeigeDiagramm(Number(ziel.dataset.id));
 });
 
-$("klappe").addEventListener("click", () => {
-  const zu = $("vorhersage").classList.toggle("zu");
+/** Am Handy sind die Diagramme anfangs zu, damit die Stadt zu sehen ist. Wer selbst umschaltet, behält seine Wahl. */
+const schmal = matchMedia("(max-width: 44rem)");
+let selbstGewaehlt = false;
+function klappeDiagramme(zu: boolean) {
+  $("vorhersage").classList.toggle("zu", zu);
   $("klappe").setAttribute("aria-expanded", String(!zu));
   $("klappe").title = zu ? "Diagramme zeigen" : "Diagramme ausblenden";
   if (!zu) diagramm.zeigeDiagramm();
+}
+klappeDiagramme(schmal.matches);
+schmal.addEventListener("change", () => !selbstGewaehlt && klappeDiagramme(schmal.matches));
+$("klappe").addEventListener("click", () => {
+  selbstGewaehlt = true;
+  klappeDiagramme($("klappe").getAttribute("aria-expanded") === "true");
 });
 
 // ---- Globus ----
@@ -325,6 +337,13 @@ const schichten: { id: Schicht; name: string }[] = [
 ];
 const an = new Set<Schicht>(["wolken", "wind", "regen"]);
 $("schichten").append(...schichten.map(({ id, name }) => knopf(id, name)));
+
+/** Am Handy liegen Ebenen und Legende hinter diesem Knopf, am Computer sind sie immer zu sehen. */
+$("ebenen").addEventListener("click", () => {
+  const auf = $("schichtleiste").classList.toggle("auf");
+  $("ebenen").setAttribute("aria-expanded", String(auf));
+  schilder?.ordneNeu(); // Namen weichen dem, was jetzt dort steht.
+});
 
 function zeigeSchichten() {
   for (const k of $("schichten").querySelectorAll("button")) k.setAttribute("aria-pressed", String(an.has(k.dataset.id as Schicht)));
@@ -549,7 +568,10 @@ const spanne = () => {
   const [a, b] = [...finger.values()];
   return Math.hypot(a.x - b.x, a.y - b.y);
 };
-const stelle = (e: PointerEvent): [number, number] => [(e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2];
+const stelle = (e: PointerEvent): [number, number] => {
+  const r = leinwand.getBoundingClientRect();
+  return [((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2];
+};
 
 leinwand.addEventListener("pointerdown", (e) => {
   leinwand.setPointerCapture(e.pointerId);
@@ -620,7 +642,7 @@ async function ladeWelt() {
     const messe = () => {
       if (welt) {
         const [bild, stunden] = [$("diagramm"), $("stunden")];
-        const quer = stunden.offsetWidth === innerWidth; // Am Handy liegt die Tabelle über den Diagrammen.
+        const quer = stunden.offsetWidth > innerWidth * 0.9; // Am Handy liegt die Tabelle über den Diagrammen.
         welt.boden.verdeckt = (bild.offsetHeight + (quer ? stunden.offsetHeight : 0)) / innerHeight;
         welt.boden.verdecktRechts = quer ? 0 : stunden.offsetWidth / innerWidth;
       }

@@ -2,7 +2,7 @@
 <html lang="de">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#07080d" />
     <meta name="description" content="Das Wetter der Welt auf einem Globus und in 420 lebendigen Städten, mit echten Vorhersagen." />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
@@ -109,9 +109,13 @@
           <p id="globuszeit" class="leise"></p>
           <div id="punkt" class="punkt" aria-live="polite"></div>
         </div>
-        <div class="schichtleiste">
+        <div id="schichtleiste" class="schichtleiste">
           <div id="legende" class="legende"></div>
           <div id="schichten" class="schichten" role="group" aria-label="Ebenen"></div>
+          <button type="button" id="ebenen" class="klappe ebenen" aria-expanded="false" aria-controls="schichten">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 3 9l9 5 9-5-9-5ZM3.5 14.2 12 19l8.5-4.8" /></svg>
+            Ebenen
+          </button>
         </div>
       </section>
     </main>

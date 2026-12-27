@@ -153,15 +153,20 @@ export class Wetterwelt {
   }
 
   passeAn() {
-    const [b, h] = [innerWidth, innerHeight];
+    const [b, h] = [this.huelle.clientWidth || innerWidth, this.huelle.clientHeight || innerHeight];
+    // Ragt das Bild über den Bildschirm hinaus, wächst der Blickwinkel mit. Im sichtbaren Teil bleibt alles gleich groß.
+    const ueberhoehe = h / innerHeight;
     this.renderer.setPixelRatio(this.schaerfe);
     this.renderer.setSize(b, h, false);
     for (const bild of [this.bodenbild, this.globusbild]) {
       bild?.setPixelRatio(this.schaerfe);
       bild?.setSize(b, h);
     }
-    this.boden.setzeGroesse(b * this.schaerfe, h * this.schaerfe);
-    if (this.globus) this.globus.kamera.aspect = b / h;
+    this.boden.setzeGroesse(b * this.schaerfe, h * this.schaerfe, ueberhoehe);
+    if (this.globus) {
+      this.globus.kamera.aspect = b / h;
+      this.globus.ueberhoehe = ueberhoehe;
+    }
     this.linse.setze("uSeite", b / h);
     this.globuslinse.setze("uSeite", b / h);
   }
