@@ -138,6 +138,29 @@ Davon speichert das Skript sechs Zeitpunkte im Abstand von drei Stunden, von kur
 - **Ländername:** Vom geklickten Punkt geht ein gedachter Strahl nach Osten. Kreuzt er die Grenze eines Landes ungerade oft, liegt der Punkt darin.
 - **Übergang:** Boden und Globus sind zwei getrennte Szenen. Gewechselt wird mitten in den Wolken, wenn alles weiß ist.
 
+## Sicherheit
+
+Die Seite hat keine Anmeldung, keine Datenbank, keine Formulare und keine Geheimnisse im Code. Was ein Angreifer nicht findet, kann er nicht stehlen. Geschützt werden deshalb vor allem diese Stellen:
+
+| Gefahr | Schutz |
+|---|---|
+| Fremder Code läuft auf der Seite | Eine Content Security Policy in `vercel.json`. Der Browser führt nur Dateien der eigenen Seite aus und spricht nur mit ihr und Open-Meteo. |
+| Die Seite steckt unsichtbar in einer anderen | Einbetten darf sie nur der Portfolio-Hub (`frame-ancestors`). |
+| Ein Wetterdienst liefert Unsinn | `src/daten/pruefung.ts` prüft Typen, Wertebereiche und Größen. Passt etwas nicht, bricht der Lauf ab und das letzte gute Wetter bleibt online. |
+| Ein Paket wird gekapert | Pakete dürfen beim Installieren keine Skripte ausführen (`.npmrc`). Dependabot schlägt neue Versionen erst nach sieben Tagen vor, Sicherheitsupdates sofort. |
+| Eine GitHub Action wird gekapert | Jede Action steht mit genauer Prüfsumme im Ablauf und hat nur die Rechte, die sie braucht. |
+| Zu viele Abrufe verbrauchen das kostenlose Kontingent | Vercel behält Wetterdateien zehn Minuten, statt sie jedes Mal bei GitHub zu holen. |
+
+`npm run preview` schickt dieselben Schutz-Header wie die echte Seite. So fällt schon vor dem Hochladen auf, wenn die Policy etwas Eigenes blockiert.
+
+## Arbeiten mit Branches
+
+`main` ist immer die Version, die online ist. Direkt darauf wird nicht gearbeitet:
+
+1. Für jede Änderung gibt es einen eigenen Branch, benannt nach Art und Thema, zum Beispiel `sicherheit/schutz-header`, `funktion/neue-stadt` oder `fehler/wolken`.
+2. Daraus wird ein Pull Request. GitHub prüft Stil, Typen, Tests und den Bau der Seite. Vercel baut eine Vorschau zum Ansehen.
+3. Erst wenn die Prüfung grün ist, lässt GitHub das Zusammenführen zu. Danach ist die Änderung live und der Branch wird gelöscht.
+
 ## Entscheidungen
 
 - **Dateien statt Datenbank:** Die gespeicherten Daten ändern sich alle drei Stunden und sind für alle gleich. Dateien reichen dafür.
