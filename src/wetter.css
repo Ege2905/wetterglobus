@@ -53,7 +53,7 @@
 
 .burger i {
   width: 1.6rem;
-  height: 2px;
+  height: 1.5px;
   background: var(--perle);
   box-shadow: 0 0 6px rgb(7 8 13 / 0.6);
   transition:
@@ -62,7 +62,7 @@
 }
 
 .burger[aria-expanded="true"] i:nth-of-type(1) {
-  transform: translateY(8px) rotate(45deg);
+  transform: translateY(7.5px) rotate(45deg);
 }
 
 .burger[aria-expanded="true"] i:nth-of-type(2) {
@@ -70,10 +70,10 @@
 }
 
 .burger[aria-expanded="true"] i:nth-of-type(3) {
-  transform: translateY(-8px) rotate(-45deg);
+  transform: translateY(-7.5px) rotate(-45deg);
 }
 
-/* Knöpfe mit Bild: Globus und Lupe */
+/* Knöpfe mit Bild: Globus und Lupe. Ohne Rahmen, so wie der Menüknopf. */
 .zeichen {
   display: grid;
   place-items: center;
@@ -81,21 +81,64 @@
   height: 2.75rem;
 }
 
-.stadt .zeichen {
-  border: 1px solid rgb(241 236 226 / 0.45);
-  background: rgb(7 8 13 / 0.6);
-  transition: background 0.3s;
-}
-
-.stadt .zeichen:hover {
-  background: rgb(7 8 13 / 0.9);
+.zeichen:last-of-type {
+  margin-right: -0.6rem;
 }
 
 .zeichen svg {
-  width: 1.6rem;
+  width: 1.55rem;
   fill: none;
   stroke: var(--perle);
-  stroke-width: 1.7;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 5px rgb(7 8 13 / 0.7));
+  transition: transform 0.25s;
+}
+
+.zeichen:hover svg {
+  transform: scale(1.12);
+}
+
+/* In der Stadt stehen die Zeichen links untereinander, damit rechts Platz für Name und Wetter ist. */
+.wetterseite .leiste.stadt {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+}
+
+/* Weicher Schatten dahinter, damit sie auch vor hellen Reklamen und hellem Himmel zu sehen sind. */
+.leiste.stadt::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 15rem;
+  height: 20rem;
+  background: radial-gradient(ellipse 100% 100% at 0 20%, rgb(7 8 13 / 0.92), rgb(7 8 13 / 0.75) 40%, transparent 78%);
+  pointer-events: none;
+}
+
+.stadt .zeichen {
+  margin: 0 0 0 -0.6rem;
+}
+
+/* Bei offenem Menü lägen sie über dessen Text. */
+.stadt:has(.burger[aria-expanded="true"]) .zeichen {
+  display: none;
+}
+
+.stadt .suche {
+  position: absolute;
+  top: 6.8rem;
+  left: calc(var(--rand) + 2.75rem);
+}
+
+.stadt .meldung {
+  position: absolute;
+  top: 1rem;
+  right: var(--rand);
+  left: calc(var(--rand) + 3rem);
 }
 
 .kreuz,
@@ -202,8 +245,8 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  /* Dunkler Verlauf links, damit die Schrift auch über Schnee lesbar ist. */
-  background: radial-gradient(ellipse 34rem 30rem at 0 12rem, rgb(7 8 13 / 0.62), transparent);
+  /* Dunkler Verlauf hinter dem Text, damit die Schrift auch über Schnee lesbar ist. */
+  background: radial-gradient(ellipse 34rem 30rem at var(--schriftseite, 0) 12rem, rgb(7 8 13 / 0.62), transparent);
   pointer-events: none;
   transition:
     opacity 0.7s,
@@ -211,8 +254,12 @@
 }
 
 /* Hinter der Schrift leuchten dort bunte Tafeln. */
+.bodenansicht {
+  --schriftseite: 100%;
+}
+
 .bodenansicht.bunt {
-  background: linear-gradient(to right, rgb(7 8 13 / 0.82), rgb(7 8 13 / 0.6) 20rem, transparent 34rem);
+  background: linear-gradient(to left, rgb(7 8 13 / 0.82), rgb(7 8 13 / 0.6) 20rem, transparent 34rem);
 }
 
 .weg-geblendet {
@@ -236,18 +283,25 @@
   transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
+.bodenansicht .ort {
+  justify-items: end;
+  margin-left: auto;
+  padding-top: 1rem;
+  text-align: right;
+}
+
 .ortswahl {
   appearance: none;
   field-sizing: content;
   max-width: calc(100vw - 2 * var(--rand));
-  margin-left: -0.05em;
-  padding: 0 1.1em 0.08em 0;
+  padding: 0 0 0.08em 0.8em;
   border: 0;
-  background: linear-gradient(45deg, transparent 50%, var(--perle) 50%) calc(100% - 0.42em) 58% / 0.17em 0.17em no-repeat,
-    linear-gradient(-45deg, transparent 50%, var(--perle) 50%) calc(100% - 0.25em) 58% / 0.17em 0.17em no-repeat;
+  background: linear-gradient(45deg, transparent 50%, var(--perle) 50%) 0.12em 58% / 0.17em 0.17em no-repeat,
+    linear-gradient(-45deg, transparent 50%, var(--perle) 50%) 0.29em 58% / 0.17em 0.17em no-repeat;
   color: var(--perle);
   font: 400 clamp(1.9rem, 3.4vw, 3.1rem) / 1.1 "Bodoni Moda Variable", serif;
   letter-spacing: -0.03em;
+  text-align-last: right;
   text-overflow: ellipsis;
   text-shadow: inherit;
   cursor: pointer;
@@ -284,12 +338,13 @@
   display: grid;
   gap: 0.35rem;
   overflow: auto;
-  max-height: max(5rem, calc(100vh - 41rem));
+  max-height: max(5rem, calc(100vh - 37rem));
   margin-top: 0.75rem;
   text-shadow: none;
 }
 
 .warnungen details {
+  text-align: left;
   max-width: 25rem;
   padding: 0.45rem 0.8rem;
   border: 0;
@@ -308,6 +363,7 @@
 .mitte {
   display: flex;
   flex: 1;
+  flex-direction: row-reverse;
   justify-content: space-between;
   min-height: 0;
 }
@@ -317,7 +373,7 @@
   align-self: stretch;
   flex: none;
   width: 13rem;
-  margin: 5rem var(--rand) 0 0;
+  margin: 10.6rem 0 0 var(--rand);
   background: rgb(7 8 13 / 0.8);
   scrollbar-color: rgb(241 236 226 / 0.3) transparent;
   scrollbar-width: thin;
@@ -364,8 +420,8 @@
 
 .stunden .gewaehlt,
 .stunden .gewaehlt:hover {
-  background: #3d4353;
-  box-shadow: inset 3px 0 var(--perle);
+  background: rgb(241 236 226 / 0.13);
+  box-shadow: inset 2px 0 var(--perle);
 }
 
 svg .uhrfeld {
@@ -379,37 +435,41 @@ svg .uhr {
 }
 
 .vorhersage {
-  padding: 1.5rem var(--rand) 0.75rem;
+  padding: 2.5rem var(--rand) 0.5rem;
   background: linear-gradient(to top, rgb(7 8 13 / 0.9), rgb(7 8 13 / 0.68) 62%, transparent);
 }
 
+.fuss {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: var(--leise);
+  font-size: 0.8125rem;
+}
+
 .klappe {
-  display: block;
-  min-height: 2rem;
-  margin-left: auto;
-  padding: 0 0.6rem;
-  background: rgb(7 8 13 / 0.6);
-  font-size: 0.875rem;
+  min-height: 2.25rem;
 }
 
 .klappe::after {
   content: "";
   display: inline-block;
-  width: 0.45em;
-  height: 0.45em;
+  width: 0.42em;
+  height: 0.42em;
   margin: 0 0.2em 0.2em 0.6em;
   border: solid currentcolor;
   border-width: 0 1.5px 1.5px 0;
   transform: rotate(45deg);
+  transition: transform 0.25s;
 }
 
 .zu .klappe::after {
-  margin-bottom: -0.1em;
-  transform: rotate(-135deg);
+  transform: translateY(0.2em) rotate(-135deg);
 }
 
-.klappe:hover {
-  background: rgb(7 8 13 / 0.9);
+.fuss :is(.klappe, a):hover {
+  color: var(--perle);
 }
 
 .vorhersage .diagrammwahl {
@@ -424,21 +484,30 @@ svg .uhr {
   }
 }
 
-/* Niedrig, aber breit: Umschalter und „ausblenden“ teilen sich eine Zeile. */
-@media (max-height: 47rem) and (min-width: 44.01rem) {
-  .klappe {
-    float: right;
-    min-height: 2.75rem;
-  }
+/* Schlichte Reiter: Der gewählte trägt nur eine Linie. */
+.vorhersage .diagrammwahl {
+  gap: 1.5rem;
+  border: 0;
+  background: none;
+}
 
-  .vorhersage .diagrammwahl {
-    width: fit-content;
-  }
+.vorhersage .diagrammwahl button {
+  flex: none;
+  min-height: 2.4rem;
+  padding: 0;
+  background: none;
+  color: var(--leise);
+  font-size: 0.9375rem;
+}
 
-  .verlauf,
-  .herkunft {
-    clear: both;
-  }
+.vorhersage .diagrammwahl button:hover {
+  color: var(--perle);
+}
+
+.vorhersage .diagrammwahl button[aria-pressed="true"] {
+  background: none;
+  box-shadow: inset 0 -1.5px var(--perle);
+  color: var(--perle);
 }
 
 .vorhersage.zu :is(.diagrammwahl, .verlauf) {
@@ -447,9 +516,7 @@ svg .uhr {
 
 /* Die Lizenz von Open-Meteo verlangt den Link direkt bei den Daten. */
 .herkunft {
-  margin-top: 0.25rem;
-  color: var(--leise);
-  font-size: 0.8125rem;
+  margin-left: auto;
   text-align: right;
 }
 
@@ -663,7 +730,7 @@ svg .wert {
 }
 
 @media (min-width: 60rem) {
-  .menue:not([hidden]) ~ main .ort {
+  .menue:not([hidden]) ~ main .globusansicht .ort {
     transform: translateX(calc(21rem - var(--rand) + 1.5rem));
   }
 }
@@ -690,12 +757,16 @@ svg .wert {
     background: none;
   }
 
-  .ort {
-    padding-top: 4rem;
+  .bodenansicht .ort {
+    max-width: calc(100vw - var(--rand) - 2.5rem);
+    padding-top: 0.6rem;
+    padding-left: 0;
   }
 
   .bodenansicht.bunt {
-    background: linear-gradient(to right, rgb(7 8 13 / 0.62), rgb(7 8 13 / 0.12));
+    background:
+      linear-gradient(rgb(7 8 13 / 0.55), rgb(7 8 13 / 0.5) 13rem, transparent 20rem),
+      linear-gradient(to left, rgb(7 8 13 / 0.62), rgb(7 8 13 / 0.12));
   }
 
   /* Rechts ist kein Platz, deshalb liegt die Tabelle quer über den Diagrammen. */
@@ -707,43 +778,100 @@ svg .wert {
     align-self: auto;
     width: auto;
     margin: 0;
+    background: none;
+    scrollbar-width: none;
+    /* Rechts läuft die Reihe aus: Da kommt noch mehr. */
+    mask-image: linear-gradient(to right, #000 calc(100% - 3.5rem), transparent);
   }
 
-  .stunden :is(table, tbody, tr) {
+  .stunden :is(table, tbody) {
     display: flex;
     width: max-content;
   }
 
+  .stunden table {
+    padding-inline: var(--rand) 3.5rem;
+  }
+
+  /* Der Tag steht klein über seinen Stunden und bleibt beim Rollen links stehen. */
+  .stunden tbody {
+    position: relative;
+    padding-top: 1.6rem;
+  }
+
+  .stunden tbody + tbody {
+    margin-left: 0.6rem;
+    padding-left: 0.6rem;
+    border-left: 1px solid var(--linie);
+  }
+
+  .stunden .tag {
+    position: absolute;
+    inset: 0 0 auto;
+    display: flex;
+  }
+
   .stunden .tag th {
-    display: grid;
-    place-items: center;
-    left: 0;
+    left: var(--rand);
     height: auto;
-    padding: 0 0.6rem;
-    font-size: 0.875rem;
+    padding: 0;
+    background: none;
+    color: #dcdce2;
+    font-size: 0.8125rem;
+    font-weight: 400;
+    text-shadow: 0 0 6px rgb(7 8 13 / 0.9);
+  }
+
+  .stunden tbody + tbody .tag {
+    left: 0.6rem;
   }
 
   .stunden [data-zeile] {
+    display: flex;
     flex-direction: column;
     align-items: center;
-    min-width: 3.4rem;
-    padding: 0.3rem 0;
+    min-width: 3.3rem;
+    padding: 0.35rem 0 0.45rem;
   }
 
   .stunden [data-zeile] :is(th, td) {
     height: auto;
     padding: 0.1rem 0;
-    font-size: 0.875rem;
   }
 
+  .stunden [data-zeile] th {
+    color: #c3c4ce;
+    font-size: 0.8125rem;
+  }
+
+  .stunden .gewaehlt,
+  .stunden .gewaehlt:hover {
+    background: linear-gradient(to top, rgb(241 236 226 / 0.16), transparent);
+    box-shadow: inset 0 -1.5px var(--perle);
+  }
+
+  .stunden .gewaehlt th {
+    color: var(--perle);
+  }
+
+  /* Stunden und Diagramm liegen auf einer gemeinsamen Fläche, die nach oben weich ausläuft. */
   .vorhersage {
-    padding-top: 0.25rem;
-    background: rgb(7 8 13 / 0.8);
+    position: relative;
+    padding-top: 0.5rem;
+    background: rgb(7 8 13 / 0.82);
   }
 
-  .klappe {
-    margin-right: -0.6rem;
-    background: none;
+  .vorhersage::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 100%;
+    z-index: -1;
+    height: 9rem;
+    background: linear-gradient(to top, rgb(7 8 13 / 0.82), rgb(7 8 13 / 0.6) 60%, transparent);
+  }
+
+  .fuss {
+    font-size: 0.75rem;
   }
 
   .schichtleiste {
@@ -784,7 +912,6 @@ svg .wert {
 
   .leiste:not(.stadt) #lupe {
     display: grid;
-    margin-right: -0.6rem;
   }
 
   .leiste:not(.sucht) .suche {
@@ -792,7 +919,7 @@ svg .wert {
   }
 
   /* Offen liegt das Suchfeld über Menüknopf und Titel. */
-  .sucht :is(.burger, #flug) {
+  .sucht:not(.stadt) .burger {
     display: none;
   }
 
@@ -800,6 +927,12 @@ svg .wert {
     display: block;
     flex: 1;
     width: auto;
+  }
+
+  .stadt .suche {
+    top: 6.4rem;
+    right: 1.25rem;
+    left: 4rem;
   }
 
   .sucht .suche input {
@@ -855,10 +988,6 @@ svg .wert {
 
 /* Kleines Handy: Alles rückt etwas zusammen, damit die Stunden ganz zu sehen sind. */
 @media (max-width: 44rem) and (max-height: 44rem) {
-  .bodenansicht .ort {
-    padding-top: 3.6rem;
-  }
-
   .grad {
     margin-top: 0;
     font-size: 2.6rem;
@@ -877,9 +1006,6 @@ svg .wert {
     margin-bottom: 0.4rem;
   }
 
-  .diagrammwahl button {
-    min-height: 2.4rem;
-  }
 }
 
 /* Sehr niedrig: Es bleiben Werte, Warnungen und Stunden. Für Diagramme fehlt die Höhe. */
@@ -903,9 +1029,6 @@ svg .wert {
     padding-top: 3.6rem;
   }
 
-  .stunden {
-    margin-top: 4rem;
-  }
 
   .vorhersage {
     padding-top: 0.75rem;

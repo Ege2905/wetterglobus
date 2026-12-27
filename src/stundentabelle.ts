@@ -13,11 +13,19 @@ export class Stundentabelle {
 
   constructor(huelle: HTMLElement, waehle: (zeile: number) => void) {
     this.huelle = huelle;
+    huelle.addEventListener("wheel", this.rolle, { passive: false });
     huelle.addEventListener("click", (e) => {
       const zeile = (e.target as Element).closest<HTMLElement>("[data-zeile]");
       if (zeile) waehle(Number(zeile.dataset.zeile));
     });
   }
+
+  /** Liegt die Tabelle quer, rollt auch das normale Mausrad sie zur Seite. */
+  private rolle = (e: WheelEvent) => {
+    if (this.huelle.scrollWidth <= this.huelle.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    this.huelle.scrollLeft += e.deltaY;
+  };
 
   setze(stunden: Stunde[], jetzt: number, { tag, uhr }: Texte) {
     this.zeilen = [];
