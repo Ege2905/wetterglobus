@@ -1,8 +1,8 @@
-# Wetterglobus
+# GLBES
 
 Das Wetter der ganzen Welt auf einem Globus. Von dort fliegst du durch die Wolken hinunter in eine von 420 Städten in 204 Ländern und Gebieten und stehst vor ihren Wahrzeichen, vom Weißen Haus über das Tadsch Mahal bis zur Shibuya-Kreuzung in Tokio. Jede Stadt hat ihr eigenes Bild, mit Menschen, Verkehr und Tieren. Die Vorhersage bestimmt, was passiert: Es regnet, blitzt, schneit oder friert.
 
-**[Live ansehen](https://wetterglobus-kappa.vercel.app/)**
+**[Live ansehen](https://www.glbes.com/)**
 
 ![Verkehr und Menschen vor dem Weißen Haus, Shibuya-Kreuzung mit Schirmen im Regen, Tadsch Mahal am Abend, Québec im Schnee, Strand in der Südsee, die Chinesische Mauer am Meer, Moskau bei Nacht und der Globus mit Gradzahlen](docs/wetter.webp)
 

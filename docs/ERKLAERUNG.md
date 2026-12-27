@@ -1,4 +1,4 @@
-# So funktioniert der Wetterglobus
+# So funktioniert GLBES
 
 ## In 30 Sekunden
 
@@ -200,7 +200,7 @@ Vercel Web Analytics zeigt, wie viele Menschen die Seite öffnen, woher sie komm
 - **Seite und Wetter getrennt:** Der Code ändert sich selten, das Wetter oft. Deshalb baut Vercel nur bei neuem Code. Klappt ein Abruf nicht, bleibt das letzte Wetter stehen.
 - **Eine Datei je Stadt:** Der Browser lädt nur die Vorhersage, die er zeigt.
 - **Bild passt sich an:** Wird es ruckelig, rechnet die Seite mit weniger Bildpunkten.
-- **Eigenes Projekt:** Der Wetterglobus war zuerst ein Teil des Energie-Dashboards. Er wurde so groß, dass er jetzt für sich steht.
+- **Eigenes Projekt:** GLBES war zuerst ein Teil des Energie-Dashboards. Er wurde so groß, dass er jetzt für sich steht.
 
 ## Mögliche Fragen im Gespräch
 
