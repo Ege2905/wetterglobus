@@ -16,7 +16,7 @@ Es gibt keinen eigenen Server. Ein Skript holt die Daten alle drei Stunden bei G
 - Das Wetter ändert das Leben: Bei Regen gehen Schirme auf, bei Kälte kommen Mäntel und Mützen, nachts leuchten Laternen und Scheinwerfer
 - Passende Landschaft dazu: See, Meer, Wiese, Wüste oder Stadtplatz, mit Bäumen von der Birke bis zum Baobab
 - Amtliche Warnungen des Deutschen Wetterdienstes im Wortlaut, nur für die deutschen Orte
-- Acht Wetterlagen und vier Tageszeiten, auch frei wählbar über das Menü
+- Acht Wetterlagen und vier Tageszeiten, in jeder Stadt auch frei wählbar über das Menü
 - Bei einer Glättewarnung geht die Kamera in ein Fischauge knapp über gefrorenen Pfützen
 - Bei Schnee stehen Berge um den zugeschneiten See
 - Kurven für Temperatur, Niederschlagswahrscheinlichkeit und UV-Index. Die Uhrzeit läuft am Strich mit, und jede Stunde zeigt ihr Wetter im Bild
@@ -28,7 +28,7 @@ Es gibt keinen eigenen Server. Ein Skript holt die Daten alle drei Stunden bei G
 
 | Eingabe | Wirkung |
 |---|---|
-| Menü oben links | Wetterlage und Tageszeit wählen, Quellen ansehen |
+| Menü oben links | In einer Stadt Wetterlage und Tageszeit wählen, überall Quellen ansehen |
 | Knopf oben rechts | Zwischen Globus und Stadt wechseln |
 | Ziehen oder Pfeiltasten im Bild | Umsehen, auf dem Globus drehen |
 | Mausrad oder zwei Finger | Herauszoomen zum Globus, nah an einer Stadt wieder hinein |

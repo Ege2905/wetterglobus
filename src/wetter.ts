@@ -285,7 +285,6 @@ beiKnopf("lagen", (wahl) => {
   // Im Dunkeln sähe man von der gewählten Lage fast nichts.
   if (lage && !tageszeit && ort && echteSonne().hoehe < 3) tageszeit = "mittag";
   if (!lage) tageszeit = null;
-  if (welt?.ansicht === "globus") welt.fliege("boden");
   if (innerWidth < 700) oeffneMenue(false);
 });
 beiKnopf("tageszeiten", (wahl) => (tageszeit = (wahl || null) as Tageszeit | null));
@@ -413,6 +412,12 @@ document.addEventListener("visibilitychange", () => void frischeGlobusAuf());
 function zeigeAnsicht(ansicht: "boden" | "globus" | null) {
   amBoden = ansicht === "boden";
   frischeAufWennNoetig();
+  // Wetterlage und Tageszeit gelten nur für die Stadt, in der sie gewählt wurden.
+  $("stadtmenue").hidden = !amBoden || !welt;
+  if (ansicht === "globus" && (lage || tageszeit)) {
+    lage = tageszeit = null;
+    zeige();
+  }
   $("bodenansicht").classList.toggle("weg-geblendet", ansicht !== "boden");
   $("globusansicht").hidden = false;
   $("globusansicht").classList.toggle("weg-geblendet", ansicht !== "globus");

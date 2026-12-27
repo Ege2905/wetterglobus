@@ -101,6 +101,11 @@
   }
 }
 
+.stadtmenue {
+  display: grid;
+  gap: inherit;
+}
+
 .menue h2 {
   font: 400 1.5rem/1.1 "Bodoni Moda Variable", serif;
 }
