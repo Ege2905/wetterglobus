@@ -11,6 +11,13 @@ updates:
     groups:
       pakete:
         update-types: [minor, patch]
+    ignore:
+      # Die Typen müssen zur Node-Version passen, mit der GitHub das Skript ausführt.
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+      # Die Stilprüfung typescript-eslint verträgt noch keine neuere Hauptversion.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major, version-update:semver-minor]
   - package-ecosystem: github-actions
     directory: /
     schedule:
