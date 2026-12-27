@@ -139,7 +139,8 @@ export class Vorhersagebild {
       const start = oben + nummer * (h + abstand);
       const y = (wert: number) => start + h - ((wert - von) / (bis - von)) * h;
       const wert = svg("tspan", { class: "wert", dx: 8 });
-      bild.append(svg("text", { x: 0, y: start - 12, class: "titel" }, titel, wert));
+      // Das unsichtbare Zeichen hält den Wert auch hinter einem arabischen Titel an seinem Platz.
+      bild.append(svg("text", { x: 0, y: start - 12, class: "titel" }, `${titel}\u200e`, wert));
       for (const marke of marken)
         bild.append(
           svg("line", { x1: LINKS, x2: breite - RECHTS, y1: y(marke), y2: y(marke), class: "gitter" }),

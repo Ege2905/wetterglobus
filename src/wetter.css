@@ -294,6 +294,87 @@
   flex: 1;
 }
 
+.sprachwahl {
+  position: relative;
+  z-index: 1;
+}
+
+.sprachwahl > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--linie);
+  background: rgb(7 8 13 / 0.85);
+}
+
+.sprachwahl svg {
+  width: 0.8rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.4;
+  transition: transform 0.25s;
+}
+
+.sprachwahl > [aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+/* Klappt über den Rest des Menüs, damit darunter nichts springt. */
+.sprachliste {
+  position: absolute;
+  inset: calc(100% + 0.35rem) 0 auto;
+  display: grid;
+  grid: repeat(6, auto) / auto-flow 1fr;
+  padding: 0.4rem;
+  border: 1px solid var(--linie);
+  background: #12141c;
+  box-shadow: 0 1.2rem 2.5rem rgb(0 0 0 / 0.6);
+  animation: aufklappen 0.22s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.sprachliste[hidden] {
+  display: none;
+}
+
+@keyframes aufklappen {
+  from {
+    opacity: 0;
+    transform: translateY(-0.4rem);
+  }
+}
+
+.sprachliste button {
+  min-height: 2.6rem;
+  padding: 0 0.7rem;
+  text-align: left;
+}
+
+.sprachliste button:hover {
+  background: #262a36;
+}
+
+.sprachliste button[aria-pressed="true"] {
+  background: var(--perle);
+  color: var(--nacht);
+}
+
+/* Arabisch läuft von rechts nach links. Die Seite bleibt, wie sie ist, nur jeder Text bekommt seine eigene Richtung. */
+:lang(ar) :is(p, h1, h2, h3, li, button, summary, label, dt, dd, th, td, .menue > a) {
+  unicode-bidi: plaintext;
+}
+
+:lang(ar) :is(.menue, .globusansicht) * {
+  text-align: left;
+}
+
+/* Abstände zwischen den Buchstaben zerreißen verbundene Schriften. */
+:is(:lang(ar), :lang(hi), :lang(zh), :lang(ja), :lang(ko)) :is(h2, .gross, .grad) {
+  letter-spacing: 0;
+}
+
 .menue > a,
 .quellen summary {
   padding-block: 0.35rem;
@@ -736,15 +817,16 @@ svg .wert {
   max-width: 22rem;
 }
 
-/* Das längere der beiden Wörter füllt die Breite genau. Die Zahl ist seine Breite bei Schriftgröße 1. */
+/* Das längste Wort füllt die Breite genau. `--wort` ist seine Breite bei Schriftgröße 1, für die übrigen Sprachen misst sie `messeTitel()`. */
 .globusansicht .gross {
   max-width: var(--kopf);
   margin-bottom: 0.3rem;
-  font-size: calc(var(--kopf) / 3.6);
+  font-size: calc(var(--kopf) / var(--wort, 3.6));
+  word-break: keep-all;
 }
 
 :lang(en) .globusansicht .gross {
-  font-size: calc(var(--kopf) / 3.46);
+  --wort: 3.46;
 }
 
 .punkt {
@@ -1312,6 +1394,7 @@ svg .wert {
 
 @media (prefers-reduced-motion: reduce) {
   .menue,
+  .sprachliste,
   .zeichen[aria-busy="true"] svg,
   #globuszeit,
   .punkt :is(.leise, dl) {
