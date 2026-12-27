@@ -108,12 +108,16 @@
         <div id="stunden" class="stunden" tabindex="0" role="region" aria-label="Vorhersage als Tabelle" data-en-aria-label="Forecast as a table"></div>
         </div>
         <div id="vorhersage" class="vorhersage">
-          <div id="diagrammwahl" class="schichten diagrammwahl" role="group" aria-label="Diagramm" data-en-aria-label="Chart">
-            <button type="button" data-id="0" aria-pressed="true" data-en="Temperature">Temperatur</button>
-            <button type="button" data-id="1" aria-pressed="false" data-en="Precipitation">Niederschlag</button>
-            <button type="button" data-id="2" aria-pressed="false" data-en="UV index">UV-Index</button>
+          <div id="diagrammfach" class="fach">
+            <div>
+              <div id="diagrammwahl" class="schichten diagrammwahl" role="group" aria-label="Diagramm" data-en-aria-label="Chart">
+                <button type="button" data-id="0" aria-pressed="true" data-en="Temperature">Temperatur</button>
+                <button type="button" data-id="1" aria-pressed="false" data-en="Precipitation">Niederschlag</button>
+                <button type="button" data-id="2" aria-pressed="false" data-en="UV index">UV-Index</button>
+              </div>
+              <div id="diagramm" class="verlauf"></div>
+            </div>
           </div>
-          <div id="diagramm" class="verlauf"></div>
           <div class="fuss">
             <button type="button" id="klappe" class="klappe" aria-expanded="true" aria-controls="diagramm" title="Diagramme ausblenden" data-en-title="Hide charts" data-en="Charts">Diagramme</button>
             <p class="herkunft">
@@ -133,12 +137,16 @@
           <div id="punkt" class="punkt" aria-live="polite"></div>
         </div>
         <div id="schichtleiste" class="schichtleiste">
-          <div id="legende" class="legende"></div>
-          <div id="schichten" class="schichten" role="group" aria-label="Ebenen" data-en-aria-label="Layers"></div>
           <button type="button" id="ebenen" class="klappe ebenen" aria-expanded="false" aria-controls="schichten">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 3 9l9 5 9-5-9-5ZM3.5 14.2 12 19l8.5-4.8" /></svg>
             <span data-en="Layers">Ebenen</span>
           </button>
+          <div id="schichtfach" class="fach">
+            <div>
+              <div id="legende" class="legende"></div>
+              <div id="schichten" class="schichten" role="group" aria-label="Ebenen" data-en-aria-label="Layers"></div>
+            </div>
+          </div>
         </div>
       </section>
     </main>
