@@ -322,15 +322,6 @@ export const welt: Record<string, Bauplan> = {
       b.stadt("hell", 120, [12, 30], [[90, 370, -960, -400]]);
     },
   },
-  "San Francisco": {
-    bild: "Golden Gate Bridge",
-    baum: "zypresse", boden: "trocken", wasser: "blau",
-    baue(b) {
-      b.berg(420, -1000, 420, 420, 190, huegel, (y) => (y > 30 ? [0.16, 0.13, 0.06] : gruen));
-      b.berg(-60, -1500, 760, 380, 230, huegel, () => [0.13, 0.115, 0.055]);
-      b.bei(70, -470, () => haengebruecke(b, 390, 170, 52, strahler(0.55, 0.12, 0.045)), { y: 0, dreh: -0.22 });
-    },
-  },
   "Mexiko-Stadt": {
     bild: "Engel der Unabhängigkeit",
     berge: 0.4,

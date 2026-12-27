@@ -127,6 +127,9 @@ export function moebliere(b: Buehne) {
       for (let i = 0; i < 4; i++) steht(x - 1.6 + i * 1.3, fern - 1.0 + zufall() * 0.3, VORNE + zwischen(-0.6, 0.6), waehle(["handy", "steht", "verschraenkt", "handy"] as const, zufall));
     }
   }
+  // Die Premiere braucht den Platz in der Mitte, deshalb kommt sie vor allen Ständen.
+  if (plan.szenen.includes("premiere")) spiele(b, "premiere");
+
   const tief = fern - 3.2;
   const hinten = Math.max(ende, tief - 26);
 
@@ -197,7 +200,7 @@ export function moebliere(b: Buehne) {
     } else steht(ort[0], ort[1], zufall() * 6.28, waehle(["handy", "steht", "handy", "verschraenkt"] as const, zufall));
   }
   bevoelkere(b, Math.round((b.handy ? 60 : 165) * plan.menge));
-  for (const s of plan.szenen) spiele(b, s);
+  for (const s of plan.szenen) if (s !== "premiere") spiele(b, s);
 }
 
 /** Setzt Leute, die umherlaufen: allein, zu zweit, mit Kindern oder mit Hund. */
@@ -632,6 +635,52 @@ function spiele(b: Buehne, szene: Szene) {
           [wer.x, wer.z, wer.dreh] = [roller.x, roller.z, roller.dreh + 1.1];
         };
       }
+      return;
+    }
+    case "premiere": {
+      // Roter Teppich zum Kino: Stars laufen auf und ab, dahinter stehen Fotografen und Fans.
+      const [x, breit, z1] = [9, 2.1, zonen.fern - 6.4];
+      const z0 = Math.max(letzte[2] + 2, z1 - 30);
+      f.gelenk = hoehe(x, z1) - b.basis;
+      f.bei(x, f.gelenk, 0, () => {
+        f.mit({ stoff: matt, farbe: [0.42, 0.012, 0.02] }).quader(breit * 2, 0.03, z1 - z0, 0, 0.02, (z0 + z1) / 2);
+        for (const s of [-1, 1]) for (let z = z1; z > z0 + 1; z -= 2.2) {
+          f.mit({ farbe: [0.5, 0.34, 0.08] }).stab([s * breit, 0, z], [s * breit, 0.95, z], 0.035).kugel(0.07, s * breit, 0.98, z, 7);
+          f.mit({ farbe: [0.3, 0.01, 0.03] }).stab([s * breit, 0.88, z], [s * breit, 0.66, z - 1.1], 0.03).stab([s * breit, 0.66, z - 1.1], [s * breit, 0.88, z - 2.2], 0.03);
+        }
+      });
+      f.gelenk = 0;
+      // Sterne im Gehweg
+      const y = hoehe(x, zonen.fern - 1.6) - b.basis + 0.012;
+      f.gelenk = y;
+      for (let k = -15; k <= 15; k++) {
+        const mx = k * 2.1 + 1;
+        f.mit({ stoff: matt, farbe: [0.05, 0.045, 0.05] }).quader(1.5, 0.012, 1.5, mx, y, zonen.fern - 2.2);
+        const rand = Array.from({ length: 11 }, (_, i): [number, number, number] => [mx + Math.sin(i * 0.6283) * (i % 2 ? 0.27 : 0.65), y + 0.012, zonen.fern - 2.2 - Math.cos(i * 0.6283) * (i % 2 ? 0.27 : 0.65)]);
+        f.mit({ farbe: [0.5, 0.2, 0.2] }).flaeche([mx, y + 0.012, zonen.fern - 2.2], ...rand);
+      }
+      f.gelenk = 0;
+      raster.sperreKasten(x - breit - 0.3, x + breit + 0.3, z0, z1 + 0.4);
+      for (let i = 0; i < (handy ? 4 : 7); i++) {
+        const seite = zwischen(-1.1, 1.1);
+        const m = steht(x + seite, zwischen(z0 + 2, z1 - 1), VORNE, "winkt", { gestik: 1, schirm: false });
+        if (!m) return;
+        let [ziel, pause] = [zwischen(z0 + 2, z1 - 1), zufall() * 5];
+        m.tu = (wer, dt) => {
+          if (pause > 0) {
+            pause -= dt;
+            [wer.tempo, wer.haltung] = [0, haltungen.winkt];
+          } else {
+            wer.haltung = haltungen.steht;
+            if (geheZu(wer, x + seite, ziel, 0.8, dt)) [ziel, pause] = [zwischen(z0 + 2, z1 - 1), 2 + zufall() * 5];
+          }
+        };
+      }
+      for (const s of [-1, 1]) for (let reihe = 0; reihe < (handy ? 1 : 2); reihe++) for (let z = z1 - 0.6; z > z0; z -= handy ? 2 : 1.15) {
+        const px = x + s * (breit + 0.95 + reihe * 0.95 + zufall() * 0.25);
+        if (raster.frei(px, z)) steht(px, z, (-s * Math.PI) / 2 + zwischen(-0.35, 0.35), reihe ? los("winkt", "foto", "winkt", "steht") : los("foto", "foto", "winkt", "handy"), { gestik: 0.9, schirm: false });
+      }
+      raster.sperreKasten(x - breit - 3, x + breit + 3, z0, z1);
       return;
     }
     case "strandkoerbe": case "surfer": case "fische": case "herde":

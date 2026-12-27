@@ -268,7 +268,7 @@ export function gipfel(b: Bau, liste: [number, number, number, number][], fels: 
 
 /** Flache Insel im Meer. */
 export function insel(b: Bau, x: number, z: number, rx: number, rz: number, h: number, farbe: Farbe = gruen, strand: Farbe = [0.5, 0.42, 0.29]) {
-  b.berg(x, z, rx, rz, h + 2, (t) => (t < 0.72 ? 1 : Math.max(0, 1 - ((t - 0.72) / 0.28) ** 1.3)) - 0.4 / (h + 2), (y) => (y < 2.6 ? strand : farbe));
+  return b.berg(x, z, rx, rz, h + 2, (t) => (t < 0.72 ? 1 : Math.max(0, 1 - ((t - 0.72) / 0.28) ** 1.3)) - 0.4 / (h + 2), (y) => (y < 2.6 ? strand : farbe));
 }
 
 /** Boot auf dem Wasser. Der Bug zeigt nach rechts. */
@@ -447,6 +447,8 @@ const striche: Record<string, number[][]> = {
   D: [[0, 0, 0, 1], [0, 1, 0.8, 0.8], [0.8, 0.8, 0.8, 0.2], [0.8, 0.2, 0, 0]], A: [[0, 0, 0.5, 1], [1, 0, 0.5, 1], [0.2, 0.4, 0.8, 0.4]],
   E: [[0, 0, 0, 1], [0, 1, 1, 1], [0, 0.5, 0.8, 0.5], [0, 0, 1, 0]], S: [[1, 1, 0, 1], [0, 1, 0, 0.5], [0, 0.5, 1, 0.5], [1, 0.5, 1, 0], [1, 0, 0, 0]],
   V: [[0, 1, 0.5, 0], [0.5, 0, 1, 1]], G: [[1, 1, 0, 1], [0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 1, 0.45], [1, 0.45, 0.55, 0.45]],
+  I: [[0.5, 0, 0.5, 1]], N: [[0, 0, 0, 1], [0, 1, 1, 0], [1, 0, 1, 1]], T: [[0, 1, 1, 1], [0.5, 1, 0.5, 0]],
+  P: [[0, 0, 0, 1], [0, 1, 1, 1], [1, 1, 1, 0.5], [1, 0.5, 0, 0.5]], R: [[0, 0, 0, 1], [0, 1, 1, 1], [1, 1, 1, 0.5], [1, 0.5, 0, 0.5], [0.4, 0.5, 1, 0]],
 };
 export function schrift(b: Bau, text: string, h: number, x: number, y: number, z: number, s: Stoff, dicke = h * 0.09) {
   [...text].forEach((c, i) => (striche[c] ?? []).forEach(([ax, ay, bx, by]) => {
