@@ -55,7 +55,7 @@ const F = {
 } satisfies Record<string, Farbe>;
 type Farbname = keyof typeof F;
 /** Waagerechte Streifen, mit `|` davor senkrechte. */
-const flagge = (text: string) => ({ farben: text.replace("|", "").split(" ").map((n) => F[n as Farbname] as Farbe), senkrecht: text.startsWith("|") });
+const flagge = (text: string) => ({ farben: text.replace(/^\|/, "").split(" ").map((n) => F[n as Farbname] as Farbe), senkrecht: text.startsWith("|") });
 const taxi = (oben: Farbname, unten: Farbname = oben): Lackwahl => ({ taxi: [[F[oben], F[unten]]], altestaxi: [[F[oben], F[unten]]] });
 const bus = (oben: Farbname, unten: Farbname = "weiss"): Lackwahl => ({ bus: [[F[oben], F[unten]]], doppeldecker: [[F[oben], F[oben]]], tram: [[F[oben], F[unten]]], altetram: [[F[oben], F[unten]]] });
 
