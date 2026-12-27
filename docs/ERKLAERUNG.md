@@ -157,6 +157,8 @@ Die Seite hat keine Anmeldung, keine Datenbank, keine Formulare und keine Geheim
 
 `npm run preview` schickt dieselben Schutz-Header wie die echte Seite. So fällt schon vor dem Hochladen auf, wenn die Policy etwas Eigenes blockiert.
 
+Die Adresse `info@glbes.com` ist kein eigenes Postfach. Im DNS der Domain steht, dass ImprovMX ihre Mails annimmt (MX), und der Dienst leitet sie weiter. Das ist kostenlos und braucht keinen eigenen Server. Die Domain verschickt selbst keine Mails, deshalb weist der DMARC-Eintrag gefälschte Absender ab.
+
 Welche Daten beim Besuch anfallen, steht unter `datenschutz/index.html`. Die Seite kommt ohne JavaScript aus. Ein Test vergleicht sie mit der Content Security Policy: Kommt ein neuer Dienst dazu, den der Browser fragen darf, muss er auch dort stehen.
 
 ## Arbeiten mit Branches
