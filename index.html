@@ -28,6 +28,10 @@
         <span class="unsichtbar">Stadt suchen</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path class="glas" d="M15.5 15.5 21 21M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z" /><path class="kreuz" d="M5 5l14 14M19 5 5 19" /></svg>
       </button>
+      <button type="button" id="standort" class="zeichen" title="Wetter an meinem Standort" hidden>
+        <span class="unsichtbar">Wetter an meinem Standort</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21ZM14.6 9.5a2.6 2.6 0 1 1-5.2 0 2.6 2.6 0 0 1 5.2 0Z" /></svg>
+      </button>
       <p id="meldung" class="meldung" role="alert" hidden></p>
     </header>
 
@@ -43,7 +47,8 @@
         <p>
           Vorhersage: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>,
           <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>.
-          Für die gezeigte Stadt fragt dein Browser dort direkt nach. Open-Meteo sieht dabei deine IP-Adresse und die Stadt.
+          Für die gezeigte Stadt fragt dein Browser dort direkt nach. Open-Meteo sieht dabei deine IP-Adresse und die Stadt oder,
+          wenn du ihn freigibst, deinen gerundeten Standort.
         </p>
         <p>
           Warnungen: <a href="https://www.dwd.de/" target="_blank" rel="noopener">Quelle: Deutscher Wetterdienst</a>,
@@ -67,12 +72,13 @@
       <section id="bodenansicht" class="bodenansicht weg-geblendet">
         <div class="mitte">
         <div class="ort">
-          <h2 class="ortsname"><span class="unsichtbar">Wetter in </span><span id="ortsname"></span></h2>
+          <h2 class="ortsname"><span class="unsichtbar">Wetter: </span><span id="ortsname"></span></h2>
           <p id="wann" class="wann"></p>
           <p id="grad" class="grad"></p>
           <p id="lagetext" class="lagetext"></p>
           <p id="nebenwerte" class="leise"></p>
           <p id="wahrzeichen" class="leise"></p>
+          <p id="hinweis" class="leise hinweis" hidden></p>
           <button type="button" id="echt" class="textknopf" hidden>Echtes Wetter zeigen</button>
           <div id="warnungen" class="warnungen"></div>
         </div>

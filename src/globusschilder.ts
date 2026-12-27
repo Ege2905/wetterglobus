@@ -110,7 +110,7 @@ export class Globusschilder {
         this.lege(weite);
       }
     }
-    const belegt: Kasten[] = [...document.querySelectorAll("#globusansicht .ort > *, #legende, #schichten, #suchfeld, #lupe, #burger")].map((e) => {
+    const belegt: Kasten[] = [...document.querySelectorAll("#globusansicht .ort > *, #legende, #schichten, #suchfeld, #lupe, #standort, #burger")].map((e) => {
       const r = e.getBoundingClientRect();
       return [r.left, r.top, r.right, r.bottom];
     });

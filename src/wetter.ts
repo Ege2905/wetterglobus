@@ -3,7 +3,8 @@ import "@fontsource-variable/hanken-grotesk";
 import "./style.css";
 import "./wetter.css";
 import { codeText, lagen, lageVon, type Lage } from "./daten/lage.ts";
-import { ortsdatei, wetterorte, type Ortswetter, type Vorhersage, type Wetterort } from "./daten/orte.ts";
+import { ortsdatei, wetterorte, type Ortswetter, type Vorhersage, type Wetterort, type Ziel } from "./daten/orte.ts";
+import { entfernung, holeStandort, naechster } from "./daten/standort.ts";
 import { leseVorhersagen, vorhersageAdresse } from "./daten/vorhersage.ts";
 import { STUNDE } from "./daten/zeit.ts";
 import { datumUhrzeit, eine, ganz, ortszeit, stundeText as deutscheZeit } from "./format.ts";
@@ -44,6 +45,11 @@ let vorschau: number | null = null;
 /** `null` heißt: wie in Wirklichkeit. */
 let lage: Lage | null = null;
 let tageszeit: Tageszeit | null = null;
+
+/** Name der Stadt, deren Landschaft zu sehen ist. */
+const bildVon = (o: Ziel) => o.bild?.name ?? o.name;
+const inOrt = (o: Ziel) => (o.bild ? "an deinem Standort" : `in ${o.name}`);
+const fuerOrt = (o: Ziel) => (o.bild ? "für deinen Standort" : `für ${o.name}`);
 
 const zeile = () => vorschau ?? gewaehlt;
 const zeitVon = (i: number) => ort!.beginn + i * STUNDE;
@@ -89,13 +95,13 @@ function zeige() {
   $("wann").textContent = muster ? "Beispielansicht" : i === jetzt ? `Jetzt, ${stundeText(zeit)}` : stundeText(zeit);
   if (!muster && ort.zone !== "Europe/Berlin") $("wann").textContent += " (Ortszeit)";
   $("grad").textContent = muster ? muster.name : mitEinheit(wert("temperatur"), ganz, "°");
-  $("lagetext").textContent = muster ? `Das ist nicht das Wetter in ${ort.name}.` : codeText(wert("code") ?? -1);
+  $("lagetext").textContent = muster ? `Das ist nicht das Wetter ${inOrt(ort)}.` : codeText(wert("code") ?? -1);
   $("nebenwerte").textContent = muster
     ? ""
     : `Gefühlt ${mitEinheit(wert("gefuehlt"), ganz, "°")}, Wind ${mitEinheit(wert("wind"), (w) => ganz(w * 3.6), " km/h")}` +
       (wert("richtung") === null ? "" : ` aus ${himmelsrichtung(wert("richtung")!)}`);
-  $("bodenansicht").classList.toggle("bunt", !!welt?.boden.plan(ort.name).strasse);
-  $("wahrzeichen").textContent = welt ? `Im Bild: ${welt.boden.plan(ort.name).bild}` : "";
+  $("bodenansicht").classList.toggle("bunt", !!welt?.boden.plan(bildVon(ort)).strasse);
+  $("wahrzeichen").textContent = welt && !ort.bild ? `Im Bild: ${welt.boden.plan(ort.name).bild}` : "";
   $("echt").hidden = !muster && i === jetzt && !tageszeit;
   $("echt").textContent = muster || tageszeit ? "Echtes Wetter zeigen" : "Zurück zu jetzt";
   // Beim Überfahren mit der Maus soll der Knopf nicht das Bild verschieben.
@@ -136,7 +142,7 @@ const zuAlt = (zeit: number) => Date.now() / 1000 - zeit > 10 * STUNDE;
 /** Was an den gezeigten Daten zu alt ist, oder `null`. */
 function altersmeldung(o: Ortswetter): string | null {
   if (zuAlt(o.geholt)) return `Die Vorhersage ist veraltet, sie stammt vom ${datumUhrzeit(o.geholt)}. Warnungen können fehlen.`;
-  if (o.land === "Deutschland" && zuAlt(o.warnungenVon)) return "Die amtlichen Warnungen sind gerade nicht aktuell. Es können welche fehlen.";
+  if (o.land === "Deutschland" && !o.bild && zuAlt(o.warnungenVon)) return "Die amtlichen Warnungen sind gerade nicht aktuell. Es können welche fehlen.";
   return null;
 }
 
@@ -149,11 +155,16 @@ function setzeOrt(neu: Ortswetter) {
   jetzt = nummer(Date.now() / 1000);
   gewaehlt = bisher === null ? jetzt : nummer(bisher);
   vorschau = null;
-  const amtlich = neu.land !== "Deutschland" ? "gibt es hier nur für Deutschland" : neu.warnungenVon ? `abgerufen am ${datumUhrzeit(neu.warnungenVon)}` : "konnten nicht geladen werden";
-  $("stand").textContent = `Vorhersage für ${neu.name} abgerufen am ${datumUhrzeit(neu.geholt)}. Amtliche Warnungen: ${amtlich}.`;
+  const amtlich = neu.bild ? "gibt es hier nur für die Städte" : neu.land !== "Deutschland" ? "gibt es hier nur für Deutschland" : neu.warnungenVon ? `abgerufen am ${datumUhrzeit(neu.warnungenVon)}` : "konnten nicht geladen werden";
+  $("stand").textContent = `Vorhersage ${fuerOrt(neu)} abgerufen am ${datumUhrzeit(neu.geholt)}. Amtliche Warnungen: ${amtlich}.`;
   const zuMelden = altersmeldung(neu);
   if (zuMelden) meldeFehler(zuMelden);
   $("ortsname").textContent = neu.name;
+  $("hinweis").hidden = !neu.bild;
+  if (neu.bild)
+    $("hinweis").textContent =
+      (welt ? `Im Bild: ${neu.bild.name}, ${neu.bild.km} km entfernt. ` : "") +
+      (neu.land === "Deutschland" ? `Amtliche Warnungen stehen nur bei den Städten, zum Beispiel ${neu.bild.name}.` : "");
   ({ stundeText, uhrzeit, wochentagKurz } = ortszeit(neu.zone));
   diagramm.setze(stunden, jetzt, neu.werte, wochentagKurz, (zeit) => `${wochentagKurz(zeit).split(",")[0]}, ${uhrzeit(zeit)} Uhr`);
   tabelle.setze(
@@ -167,7 +178,7 @@ function setzeOrt(neu: Ortswetter) {
     jetzt,
     { tag: wochentagKurz, uhr: uhrzeit },
   );
-  welt?.setzeOrt(neu);
+  welt?.setzeOrt({ ...neu, name: bildVon(neu) });
   zeige();
 }
 
@@ -182,7 +193,8 @@ async function holeLive(ziel: Wetterort): Promise<Pick<Vorhersage, "geholt" | "b
 }
 
 /** Die gespeicherte Vorhersage. Fehlt sie, wird direkt gefragt. */
-async function holeOrt(ziel: Wetterort): Promise<Ortswetter> {
+async function holeOrt(ziel: Ziel): Promise<Ortswetter> {
+  if (ziel.bild) return { ...ziel, ...(await holeLive(ziel)), warnungen: [], warnungenVon: 0 };
   try {
     const antwort = await fetch(`./wetter/${ortsdatei(ziel.name)}`, { cache: "no-cache" });
     if (!antwort.ok) throw new Error(`Vorhersage: Status ${antwort.status}`);
@@ -224,8 +236,8 @@ setInterval(frischeAufWennNoetig, 60_000);
 document.addEventListener("visibilitychange", frischeAufWennNoetig);
 
 /** Lädt die Vorhersage einer Stadt und zeigt sie. Meldet, ob es geklappt hat. */
-async function waehleOrt(ziel: Wetterort): Promise<boolean> {
-  if (ziel.name === ort?.name) return true;
+async function waehleOrt(ziel: Ziel): Promise<boolean> {
+  if (ziel.name === ort?.name && ziel.breite === ort.breite && ziel.laenge === ort.laenge) return true;
   verlangt = ziel.name;
   try {
     const daten = await holeOrt(ziel);
@@ -238,14 +250,14 @@ async function waehleOrt(ziel: Wetterort): Promise<boolean> {
     console.error(fehler);
     if (verlangt === ziel.name) {
       verlangt = "";
-      meldeFehler(`Die Vorhersage für ${ziel.name} konnte nicht geladen werden. Bitte versuche es noch einmal.`);
+      meldeFehler(`Die Vorhersage ${fuerOrt(ziel)} konnte nicht geladen werden. Bitte versuche es noch einmal.`);
     }
     return false;
   }
 }
 
 /** Springt unten von einer Stadt in die nächste, ohne Umweg über den Globus. */
-function wechsleStadt(ziel: Wetterort) {
+function wechsleStadt(ziel: Ziel) {
   lage = tageszeit = null;
   void waehleOrt(ziel).then(zeige);
 }
@@ -344,7 +356,7 @@ function zeichneSchilder() {
 }
 
 /** Fliegt vom Globus hinunter in eine Stadt. */
-async function fliegeNach(ziel: Wetterort) {
+async function fliegeNach(ziel: Ziel) {
   if (welt?.ansicht !== "globus" || flugziel === ziel.name) return;
   flugziel = ziel.name;
   gewaehlt = jetzt;
@@ -367,9 +379,44 @@ verbindeSuche<Wetterort>($<HTMLInputElement>("suche"), $("treffer"), {
   bild: (name) => welt?.boden.plan(name).bild ?? "",
   waehle: (ziel) => {
     oeffneSuche(false);
-    if (amBoden) wechsleStadt(ziel);
-    else void fliegeNach(ziel);
+    geheZu(ziel);
   },
+});
+
+function geheZu(ziel: Ziel) {
+  if (amBoden) wechsleStadt(ziel);
+  else void fliegeNach(ziel);
+}
+
+// ---- Mein Standort ----
+
+/** Wird nur auf Klick abgefragt, nur gerundet benutzt und nirgends gespeichert. */
+$("standort").addEventListener("click", async () => {
+  const knopf = $<HTMLButtonElement>("standort");
+  if (knopf.ariaBusy === "true") return;
+  knopf.ariaBusy = "true";
+  try {
+    const punkt = await holeStandort();
+    const stadt = naechster(punkt, wetterorte);
+    const land = welt?.karte && findeGebiet(welt.karte.gebiete, punkt.laenge, punkt.breite)?.land;
+    meldeFehler(null);
+    geheZu({
+      ...punkt,
+      name: "Dein Standort",
+      land: land || stadt.land,
+      zone: Intl.DateTimeFormat().resolvedOptions().timeZone || stadt.zone,
+      bild: { name: stadt.name, km: Math.round(entfernung(punkt, stadt)) },
+    });
+  } catch (fehler) {
+    const verboten = (fehler as GeolocationPositionError).code === 1;
+    meldeFehler(
+      verboten
+        ? "Dein Standort ist nicht freigegeben. Erlaube ihn in deinem Browser oder suche eine Stadt in deiner Nähe."
+        : "Dein Standort ließ sich nicht bestimmen. Versuche es noch einmal oder suche eine Stadt in deiner Nähe.",
+    );
+  } finally {
+    knopf.ariaBusy = null;
+  }
 });
 
 /** In der Stadt und am Handy liegt das Suchfeld hinter der Lupe. Auf dem Globus am Computer ist es immer zu sehen. */
@@ -459,7 +506,7 @@ function zeigeAnsicht(ansicht: "boden" | "globus" | null) {
   // Oben rechts steht die Suche, in der Stadt dazu der Weg zurück.
   const mitTasten = document.activeElement === $("flug");
   $("flug").hidden = ansicht !== "boden";
-  $("suchfeld").hidden = $("lupe").hidden = ansicht === null;
+  $("suchfeld").hidden = $("lupe").hidden = $("standort").hidden = ansicht === null;
   document.querySelector(".leiste")!.classList.toggle("stadt", ansicht === "boden");
   if (mitTasten && ansicht !== "boden") leinwand.focus();
   if (ansicht === null) return;
@@ -483,10 +530,8 @@ $("flug").addEventListener("click", () => welt?.fliege("globus"));
 function lande() {
   const mitte = welt?.globus?.trifft(0, 0);
   if (!mitte) return;
-  const weite = (o: Wetterort) =>
-    Math.hypot((((o.laenge - mitte.laenge + 540) % 360) - 180) * Math.cos((mitte.breite * Math.PI) / 180), o.breite - mitte.breite);
-  const naechster = wetterorte.reduce((a, b) => (weite(b) < weite(a) ? b : a));
-  if (weite(naechster) < 6) void fliegeNach(naechster);
+  const stadt = naechster(mitte, wetterorte);
+  if (entfernung(mitte, stadt) < 670) void fliegeNach(stadt);
 }
 
 function zoome(faktor: number) {
