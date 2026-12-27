@@ -191,12 +191,12 @@ In jeder der 418 Städte sind Menschen unterwegs, in den meisten auch Fahrzeuge,
 3. **Die Bewegung:** Jede Person hat ein Ziel, geht hin und sucht sich dann ein neues. Zu zweit läuft man nebeneinander, manche haben einen Hund.
 
 - **Verkehr:** Jedes Fahrzeug schaut auf Abstand und Tempo des Fahrzeugs davor und bremst oder beschleunigt danach. Das Verfahren heißt Intelligent Driver Model und kommt aus der Verkehrsforschung. Vor dem Zebrastreifen halten alle bei Rot.
-- **Shibuya:** Die Ampel steuert alles. Erst fahren die Autos, dann gehen Hunderte gleichzeitig kreuz und quer über die Straße.
+- **Shibuya:** Die Ampel steuert alles. Erst fahren die Autos, dann gehen Hunderte gleichzeitig kreuz und quer über die Straße. Bevor eine Stadt erscheint, fährt der Verkehr unsichtbar schon einen Ampelumlauf. So steht beim ersten Bild niemand mitten auf dem Überweg.
 - **Viele Figuren, wenig Speicher:** Die Figur liegt nur in drei Feinheiten vor, für nah, mittel und fern. Die Grafikkarte zeichnet sie für jede Person neu, mit eigener Größe, Farbe und Kleidung. Das heißt Instancing. Alle Kleidungsstücke stecken schon in der Figur, und eine Zahl schaltet sie ein oder aus.
 - **Schritte:** Der Prozessor rechnet nur, wo jemand steht und wie weit der Schritt ist. Knie, Arme und Rocksaum bewegt der Shader.
 - **Wetter:** Bei Regen gehen Schirme auf, bei Kälte trägt fast jeder Mantel und Mütze. Nachts und bei schlechtem Wetter sind weniger Leute draußen.
 - **Schatten:** Eine zweite Kamera schaut von oben und malt alle Schatten in ein Bild. Der Boden liest daraus ab, wo es dunkel ist. Schatten und Spiegelbild werden abwechselnd erneuert, das spart Zeit.
-- **Tests:** Jede Stadt wird ohne Bildschirm aufgebaut und läuft zwölf Sekunden. Danach fährt der Verkehr allein weiter, bis jede Ampel zweimal alle Phasen hatte. Der Test schlägt fehl, wenn sich niemand bewegt, wenn sich zwei Fahrzeuge überlappen (auch stehende und solche aus verschiedenen Spuren) oder wenn etwas Festes auf der Fahrbahn steht. So fielen am Times Square alte Autos auf, die noch fest zum Bauplan gehörten.
+- **Tests:** Jede Stadt wird ohne Bildschirm aufgebaut und läuft zwölf Sekunden. Danach fährt der Verkehr allein weiter, bis jede Ampel zweimal alle Phasen hatte. Der Test schlägt fehl, wenn sich niemand bewegt, wenn sich zwei Fahrzeuge überlappen (auch stehende und solche aus verschiedenen Spuren), wenn eine Spur für immer stillsteht, wenn ein Fußgänger in einem Fahrzeug steckt oder wenn etwas Festes auf der Fahrbahn steht. So fielen am Times Square alte Autos auf, die noch fest zum Bauplan gehörten.
 
 ### Die Landschaft am See
 

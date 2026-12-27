@@ -50,6 +50,15 @@ export function zusammenstoesse(spuren: Spur[]): string[] {
   return paare;
 }
 
+/** Fußgänger, die gerade in einem Fahrzeug stecken. Wer darin sitzt, zählt nicht. */
+export function angefahrene(spuren: Spur[], leute: { x: number; z: number }[]): string[] {
+  const drin = new Set<unknown>(spuren.flatMap(({ wagen }) => wagen.flatMap((w) => w.insassen.map((i) => i.mensch))));
+  const zuFuss = leute.filter((m) => !drin.has(m));
+  return spuren.flatMap(({ z, hin, wagen }) => wagen.flatMap((w) => zuFuss
+    .filter((m) => Math.abs(m.x - hin * w.s) < w.lang / 2 && Math.abs(m.z - z - w.seite) < breite(w.art) / 2)
+    .map((m) => `${w.art} (${w.v.toFixed(1)} m/s) bei ${m.x.toFixed(1)}, ${m.z.toFixed(1)}`)));
+}
+
 /** Baut jede vierte Stadt ohne Bildschirm auf, lässt sie laufen und sieht nach, ob alles stimmt. */
 export function pruefeStaedte(teil: number) {
   const leben = new Leben(neuesGemeinsam(new THREE.Texture()), neuerBoden(), new THREE.Texture(), new THREE.Matrix4(), false);
@@ -69,17 +78,25 @@ export function pruefeStaedte(teil: number) {
       if (stoss.length) throw new Error(`Fahrzeuge stecken ineinander: ${stoss.join("; ")}`);
     };
     const anfang = leute.map((m) => [m.x, m.z]);
-    for (let i = 0; i < 240; i++) {
+    // An den beiden großen Kreuzungen einen ganzen Ampelumlauf lang, sonst zwölf Sekunden.
+    const schritte = plan.strasse ? verkehr.ampel.ganz * 20 : 240;
+    for (let i = 0; i < schritte; i++) {
       leben.bewege(0.05, trocken, 0, { x: 0, z: 12 });
       pruefeVerkehr();
+      const stoss = angefahrene(spuren, leute);
+      if (stoss.length) throw new Error(`Fußgänger im Fahrzeug nach ${(i * 0.05).toFixed(1)} s: ${stoss.length}x ${stoss.slice(0, 3).join("; ")}`);
     }
     for (const m of leute) expect(Number.isFinite(m.x + m.y + m.z + m.dreh + m.schritt)).toBe(true);
     // Es bewegt sich wirklich jemand.
     expect(leute.filter((m, i) => Math.hypot(m.x - anfang[i][0], m.z - anfang[i][1]) > 2).length).toBeGreaterThan(5);
     // Danach nur noch der Verkehr, bis jede Ampel zweimal durch alle Phasen ist.
+    const gefahren = new Set<unknown>();
     if (spuren.length) for (let t = 0; t < verkehr.ampel.ganz * 2; t += 0.05) {
       verkehr.bewege(0.05, lage, basis);
       pruefeVerkehr();
+      for (const { wagen } of spuren) for (const w of wagen) if (w.v > 1) gefahren.add(w);
     }
+    // Keine Spur bleibt für immer stehen.
+    expect(spuren.filter(({ wagen }) => wagen.length && !wagen.some((w) => gefahren.has(w))).map((s) => s.z), "Spuren, die stillstehen").toEqual([]);
   });
 }

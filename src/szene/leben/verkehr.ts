@@ -148,8 +148,10 @@ export class Verkehr {
     return [farbe, farbe];
   }
 
-  /** Legt für jede Fahrzeugart Platz auf der Grafikkarte an. */
+  /** Lässt den Verkehr einspielen und legt für jede Fahrzeugart Platz auf der Grafikkarte an. */
   fertig() {
+    // Ein Ampelumlauf vor dem ersten Bild: Danach ist dieselbe Phase dran, und wer Rot hat, steht schon an der Haltelinie.
+    for (let t = 0; t < this.ampel.ganz; t += 0.05) this.fahre(0.05);
     const nachArt = new Map<Fahrzeugart, [Wagen, Spur][]>();
     for (const spur of this.spuren) for (const w of spur.wagen) nachArt.set(w.art, [...(nachArt.get(w.art) ?? []), [w, spur]]);
     for (const [art, wagen] of nachArt) {
@@ -171,7 +173,8 @@ export class Verkehr {
     return t > this.ampel.zu && t < this.ampel.fuss ? this.ampel.ganz - t : 0;
   }
 
-  bewege(dt: number, lage: Lage, y: number) {
+  /** Rechnet Tempo und Ort aller Fahrzeuge weiter, ohne etwas zu zeichnen. */
+  private fahre(dt: number) {
     this.zeit += dt;
     const t = this.zeit % this.ampel.ganz;
     const rot = t > this.ampel.auto && t < this.ampel.ganz;
@@ -180,8 +183,8 @@ export class Verkehr {
       const halt = this.zebra === null ? 0 : hin * this.zebra - this.halt;
       wagen.forEach((w, i) => {
         const vor = wagen[(i + 1) % wagen.length];
-        let luecke = vor === w ? 99 : vor.s - w.s - (vor.lang + w.lang) / 2;
-        if (luecke < -HALB) luecke += HALB * 2;
+        // Die Spur ist ein Ring: Wer hinten steht, ist auch vorn der Nächste, egal wie weit es bis dahin ist.
+        let luecke = vor === w ? 99 : ((vor.s - w.s + HALB * 2) % (HALB * 2)) - (vor.lang + w.lang) / 2;
         let dv = w.v - vor.v;
         if (rot && spur.ampel && this.zebra !== null) {
           const bis = halt - (w.s + w.lang / 2);
@@ -201,6 +204,10 @@ export class Verkehr {
       // Wer am Ende der Straße ankommt, fängt vorne wieder an. Die Reihenfolge bleibt im Kreis gleich.
       for (const w of wagen) if (w.s > HALB) w.s -= HALB * 2;
     }
+  }
+
+  bewege(dt: number, lage: Lage, y: number) {
+    this.fahre(dt);
     let kegel = 0;
     for (const { schwarm, wagen } of this.schwaerme.values()) {
       const { aOrt, aStand } = schwarm.werte;
