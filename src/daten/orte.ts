@@ -69,8 +69,12 @@ export type Ortswetter = Wetterort & Vorhersage & { warnungenVon: number };
 export const ortsdatei = (name: string) =>
   `orte/${name.toLowerCase().replace(/ß/g, "ss").normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, " ").trim().replace(/ /g, "-")}.json`;
 
-/** Inhalt von `welt.json`: für welchen Zeitpunkt die Weltkarte gilt und wann das Modell gestartet ist. */
+/** Für welchen Zeitpunkt eine Weltkarte gilt und wann das Modell gestartet ist. */
 export type Weltstand = { zeit: number; lauf: number };
+/** Inhalt von `welt.json`: alle Zeitpunkte, für die es Weltkarten gibt. */
+export type Weltverzeichnis = { zeiten: number[]; lauf: number };
+/** Zu jedem Zeitpunkt gehören zwei Bilder. */
+export const weltdatei = (art: "himmel" | "wind", zeit: number) => `welt-${art}-${zeit}.png`;
 
 /** So sind die Werte in den Farben der Weltkarten versteckt. Skript und Globus benutzen dieselben Grenzen. */
 export const weltgrenzen = { temperatur: [-60, 60], wind: 45, niederschlag: 12 } as const;

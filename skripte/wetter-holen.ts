@@ -2,10 +2,10 @@
  * Holt die Daten der Wetterseite: Vorhersage, amtliche Warnungen und die Weltkarte für den Globus.
  * Läuft alle drei Stunden bei GitHub. Von Hand: `npm run wetter`
  */
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { crc32, deflateSync } from "node:zlib";
 import { leseGrib, type Karte } from "../src/daten/grib.ts";
-import { ortsdatei, weltgrenzen, wetterorte, type Vorhersage, type Warnung, type Wetterort } from "../src/daten/orte.ts";
+import { ortsdatei, weltdatei, weltgrenzen, wetterorte, type Vorhersage, type Warnung, type Weltverzeichnis, type Wetterort } from "../src/daten/orte.ts";
 import { leseVorhersagen, vorhersageAdresse } from "../src/daten/vorhersage.ts";
 import { STUNDE } from "../src/daten/zeit.ts";
 import { hole, holeJson } from "./abruf.ts";
@@ -67,14 +67,19 @@ function gfsDatei(lauf: number, stunde: number, raster: string) {
   return `${GFS}/gfs.${tag}/${uhr}/atmos/gfs.t${uhr}z.pgrb2.${raster}.f${String(stunde).padStart(3, "0")}`;
 }
 
-/** Sucht den neuesten Lauf, der schon fertig ist, und darin die Stunde, die am besten zu jetzt passt. */
+/** So viele Weltkarten im Abstand von drei Stunden werden gespeichert. Das reicht auch, wenn ein paar Läufe ausfallen. */
+const KARTEN = 6;
+
+/** Sucht den neuesten Lauf, der schon fertig ist. Die erste Stunde liegt kurz vor jetzt, die übrigen danach. */
 async function neuesterLauf() {
   const schritt = 6 * STUNDE;
   for (let i = 0; i < 6; i++) {
     const lauf = (Math.floor(jetzt / schritt) - i) * schritt;
-    const stunde = Math.max(3, Math.round((jetzt - lauf) / STUNDE / 3) * 3);
-    const antwort = await fetch(`${gfsDatei(lauf, stunde, "0p50")}.idx`, { signal: AbortSignal.timeout(30_000) }).catch(() => null);
-    if (antwort?.ok) return { lauf, stunde };
+    const erste = Math.max(3, Math.floor((jetzt - lauf) / STUNDE / 3) * 3);
+    const stunden = Array.from({ length: KARTEN }, (_, k) => erste + k * 3);
+    // Die Stunden erscheinen nacheinander. Ist die letzte da, sind es alle.
+    const antwort = await fetch(`${gfsDatei(lauf, stunden[KARTEN - 1], "0p50")}.idx`, { signal: AbortSignal.timeout(30_000) }).catch(() => null);
+    if (antwort?.ok) return { lauf, stunden };
   }
   throw new Error("Kein aktueller GFS-Lauf gefunden");
 }
@@ -126,10 +131,9 @@ async function schreibeBild(name: string, karten: Karte[], wandle: ((wert: numbe
   await writeFile(new URL(name, ORDNER), Buffer.concat(bild));
 }
 
-async function holeWelt() {
-  const { lauf, stunde } = await neuesterLauf();
-  const datei = gfsDatei(lauf, stunde, "0p50");
-  const [wolken, regen, temperatur, u, v, schnee, eis] = await holeKarten(datei, [
+/** Holt die Weltkarten für eine Stunde des Laufs. */
+async function holeWeltkarte(lauf: number, stunde: number) {
+  const [wolken, regen, temperatur, u, v, schnee, eis] = await holeKarten(gfsDatei(lauf, stunde, "0p50"), [
     "TCDC:entire atmosphere",
     "PRATE:surface",
     "TMP:2 m above ground",
@@ -138,21 +142,36 @@ async function holeWelt() {
     "SNOD:surface",
     "ICEC:surface",
   ]);
+  const zeit = lauf + stunde * STUNDE;
   const [kalt, warm] = weltgrenzen.temperatur;
   const windbyte = (wert: number) => wert / (2 * weltgrenzen.wind) + 0.5;
-  await schreibeBild("welt-himmel.png", [wolken, regen, temperatur], [
+  await schreibeBild(weltdatei("himmel", zeit), [wolken, regen, temperatur], [
     (w) => w / 100,
     (kg) => Math.sqrt((kg * 3600) / weltgrenzen.niederschlag), // Die Wurzel lässt auch schwachen Regen erkennen.
     (kelvin) => (kelvin - 273.15 - kalt) / (warm - kalt),
   ]);
   const weiss = { ...schnee, werte: schnee.werte.map((s, i) => Math.max((s || 0) / 0.12, eis.werte[i] || 0)) };
-  await schreibeBild("welt-wind.png", [u, v, weiss], [windbyte, windbyte, (w) => w]);
-  await writeFile(new URL("welt.json", ORDNER), JSON.stringify({ zeit: lauf + stunde * STUNDE, lauf }) + "\n");
-  console.log(`Weltkarte: Lauf ${new Date(lauf * 1000).toISOString()}, Stunde ${stunde}`);
+  await schreibeBild(weltdatei("wind", zeit), [u, v, weiss], [windbyte, windbyte, (w) => w]);
+  return zeit;
+}
+
+async function holeWelt() {
+  const { lauf, stunden } = await neuesterLauf();
+  const zeiten: number[] = [];
+  for (const stunde of stunden) zeiten.push(await holeWeltkarte(lauf, stunde));
+  await writeFile(new URL("welt.json", ORDNER), JSON.stringify({ zeiten, lauf } satisfies Weltverzeichnis) + "\n");
+  // Erst jetzt weg mit den alten Karten.
+  const gueltig = new Set(zeiten.flatMap((zeit) => [weltdatei("himmel", zeit), weltdatei("wind", zeit)]));
+  for (const name of await readdir(ORDNER)) if (/^welt-(himmel|wind)/.test(name) && !gueltig.has(name)) await rm(new URL(name, ORDNER));
+  // Nur für die Umstellung: Die bisherige Seite sucht noch die alten Namen. Fällt mit der neuen Seite weg.
+  const zeit = zeiten.reduce((x, y) => (Math.abs(y - jetzt) < Math.abs(x - jetzt) ? y : x));
+  for (const art of ["himmel", "wind"] as const) await copyFile(new URL(weltdatei(art, zeit), ORDNER), new URL(`welt-${art}.png`, ORDNER));
+  await writeFile(new URL("welt.json", ORDNER), JSON.stringify({ zeiten, lauf, zeit }) + "\n");
+  console.log(`Weltkarten: Lauf ${new Date(lauf * 1000).toISOString()}, Stunden ${stunden.join(", ")}`);
 
   // Land, Höhe und Bewuchs ändern sich kaum. Diese Karte liegt fest im Repository.
   if (process.argv.includes("--boden")) {
-    const boden = await holeKarten(gfsDatei(lauf, stunde, "0p25"), ["HGT:surface", "VEG:surface", "LAND:surface"]);
+    const boden = await holeKarten(gfsDatei(lauf, stunden[0], "0p25"), ["HGT:surface", "VEG:surface", "LAND:surface"]);
     await schreibeBild("welt-boden.png", boden, [(m) => Math.sqrt(Math.max(0, m) / 6000), (p) => p / 100, (l) => l]);
   }
 }
