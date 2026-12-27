@@ -406,11 +406,21 @@ const an = new Set<Schicht>(["wolken", "wind", "regen"]);
 $("schichten").append(...schichten.map(({ id, name }) => knopf(id, name)));
 
 /** Am Handy liegen Ebenen und Legende hinter diesem Knopf, am Computer sind sie immer zu sehen. */
+let fahrt: Animation | null = null;
 $("ebenen").addEventListener("click", () => {
+  const vorher = $("punkt").getBoundingClientRect().top;
+  fahrt?.cancel(); // Schnelles Doppeltippen: Es geht von der jetzigen Stelle aus weiter.
   const auf = $("schichtleiste").classList.toggle("auf");
   $("ebenen").setAttribute("aria-expanded", String(auf));
-  schilder?.ordneNeu(); // Namen weichen dem, was jetzt dort steht.
+  // Offen zeigt das Land mehr Zeilen und wird sofort höher. Den Sprung gleicht diese Bewegung aus.
+  const sprung = vorher - $("punkt").getBoundingClientRect().top;
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    fahrt = $("punkt").animate([{ transform: `translateY(${sprung}px)` }, { transform: "none" }], { duration: 450, easing: "cubic-bezier(0.3, 0.7, 0.2, 1)" });
+  schilder?.ordneNeu();
 });
+// Die Namen der Städte weichen dem Fach, während es fährt und wenn es steht.
+new ResizeObserver(() => schilder?.ordneNeu()).observe($("schichtfach"));
+$("schichtfach").addEventListener("transitionend", () => schilder?.ordneNeu());
 
 function zeigeSchichten() {
   for (const k of $("schichten").querySelectorAll("button")) k.setAttribute("aria-pressed", String(an.has(k.dataset.id as Schicht)));
@@ -713,13 +723,14 @@ async function ladeWelt(direkt: Promise<boolean> | null) {
     leinwand.addEventListener("webglcontextlost", ohneBild);
     const messe = () => {
       if (welt) {
-        const [bild, stunden] = [$("diagramm"), $("stunden")];
+        const stunden = $("stunden");
+        const bild = Math.min($("diagramm").offsetHeight, $("diagrammfach").offsetHeight); // Zugeklappt ist das Fach flach.
         const quer = stunden.offsetWidth > innerWidth * 0.9; // Am Handy liegt die Tabelle über den Diagrammen.
-        welt.boden.verdeckt = (bild.offsetHeight + (quer ? stunden.offsetHeight : 0)) / innerHeight;
+        welt.boden.verdeckt = (bild + (quer ? stunden.offsetHeight : 0)) / innerHeight;
         welt.boden.verdecktRechts = quer ? 0 : stunden.offsetWidth / innerWidth;
       }
     };
-    new ResizeObserver(messe).observe($("diagramm"));
+    new ResizeObserver(messe).observe($("diagrammfach"));
     new ResizeObserver(messe).observe($("stunden"));
     messe();
     if (ort) welt.setzeOrt(ort);

@@ -9,6 +9,7 @@
   /* Abstand vom Rand des Bildes bis zum sichtbaren, freien Bereich. */
   --oben: calc(var(--ueber, 0px) + env(safe-area-inset-top));
   --unten: calc(var(--ueber, 0px) + env(safe-area-inset-bottom));
+  --fahrt: 0.45s cubic-bezier(0.3, 0.7, 0.2, 1);
   --schatten: 0 0 1.5rem rgb(7 8 13 / 0.75), 0 1px 3px rgb(7 8 13 / 0.6);
   overflow: hidden;
   height: 100vh;
@@ -544,8 +545,38 @@ svg .uhr {
   color: var(--perle);
 }
 
-.vorhersage.zu :is(.diagrammwahl, .verlauf) {
-  display: none;
+@keyframes werte-auf {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes werte-zu {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Ein Fach fährt weich auf und zu: Die Zeile wächst von null bis zur Höhe des Inhalts. */
+.fach {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows var(--fahrt),
+    opacity var(--fahrt),
+    visibility var(--fahrt);
+}
+
+.fach > div {
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* Unsichtbar heißt auch: nicht mit der Tastatur erreichbar. */
+.vorhersage.zu .fach {
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  opacity: 0;
 }
 
 /* Die Lizenz von Open-Meteo verlangt den Link direkt bei den Daten. */
@@ -709,6 +740,11 @@ svg .wert {
   justify-content: space-between;
   gap: 1rem 2rem;
   padding: 0 var(--rand) 1.5rem;
+}
+
+/* Am Computer ist immer Platz, dort stehen Legende und Ebenen direkt in der Leiste. */
+.schichtleiste :is(.fach, .fach > div) {
+  display: contents;
 }
 
 .schichten {
@@ -960,20 +996,34 @@ svg .wert {
   }
 
   .schichtleiste {
-    gap: 0.75rem;
+    position: relative;
+    display: block;
     padding-bottom: 0.5rem;
   }
 
-  .schichtleiste:not(.auf) :is(.legende, .schichten) {
-    display: none;
+  .schichtleiste :is(.fach, .fach > div) {
+    display: grid;
   }
 
-  /* Zugeklappt steht der Knopf rechts neben dem Land. */
-  .schichtleiste:not(.auf) {
+  .schichtleiste .fach > div {
+    row-gap: 0.75rem;
+  }
+
+  .schichtleiste .legende {
+    margin-top: 0.5rem;
+  }
+
+  .schichtleiste:not(.auf) .fach {
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  /* Der Knopf sitzt rechts auf dem Fach. Fährt es auf, fährt er mit nach oben. */
+  .ebenen {
     position: absolute;
-    right: 0;
-    bottom: calc(var(--unten) + 0.5rem);
-    padding: 0 var(--rand);
+    right: var(--rand);
+    bottom: 100%;
   }
 
   .globusansicht:not(:has(.auf)) :is(#globuszeit, .punkt .leise, .punkt dt, .punkt dd:nth-of-type(n + 3)) {
@@ -988,6 +1038,15 @@ svg .wert {
 
   .globusansicht:not(:has(.auf)) .punkt dd {
     max-width: none;
+  }
+
+  /* Die Werte ordnen sich neu, das geschieht im Einblenden. Zwei Namen, damit es bei jedem Wechsel neu beginnt. */
+  .globusansicht .punkt dl {
+    animation: werte-zu 0.45s;
+  }
+
+  .globusansicht:has(.auf) :is(#globuszeit, .punkt .leise, .punkt dl) {
+    animation: werte-auf 0.45s;
   }
 
   /* Der Name des Projekts steht am Handy nur im Menü. */
@@ -1016,8 +1075,19 @@ svg .wert {
     background: linear-gradient(to top, rgb(7 8 13 / 0.8) calc(3rem + var(--unten)), transparent calc(12rem + var(--unten)));
   }
 
-  .globusansicht:has(.auf) {
+  /* Verläufe lassen sich nicht überblenden, deshalb liegt der dunklere auf einer eigenen Fläche. */
+  .globusansicht::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
     background: linear-gradient(to top, rgb(7 8 13 / 0.9) calc(14rem + var(--unten)), transparent calc(21rem + var(--unten)));
+    opacity: 0;
+    transition: opacity var(--fahrt);
+  }
+
+  .globusansicht:has(.auf)::before {
+    opacity: 1;
   }
 
   /* Das Land steht unten in einer Reihe, damit es den Globus nicht verdeckt. */
@@ -1026,7 +1096,13 @@ svg .wert {
     grid-template-rows: repeat(3, auto) 1fr;
     max-width: none;
     padding-top: 0.6rem;
-    padding-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    transition: padding-bottom var(--fahrt);
+  }
+
+  /* Offen braucht das Land die ganze Breite. Es rückt über den Knopf. */
+  .globusansicht:has(.auf) .ort {
+    padding-bottom: 3.5rem;
   }
 
   /* Der Titel steht in einer Zeile mit dem Menüknopf und der Lupe. */
@@ -1195,8 +1271,14 @@ svg .wert {
 
 @media (prefers-reduced-motion: reduce) {
   .menue,
-  .zeichen[aria-busy="true"] svg {
-    animation: none;
+  .zeichen[aria-busy="true"] svg,
+  #globuszeit,
+  .punkt :is(.leise, dl) {
+    animation: none !important;
+  }
+
+  .globusansicht::before {
+    transition: none;
   }
 }
 

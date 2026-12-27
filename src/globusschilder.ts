@@ -113,10 +113,12 @@ export class Globusschilder {
     }
     // Auf iPhones ragt das Bild über den Bildschirm hinaus. Gerechnet wird ab der Ecke des Bildes.
     const bild = this.huelle.getBoundingClientRect();
-    const belegt: Kasten[] = [...document.querySelectorAll("#globusansicht .ort > *, #legende, #schichten, #ebenen, #suchfeld, #lupe, #standort, #burger")].map((e) => {
-      const r = e.getBoundingClientRect();
-      return [r.left, r.top - bild.top, r.right, r.bottom - bild.top];
-    });
+    const belegt: Kasten[] = [...document.querySelectorAll("#globusansicht .ort > *, #legende, #schichten, #ebenen, #suchfeld, #lupe, #standort, #burger")]
+      .filter((e) => getComputedStyle(e).visibility === "visible") // Ein zugeklapptes Fach verdeckt nichts.
+      .map((e) => {
+        const r = e.getBoundingClientRect();
+        return [r.left, r.top - bild.top, r.right, r.bottom - bild.top];
+      });
     for (const s of [...this.staedte, ...this.raster]) {
       const p = s.ort || this.zahlen ? globus.zeigeAuf(s.laenge, s.breite) : null;
       let da = false;
