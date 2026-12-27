@@ -57,7 +57,7 @@ Diese Dateien speichert GitHub nicht im Repository, denn sie wären nach drei St
 
 **Live-Abruf:** Beim Flug in eine Stadt erscheint zuerst die gespeicherte Vorhersage. Ist sie älter als 30 Minuten, fragt der Browser direkt bei Open-Meteo nach und tauscht die Werte aus. Bleibt die Seite offen, wiederholt er das alle 30 Minuten. Klappt es nicht, bleibt die gespeicherte Vorhersage stehen. Skript und Seite prüfen die Antwort mit demselben Code in `src/daten/vorhersage.ts`. Warnungen kommen weiter nur aus den Dateien.
 
-**Warum nicht jede Stunde für alle?** Open-Meteo zählt jede Stadt als einen Abruf und erlaubt 10.000 am Tag. Alle drei Stunden sind es 8 mal 420, also 3.360. Stündlich wären es 10.080 und damit zu viele.
+**Warum nicht jede Stunde für alle?** Open-Meteo zählt jede Stadt als einen Abruf und erlaubt 10.000 am Tag. Alle drei Stunden sind es 8 mal 420, also 3.360. Stündlich wären es 10.080 und damit zu viele. Auch neuer Code löst einen Lauf aus. Der holt das Wetter nur, wenn das gespeicherte älter als eine Stunde ist, sonst wären mehrere Änderungen kurz hintereinander zu viele Abrufe. Ändert sich, was in den Dateien steht, startet man den Lauf einmal von Hand (`workflow_dispatch`), der holt immer.
 
 **Zeitplan wachhalten:** GitHub schaltet Zeitpläne ab, wenn 60 Tage lang kein neuer Code kommt. Deshalb schaltet sich der Ablauf bei jedem Lauf selbst wieder ein.
 
