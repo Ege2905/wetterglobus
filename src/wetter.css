@@ -393,6 +393,11 @@ svg .wert {
   background: var(--nacht);
 }
 
+.schilder .links i {
+  float: right;
+  margin: 0.5rem 0 0 0.35rem;
+}
+
 .suche {
   position: relative;
   width: min(19rem, 100%);

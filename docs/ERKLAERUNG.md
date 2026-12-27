@@ -2,7 +2,7 @@
 
 ## In 30 Sekunden
 
-Man sieht zuerst einen Globus mit dem Wetter der ganzen Welt. Von dort fliegt die Kamera in eine Stadt, steht vor deren Wahrzeichen und zeigt die Vorhersage für 7 Tage. Zur Wahl stehen 418 Städte in 204 Ländern und Gebieten, davon 27 in Deutschland.
+Man sieht zuerst einen Globus mit dem Wetter der ganzen Welt. Von dort fliegt die Kamera in eine Stadt, steht vor deren Wahrzeichen und zeigt die Vorhersage für 7 Tage. Zur Wahl stehen 420 Städte in 204 Ländern und Gebieten, davon 27 in Deutschland.
 
 Viermal am Tag holt ein Skript bei GitHub Vorhersage, Warnungen und Weltkarten und legt sie als Dateien bei GitHub Pages ab. Die Webseite liest nur diese Dateien. Deshalb braucht sie keinen eigenen Server, kostet nichts und läuft weiter, wenn eine Quelle ausfällt.
 
@@ -49,7 +49,7 @@ Der Ordner `src/daten` zeichnet nichts. Das Skript bei GitHub und die Webseite b
 
 | Was | Quelle | Wie |
 |---|---|---|
-| Vorhersage je Stunde | Open-Meteo | JSON für 418 Orte, eine kleine Datei je Stadt |
+| Vorhersage je Stunde | Open-Meteo | JSON für 420 Orte, eine kleine Datei je Stadt |
 | Amtliche Warnungen | Deutscher Wetterdienst, über Bright Sky | Text, unverändert, nur für deutsche Orte |
 | Weltwetter | GFS, das Modell des amerikanischen Wetterdienstes NOAA | GRIB2, wird zu Bildern umgerechnet |
 
@@ -88,7 +88,7 @@ Es gibt keine fertigen 3D-Modelle. Jede Stadt hat einen Bauplan im Code, der ein
 
 ## Das Leben in den Städten
 
-In jeder der 418 Städte sind Menschen unterwegs, in den meisten auch Fahrzeuge, Tiere oder Boote. Von Hand gebaut ist das nicht. Es entsteht in drei Stufen.
+In jeder der 420 Städte sind Menschen unterwegs, in den meisten auch Fahrzeuge, Tiere oder Boote. Von Hand gebaut ist das nicht. Es entsteht in drei Stufen.
 
 1. **Der Plan:** `plan.ts` beschreibt zuerst die Weltgegend, dann das Land, dann die Stadt. Jede Stufe überschreibt nur, was anders ist. Den Rest entscheidet ein Zufall mit fester Startzahl. Deshalb hat jede Stadt zum Beispiel ihre eigene Busfarbe, und die bleibt bei jedem Besuch gleich.
 2. **Der Aufbau:** Ein Raster aus halben Metern merkt sich, wo Häuser, Wasser und Bänke stehen. Nur auf freien Feldern dürfen Leute gehen. Das Innere von Häusern wird gesperrt, weil man es von der Straße aus nicht erreicht.
@@ -122,7 +122,7 @@ Das Skript holt für jedes halbe Grad der Erde Wolken, Temperatur, Niederschlag 
 
 - **Wind:** Bis zu 5.200 Punkte treiben mit dem echten Wind und ziehen eine Spur. Nach höchstens vier Sekunden starten sie woanders, sonst sammeln sie sich alle an denselben Stellen.
 - **Temperatur:** Farbe und Zahl zeigen dasselbe. Um 0 Grad ist die Karte dunkel, zur Kälte hin wird sie blau, zur Wärme hin orange und rot. Die Zahlen liest das Programm aus derselben Datei wie die Farben.
-- **Schilder:** Namen und Gradzahlen sind normaler Text über dem Bild. Für jedes Schild wird berechnet, wo sein Ort gerade liegt. Würden sich zwei überdecken, bleibt nur das wichtigere.
+- **Schilder:** Namen und Gradzahlen sind normaler Text über dem Bild. Für jedes Schild wird berechnet, wo sein Ort gerade liegt. Passt ein Name nicht rechts neben seinen Punkt, rückt er auf die linke Seite. Überdecken sich zwei auch dann noch, bleibt nur das wichtigere.
 - **Länder:** Das Land unter der Maus leuchtet, links steht sein Wetter. Die Werte sind der Durchschnitt aus vielen Punkten, die gleichmäßig im Land verteilt sind. Russland, Kanada, die USA, China, Brasilien und Australien sind in West, Zentral und Ost geteilt, denn ein Mittelwert von Moskau bis Wladiwostok sagt nichts aus. Alaska und Hawaii zählen einzeln.
 - **Suche:** Sie findet Städte auch ohne Umlaute, auf Englisch, über das Land oder das Wahrzeichen. „Munchen“, „Tokyo“ und „Big Ben“ funktionieren alle, auch „LA“, „Mallorca“ oder „Machu Picchu“. Dafür vergleicht `sucheStaedte()` Texte ohne Akzente und sortiert nach dem besten Treffer.
 - **Landen:** Die Suche, ein Klick auf eine Stadt oder weites Hineinzoomen startet den Flug nach unten.
@@ -160,7 +160,7 @@ Der Prozessor braucht dafür auf meinem Rechner weniger als eine Millisekunde pr
 Nein, sie ist stark vereinfacht. Überall mischen sich Alltagskleidung und einzelne typische Stücke. Es soll nach der Gegend aussehen, aber keine Aussage über die Menschen sein.
 
 **Warum nimmst du keine fertigen 3D-Modelle?**
-418 Städte wären sehr viele Megabyte zum Laden, und bei jedem Modell müsste ich die Lizenz prüfen. Die Baupläne sind nur Text und wiegen zusammen weniger als ein paar Fotos.
+420 Städte wären sehr viele Megabyte zum Laden, und bei jedem Modell müsste ich die Lizenz prüfen. Die Baupläne sind nur Text und wiegen zusammen weniger als ein paar Fotos.
 
 **Warum zeigt der Globus manchmal ein Grad mehr als die Stadt?**
 Der Globus nutzt ein amerikanisches Modell mit einem Wert alle halbe Grad, das sind bis zu 55 Kilometer. Die Vorhersage der Stadt kommt von Open-Meteo und ist feiner.

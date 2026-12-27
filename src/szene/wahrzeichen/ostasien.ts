@@ -345,6 +345,39 @@ export const ostasien: Record<string, Bauplan> = {
       insel(b, 330, -960, 460, 120, 4, [0.1, 0.13, 0.06]); for (const [x, h, r] of [[150, 200, 15], [190, 250, 17], [232, 230, 16], [280, 300, 18], [325, 270, 17], [372, 210, 15]]) b.bei(x, -940, () => { b.flaeche(20, 14, (u, v) => { const w = -u * 6.283; const q = r * (1 - 0.35 * v ** 3) * (1 + 0.1 * Math.cos(3 * w)); return [Math.cos(w) * q + v * v * 8, v * h, Math.sin(w) * q]; }, glas(0.17, 0.26, 0.33)); b.zylinder(r * 0.6, 0.2, 14, 8, h - 2, 0, glasblau, 12); }, { y: 4 }); b.berg(-520, -1200, 640, 260, 190, huegel, wald); b.berg(80, -1500, 900, 300, 210, huegel, wald); insel(b, -500, -900, 260, 80, 3, [0.1, 0.13, 0.06]); b.viertel("bunt", 50, [16, 40], [-700, -300, -950, -870], 3, 1.2);
     },
   },
+  Fukuoka: {
+    bild: "Fukuoka Tower am Strand von Momochi",
+    grund: "meer",
+    boden: "strand",
+    wasser: "blau",
+    baum: "nadel",
+    baue(b) {
+      insel(b, 160, -640, 620, 150, 4, [0.09, 0.12, 0.05]);
+      // Dreieckiger Turm, außen Spiegelglas, oben ein offener Mast
+      b.bei(96, -560, () => {
+        const spiegel = glas(0.24, 0.34, 0.42);
+        b.quader(56, 13, 44, 0, 0, -4, glasblau); b.quader(60, 1.6, 48, 0, 13, -4, weiss);
+        b.zylinder(20, 20, 148, 0, 6, 0, spiegel, 3);
+        for (let i = 0; i < 3; i++) { const w = (i * Math.PI * 2) / 3; b.balken([Math.sin(w) * 20, 6, Math.cos(w) * 20], [Math.sin(w) * 20, 158, Math.cos(w) * 20], 1.3, weiss); }
+        for (let y = 22; y < 150; y += 11) b.zylinder(20.4, 20.4, 0.5, 0, y, 0, stahl, 3);
+        for (const y of [118, 128, 138]) b.zylinder(20.7, 20.7, 2.4, 0, y, 0, licht(0.9, 0.62, 0.3), 3);
+        b.zylinder(21.4, 21.4, 3, 0, 154, 0, weiss, 3);
+        for (let i = 0; i < 3; i++) { const w = (i * Math.PI * 2) / 3; b.balken([Math.sin(w) * 9, 157, Math.cos(w) * 9], [Math.sin(w) * 2, 214, Math.cos(w) * 2], 0.8, rot); }
+        for (let y = 164; y < 212; y += 8) b.zylinder(9 - (y - 157) * 0.12, 9 - (y - 157) * 0.12, 0.8, 0, y, 0, y % 16 ? weiss : rot, 3);
+        b.zylinder(1.6, 0.3, 34, 0, 206, 0, weiss, 8);
+      }, { dreh: 0.35 });
+      // Marizon: kleine Häuser auf Stelzen im Wasser
+      b.bei(20, -330, () => {
+        b.quader(74, 1.6, 30, 0, 3, 0, holz); for (let i = 0; i < 9; i++) for (const z of [-13, 13]) b.zylinder(0.7, 0.7, 9, -34 + i * 8.5, -5, z, holz, 8);
+        b.quader(20, 9, 16, -20, 4.6, 0, putz); b.dach(22, 8, 18, -20, 13.6, 0, dachgruen); b.quader(9, 17, 9, -4, 4.6, 0, putz); b.pyramide(10.5, 12, 10.5, -4, 21.6, 0, dachgruen); b.quader(24, 7, 14, 18, 4.6, 0, putz); b.dach(26, 6, 16, 18, 11.6, 0, dachgruen, true);
+      }, { y: 0 });
+      // Rechts die große Kuppel des Stadions und das Hotel mit dem Bug wie ein Schiff
+      b.bei(330, -760, () => { b.zylinder(96, 96, 26, 0, 0, 0, beton, 48); b.profil(Array.from({ length: 11 }, (_, i): [number, number] => [98 * Math.cos(i * 0.157), 46 * Math.sin(i * 0.157)]), 0, 26, 0, strahler(0.36, 0.39, 0.42), 48); }, { y: 3 });
+      b.bei(212, -800, () => { b.fuege(b.scheibe([[-44, 0], [30, 0], [44, 118], [30, 128], [-26, 128], [-44, 96]], 22), fenster(0.5, 0.47, 0.42)); }, { y: 3, dreh: 0.2 });
+      b.viertel("hochhaus", 26, [40, 105], [-320, 40, -760, -690], 3); b.viertel("hell", 34, [16, 40], [-330, 560, -690, -640], 3);
+      for (const [x, z, rx, h] of [[-700, -1700, 800, 190], [250, -1900, 1000, 270], [1200, -1700, 800, 220]]) b.berg(x, z, rx, 320, h, huegel, wald);
+    },
+  },
   Osaka: {
     bild: "Burg von Osaka",
     wasser: "gruen",

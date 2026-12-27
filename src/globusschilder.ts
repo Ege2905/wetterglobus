@@ -4,10 +4,13 @@ import type { Globus } from "./szene/globus.ts";
 import type { Weltkarte } from "./szene/weltkarte.ts";
 import { html } from "./svg.ts";
 
-/** Diese Städte bekommen ihr Schild zuerst, wenn es eng wird. */
+/**
+ * Diese Städte bekommen ihr Schild zuerst, wenn es eng wird. Palermo, Ajaccio und Fukuoka stehen dabei,
+ * weil es sonst aussähe, als fehlten Sizilien, Korsika und Kyushu.
+ */
 const zuerst = [
-  "Berlin", "London", "Paris", "Rom", "Madrid", "Moskau", "Istanbul", "Kairo", "New York", "Mexiko-Stadt", "Bogotá", "Lima", "Santiago de Chile",
-  "Buenos Aires", "São Paulo", "Lagos", "Nairobi", "Kapstadt", "Riad", "Delhi", "Peking", "Tokio", "Singapur", "Sydney", "Auckland",
+  "Berlin", "London", "Paris", "Rom", "Ajaccio", "Palermo", "Madrid", "Moskau", "Istanbul", "Kairo", "New York", "Mexiko-Stadt", "Bogotá", "Lima", "Santiago de Chile",
+  "Buenos Aires", "São Paulo", "Lagos", "Nairobi", "Kapstadt", "Riad", "Delhi", "Peking", "Tokio", "Fukuoka", "Singapur", "Sydney", "Auckland",
 ];
 
 /** Reihenfolge der Schilder: große Namen, dann die Hauptmarke jedes Landes, dann seine zweite Stadt und so weiter. */
@@ -117,12 +120,16 @@ export class Globusschilder {
       if (p) {
         const [x, y] = [((p.x + 1) / 2) * innerWidth, ((1 - p.y) / 2) * innerHeight];
         // Bei Städten sitzt der Punkt links auf dem Ort, Zahlen stehen mittig.
-        const [links, oben] = [s.ort ? x - 4 : x - s.b / 2, y - s.h / 2];
-        const kasten: Kasten = [links - 3, oben - 1, links + s.b + 3, oben + s.h + 1];
-        da = kasten[2] < innerWidth && !belegt.some((k) => stoesst(k, kasten));
-        if (da) {
+        // Ist rechts davon kein Platz, darf der Name einer Stadt auch links vom Punkt stehen.
+        const oben = y - s.h / 2;
+        for (const links of s.ort ? [x - 4, x + 4 - s.b] : [x - s.b / 2]) {
+          const kasten: Kasten = [links - 3, oben - 1, links + s.b + 3, oben + s.h + 1];
+          da = kasten[0] > 0 && kasten[2] < innerWidth && !belegt.some((k) => stoesst(k, kasten));
+          if (!da) continue;
           belegt.push(kasten);
           s.element.style.transform = `translate(${links.toFixed(1)}px,${oben.toFixed(1)}px)`;
+          s.element.classList.toggle("links", links < x - 4);
+          break;
         }
       }
       if (da !== s.sichtbar) {

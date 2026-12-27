@@ -7,7 +7,7 @@ import type { Wetterort } from "./orte.ts";
 const tabelle = `
 Vereinigtes Königreich | Europe/London: London 51.51 -0.13; Edinburgh 55.95 -3.19; Liverpool 53.41 -2.98; Belfast 54.6 -5.93
 Irland | Europe/Dublin: Dublin 53.35 -6.26
-Frankreich | Europe/Paris: Paris 48.86 2.35; Marseille 43.3 5.37; Lyon 45.76 4.83; Bordeaux 44.84 -0.57; Nizza 43.7 7.26; Straßburg 48.58 7.75
+Frankreich | Europe/Paris: Paris 48.86 2.35; Marseille 43.3 5.37; Lyon 45.76 4.83; Bordeaux 44.84 -0.57; Nizza 43.7 7.26; Straßburg 48.58 7.75; Ajaccio 41.92 8.74
 Spanien | Europe/Madrid: Madrid 40.42 -3.7; Barcelona 41.39 2.17; Sevilla 37.39 -5.99; Valencia 39.47 -0.38; Bilbao 43.26 -2.93; Granada 37.18 -3.6; Palma de Mallorca 39.57 2.65; Santa Cruz de Tenerife 28.46 -16.26 Atlantic/Canary
 Portugal | Europe/Lisbon: Lissabon 38.72 -9.14; Porto 41.15 -8.61
 Italien | Europe/Rome: Rom 41.9 12.5; Mailand 45.46 9.19; Venedig 45.44 12.33; Florenz 43.77 11.26; Neapel 40.85 14.27; Pisa 43.72 10.4; Turin 45.07 7.69; Palermo 38.12 13.36
@@ -96,7 +96,7 @@ Taiwan | Asia/Taipei: Taipeh 25.03 121.56; Kaohsiung 22.63 120.3
 Mongolei | Asia/Ulaanbaatar: Ulaanbaatar 47.92 106.92
 Nordkorea | Asia/Pyongyang: Pjöngjang 39.03 125.75
 Südkorea | Asia/Seoul: Seoul 37.57 126.98; Busan 35.18 129.08
-Japan | Asia/Tokyo: Tokio 35.68 139.69; Osaka 34.69 135.5; Kyoto 35.01 135.77; Hiroshima 34.39 132.45; Sapporo 43.06 141.35; Nagoya 35.18 136.9; Fujiyoshida 35.49 138.81
+Japan | Asia/Tokyo: Tokio 35.68 139.69; Osaka 34.69 135.5; Kyoto 35.01 135.77; Hiroshima 34.39 132.45; Sapporo 43.06 141.35; Nagoya 35.18 136.9; Fujiyoshida 35.49 138.81; Fukuoka 33.59 130.4
 Kasachstan | Asia/Almaty: Astana 51.17 71.43; Almaty 43.24 76.9
 Usbekistan | Asia/Tashkent: Taschkent 41.3 69.24; Samarkand 39.65 66.96 Asia/Samarkand
 Turkmenistan | Asia/Ashgabat: Aschgabat 37.94 58.38

@@ -1,7 +1,7 @@
 /** Städte in Europa. Die ersten Weltstädte stehen in `welt.ts`, die deutschen in `deutschland.ts`. */
 import {
   beton, dachrot, dunkelstein, fenster, glas, glasblau, gold, haengebruecke, kirche, kupfer, kuppel, licht, marmor, matt, putz, rot,
-  saeulen, sandstein, schiefer, stahl, stein, strahler, ziegel, type Bau,
+  saeulen, sandstein, schiefer, stahl, stein, strahler, ziegel, type Bau, type Farbe,
 } from "./bau.ts";
 import type { Bauplan } from "./index.ts";
 import {
@@ -256,6 +256,31 @@ export const europa: Record<string, Bauplan> = {
       gipfel(b, [[-200, -2600, 900, 420], [500, -2900, 1200, 620], [1300, -2500, 900, 380]], [0.17, 0.17, 0.15], 480);
       b.viertel("ziegeldach", 90, [10, 18], [-40, 560, -720, -540], 5);
       boot(b, 30, -180, "segel", [0.6, 0.6, 0.58]); boot(b, -40, -260, "segel", [0.5, 0.1, 0.07]);
+    },
+  },
+  Ajaccio: {
+    bild: "Genueserturm und Îles Sanguinaires auf Korsika",
+    grund: "meer",
+    boden: "strand",
+    wasser: "tuerkis",
+    baum: "pinie",
+    baue(b) {
+      const fels = (y: number): Farbe => (y < 7 ? [0.4, 0.23, 0.15] : y < 34 ? [0.15, 0.15, 0.07] : [0.36, 0.22, 0.14]);
+      const granit = strahler(0.46, 0.33, 0.23);
+      // Landspitze Parata mit dem runden Wachturm
+      b.berg(112, -430, 165, 90, 74, (r) => Math.max(0, 1 - r) ** 0.85, fels); b.berg(240, -480, 230, 100, 40, huegel, fels);
+      b.bei(112, -430, () => {
+        b.zylinder(13, 10.5, 12, 0, -3, 0, granit, 28); b.zylinder(10.5, 9.8, 17, 0, 9, 0, granit, 28); b.zylinder(9.9, 11.6, 2.6, 0, 26, 0, granit, 28); b.zylinder(11.6, 11.6, 2, 0, 28.6, 0, granit, 28);
+        for (let i = 0; i < 14; i++) b.teil(0, 30.6, 0, () => b.quader(2.6, 2.6, 1.6, 0, 0, 10.8, granit), i * 0.4488);
+        b.quader(2.4, 4.4, 1, 0, 12, 10.2, matt(0.04, 0.03, 0.025));
+      }, { y: 68, mass: 1.25 });
+      // Die drei roten Inseln, auf der größten steht der Leuchtturm
+      for (const [x, z, rx, h] of [[-62, -560, 34, 20], [-125, -660, 56, 34], [-215, -780, 110, 58]] as const) b.berg(x, z, rx, rx * 0.5, h, (r) => Math.max(0, 1 - r) ** 0.7, fels);
+      b.bei(-215, -780, () => { b.quader(26, 8, 12, 0, 0, 0, weiss); b.dach(27, 4, 13, 0, 8, 0, dachrot, true); b.teil(-17, 0, 0, () => leuchtturm(b, 30, 4.4, [weiss, weiss])); }, { y: 54 });
+      // Hinten die Stadt an der Bucht und die hohen Berge der Insel
+      insel(b, 560, -1050, 420, 120, 6, [0.12, 0.13, 0.06]); b.viertel("ziegeldach", 70, [14, 34], [270, 820, -1090, -970], 5, 1.3);
+      gipfel(b, [[-900, -3100, 900, 330], [-150, -3300, 1000, 560], [500, -3100, 900, 760], [1150, -3000, 900, 600], [1800, -2800, 900, 480]], [0.17, 0.165, 0.16], 520);
+      boot(b, 20, -230, "segel", [0.62, 0.62, 0.6]); boot(b, -80, -330, "fischer", [0.1, 0.24, 0.42], 1.1);
     },
   },
   Straßburg: {

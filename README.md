@@ -1,6 +1,6 @@
 # Wetterglobus
 
-Das Wetter der ganzen Welt auf einem Globus. Von dort fliegst du durch die Wolken hinunter in eine von 418 Städten in 204 Ländern und Gebieten und stehst vor ihren Wahrzeichen, vom Weißen Haus über das Tadsch Mahal bis zur Shibuya-Kreuzung in Tokio. Jede Stadt hat ihr eigenes Bild, mit Menschen, Verkehr und Tieren. Die Vorhersage bestimmt, was passiert: Es regnet, blitzt, schneit oder friert.
+Das Wetter der ganzen Welt auf einem Globus. Von dort fliegst du durch die Wolken hinunter in eine von 420 Städten in 204 Ländern und Gebieten und stehst vor ihren Wahrzeichen, vom Weißen Haus über das Tadsch Mahal bis zur Shibuya-Kreuzung in Tokio. Jede Stadt hat ihr eigenes Bild, mit Menschen, Verkehr und Tieren. Die Vorhersage bestimmt, was passiert: Es regnet, blitzt, schneit oder friert.
 
 **[Live ansehen](https://wetterglobus-kappa.vercel.app/)**
 
@@ -10,7 +10,7 @@ Es gibt keinen eigenen Server. Ein Skript holt die Daten viermal am Tag bei GitH
 
 ## Das kann es
 
-- Vorhersage für 7 Tage für 418 Städte, davon 27 in Deutschland, jeweils in Ortszeit
+- Vorhersage für 7 Tage für 420 Städte, davon 27 in Deutschland, jeweils in Ortszeit
 - Jede Stadt mit eigenem Wahrzeichen, zum Beispiel das Hadrianstor in Antalya, Machu Picchu bei Cusco oder der Uluru bei Alice Springs
 - In jeder Stadt ist etwas los: Menschen gehen spazieren, warten an der Ampel oder fotografieren, dazu Verkehr, Tiere und Boote. In Delhi fahren Tuk-Tuks, in Venedig Gondeln, und bei Nairobi grasen Giraffen
 - Das Wetter ändert das Leben: Bei Regen gehen Schirme auf, bei Kälte kommen Mäntel und Mützen, nachts leuchten Laternen und Scheinwerfer
