@@ -68,6 +68,7 @@ Für die Wetterseite kommen dazu:
 | `src/szene/niederschlag.ts` | Regen und Schnee, auch im Dashboard |
 | `src/szene/linse.ts` | Fischauge, Tropfen und Frost auf dem Glas |
 | `src/szene/weltkarte.ts`, `globus.ts` | Weltwetter lesen und als Kugel zeichnen |
+| `src/szene/gebiete.ts` | Teilt große Länder und sucht das Land unter der Maus |
 | `src/globusschilder.ts` | Städtenamen und Gradzahlen auf dem Globus |
 | `src/szene/wetterwelt.ts` | Der Flug zwischen Boden und Globus |
 
@@ -194,6 +195,7 @@ Das Skript holt für jedes halbe Grad der Erde Wolken, Temperatur, Niederschlag 
 - **Wind:** Bis zu 5.200 Punkte treiben mit dem echten Wind und ziehen eine Spur. Nach höchstens vier Sekunden starten sie woanders, sonst sammeln sie sich alle an denselben Stellen.
 - **Temperatur:** Farbe und Zahl zeigen dasselbe. Um 0 Grad ist die Karte dunkel, zur Kälte hin wird sie blau, zur Wärme hin orange und rot. Die Zahlen liest das Programm aus derselben Datei wie die Farben.
 - **Schilder:** Namen und Gradzahlen sind normaler Text über dem Bild. Für jedes Schild wird berechnet, wo sein Ort gerade liegt. Würden sich zwei überdecken, bleibt nur das wichtigere.
+- **Länder:** Das Land unter der Maus leuchtet, links steht sein Wetter. Die Werte sind der Durchschnitt aus vielen Punkten, die gleichmäßig im Land verteilt sind. Russland, Kanada, die USA, China, Brasilien und Australien sind in West, Zentral und Ost geteilt, denn ein Mittelwert von Moskau bis Wladiwostok sagt nichts aus. Alaska und Hawaii zählen einzeln.
 - **Suche:** Sie findet Städte auch ohne Umlaute, auf Englisch, über das Land oder das Wahrzeichen. „Munchen“, „Tokyo“ und „Big Ben“ funktionieren alle, auch „LA“, „Mallorca“ oder „Machu Picchu“. Dafür vergleicht `sucheStaedte()` Texte ohne Akzente und sortiert nach dem besten Treffer.
 - **Landen:** Die Suche, ein Klick auf eine Stadt oder weites Hineinzoomen startet den Flug nach unten.
 - **Tag und Nacht:** Berechnet aus Datum und Uhrzeit, über welchem Ort die Sonne senkrecht steht.

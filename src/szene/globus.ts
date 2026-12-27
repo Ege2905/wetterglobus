@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { weltgrenzen } from "../daten/orte.ts";
 import { zufallsfolge } from "./material.ts";
-import { findeLand, type Bildpunkte, type Land, type Weltkarte } from "./weltkarte.ts";
+import { findeGebiet, type Gebiet } from "./gebiete.ts";
+import type { Bildpunkte, Weltkarte } from "./weltkarte.ts";
 
 export type Schicht = "wolken" | "wind" | "regen" | "temperatur";
 const GRAD = Math.PI / 180;
@@ -125,13 +126,13 @@ export class Globus {
   }
 
   /** Wo ein Klick die Kugel trifft, in Grad. Die Stelle geht von -1 bis 1. */
-  trifft(x: number, y: number): { laenge: number; breite: number; land: Land | null } | null {
+  trifft(x: number, y: number): { laenge: number; breite: number; gebiet: Gebiet | null } | null {
     const strahl = new THREE.Raycaster();
     strahl.setFromCamera(new THREE.Vector2(x, y), this.kamera);
     const p = strahl.ray.intersectSphere(new THREE.Sphere(new THREE.Vector3(), 1), new THREE.Vector3());
     if (!p) return null;
     const [laenge, breite] = [Math.atan2(p.x, p.z) / GRAD, Math.asin(THREE.MathUtils.clamp(p.y, -1, 1)) / GRAD];
-    return { laenge, breite, land: findeLand(this.karte.laender, laenge, breite) };
+    return { laenge, breite, gebiet: findeGebiet(this.karte.gebiete, laenge, breite) };
   }
 
   /** Der Punkt in der Bildmitte, in Grad. */
@@ -148,9 +149,10 @@ export class Globus {
     return Math.abs(x) < 1 && Math.abs(y) < 1 ? { x, y } : null;
   }
 
-  markiere(land: Land | null) {
+  /** Zieht den Umriss des Gebiets hell nach. */
+  markiere(gebiet: Gebiet | null) {
     this.auswahl.geometry.dispose();
-    this.auswahl.geometry = linienform(land?.flaechen.flat() ?? [], 1.0125);
+    this.auswahl.geometry = linienform(gebiet?.umriss ?? [], 1.0125);
   }
 
   // ---- Zeichnen ----
@@ -414,7 +416,7 @@ function linienform(ringe: [number, number][][], radius: number): THREE.BufferGe
   for (const ring of ringe)
     for (let i = 1; i < ring.length; i++) {
       // Am Rand der Karte bei 180° laufen künstliche Linien, die gehören nicht auf die Kugel.
-      if (Math.abs(ring[i][0]) > 179.9 && Math.abs(ring[i - 1][0]) > 179.9) continue;
+      if ([ring[i], ring[i - 1]].every(([l]) => Math.abs(Math.abs(l) - 180) < 0.1)) continue;
       for (const [laenge, breite] of [ring[i - 1], ring[i]]) orte.push(...aufKugel(laenge, breite, radius).toArray());
     }
   return new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(orte), 3));

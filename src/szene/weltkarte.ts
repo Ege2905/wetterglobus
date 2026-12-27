@@ -1,6 +1,7 @@
 import { feature, mesh } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
 import { weltgrenzen, type Weltstand } from "../daten/orte.ts";
+import { rasterIn, teileLand, type Gebiet } from "./gebiete.ts";
 
 type Ring = [number, number][];
 export type Land = { name: string; flaechen: Ring[][]; kasten: [number, number, number, number] };
@@ -19,19 +20,33 @@ export function istInnen([laenge, breite]: [number, number], ringe: Ring[]): boo
   return innen;
 }
 
-export function findeLand(laender: Land[], laenge: number, breite: number): Land | null {
-  return (
-    laender.find(
-      ({ kasten: [w, s, o, n], flaechen }) =>
-        laenge >= w && laenge <= o && breite >= s && breite <= n && flaechen.some((f) => istInnen([laenge, breite], f)),
-    ) ?? null
-  );
+/** Länder über der Datumsgrenze laufen bis über 180° weiter. Deshalb zählt jeder Punkt auch eine Runde später. */
+export const liegtIn = ({ kasten: [w, s, o, n], flaechen }: Pick<Land, "kasten" | "flaechen">, laenge: number, breite: number) =>
+  breite >= s &&
+  breite <= n &&
+  [laenge, laenge + 360].some((l) => l >= w && l <= o && flaechen.some((f) => istInnen([l, breite], f)));
+
+export const findeLand = (laender: Land[], laenge: number, breite: number): Land | null =>
+  laender.find((land) => liegtIn(land, laenge, breite)) ?? null;
+
+/** Springt eine Grenze von 180° auf −180°, zählt sie hier einfach weiter. Sonst stimmt „innen“ und „außen“ nicht. */
+function ohneSprung(ring: Ring): Ring {
+  let runde = 0;
+  const glatt = ring.map(([l, b], i): [number, number] => {
+    const schritt = i ? l - ring[i - 1][0] : 0;
+    if (Math.abs(schritt) > 180) runde -= Math.sign(schritt) * 360;
+    return [l + runde, b];
+  });
+  if (runde) return ring; // Die Antarktis geht einmal ganz herum.
+  const versatz = glatt.some(([l]) => l < -180.01) ? 360 : 0;
+  return versatz ? glatt.map(([l, b]) => [l + versatz, b]) : glatt;
 }
 
 export function leseLaender(topologie: Topology): Land[] {
   const sammlung = topologie.objects.laender as GeometryCollection<{ name: string }>;
   return feature(topologie, sammlung).features.flatMap(({ geometry: g, properties }) => {
-    const flaechen = (g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : []) as Ring[][];
+    const roh = (g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : []) as Ring[][];
+    const flaechen = roh.map((f) => f.map(ohneSprung));
     if (!flaechen.length) return [];
     const alle = flaechen.flatMap((f) => f[0]);
     const grenze = (k: 0 | 1, wahl: (a: number, b: number) => number) => alle.reduce((w, p) => wahl(w, p[k]), alle[0][k]);
@@ -58,6 +73,9 @@ const windwert = (byte: number) => (byte - 0.5) * 2 * weltgrenzen.wind;
 export class Weltkarte {
   readonly stand: Weltstand;
   readonly laender: Land[];
+  /** Alle Länder, die ganz großen in Teilen. */
+  readonly gebiete: Gebiet[];
+  private mittelwerte = new Map<Gebiet, Punktwetter | null>();
   /** Grenzlinien als Folgen von Längen- und Breitengrad. */
   readonly grenzen: Ring[];
   readonly himmel: Bildpunkte;
@@ -66,6 +84,7 @@ export class Weltkarte {
   private constructor(stand: Weltstand, laender: Land[], grenzen: Ring[], himmel: Bildpunkte, wind: Bildpunkte) {
     this.stand = stand;
     this.laender = laender;
+    this.gebiete = laender.flatMap(teileLand);
     this.grenzen = grenzen;
     this.himmel = himmel;
     this.wind = wind;
@@ -96,15 +115,43 @@ export class Weltkarte {
   }
 
   wetterBei(laenge: number, breite: number): Punktwetter {
-    const [ost, nord] = this.windBei(laenge, breite);
+    return this.mittel([[laenge, breite]]);
+  }
+
+  /** Durchschnitt im ganzen Gebiet. `null`, wenn es zu klein für die Karte ist. */
+  wetterIn(gebiet: Gebiet): Punktwetter | null {
+    let wetter = this.mittelwerte.get(gebiet);
+    if (wetter === undefined) {
+      const punkte = rasterIn(gebiet);
+      wetter = punkte.length ? this.mittel(punkte) : null;
+      this.mittelwerte.set(gebiet, wetter);
+    }
+    return wetter;
+  }
+
+  private mittel(punkte: [number, number][]): Punktwetter {
     const [kalt, warm] = weltgrenzen.temperatur;
+    const summe = { wolken: 0, niederschlag: 0, temperatur: 0, windtempo: 0, ost: 0, nord: 0, gewicht: 0 };
+    for (const [laenge, breite] of punkte) {
+      const [ost, nord] = this.windBei(laenge, breite);
+      // Zu den Polen hin rücken die Längengrade zusammen, dort steht ein Punkt für weniger Fläche.
+      const gewicht = Math.cos((breite * Math.PI) / 180);
+      summe.gewicht += gewicht;
+      summe.wolken += gewicht * lies(this.himmel, 0, laenge, breite);
+      summe.niederschlag += gewicht * lies(this.himmel, 1, laenge, breite) ** 2 * weltgrenzen.niederschlag;
+      summe.temperatur += gewicht * (kalt + lies(this.himmel, 2, laenge, breite) * (warm - kalt));
+      summe.windtempo += gewicht * Math.hypot(ost, nord);
+      summe.ost += gewicht * ost;
+      summe.nord += gewicht * nord;
+    }
+    const { gewicht } = summe;
     return {
-      wolken: lies(this.himmel, 0, laenge, breite),
-      niederschlag: lies(this.himmel, 1, laenge, breite) ** 2 * weltgrenzen.niederschlag,
-      temperatur: kalt + lies(this.himmel, 2, laenge, breite) * (warm - kalt),
-      windtempo: Math.hypot(ost, nord),
+      wolken: summe.wolken / gewicht,
+      niederschlag: summe.niederschlag / gewicht,
+      temperatur: summe.temperatur / gewicht,
+      windtempo: summe.windtempo / gewicht,
       // Beim Wind nennt man die Richtung, aus der er kommt.
-      windrichtung: ((Math.atan2(-ost, -nord) * 180) / Math.PI + 360) % 360,
+      windrichtung: ((Math.atan2(-summe.ost, -summe.nord) * 180) / Math.PI + 360) % 360,
     };
   }
 }

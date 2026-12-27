@@ -12,7 +12,8 @@ import type { Sonnenstand } from "./szene/bodenszene.ts";
 import type { Schicht } from "./szene/globus.ts";
 import { verbindeSuche } from "./stadtsuche.ts";
 import { Stundentabelle } from "./stundentabelle.ts";
-import { findeLand, himmelsrichtung, type Land } from "./szene/weltkarte.ts";
+import { findeGebiet, type Gebiet } from "./szene/gebiete.ts";
+import { himmelsrichtung } from "./szene/weltkarte.ts";
 import { szeneAus, vorlagen } from "./szene/wetterlage.ts";
 import type { Wetterwelt } from "./szene/wetterwelt.ts";
 import { html } from "./svg.ts";
@@ -286,6 +287,7 @@ let flugziel: string | null = null;
 
 /** Land am zuletzt gewählten Punkt. Seine Städte stehen in der Suche oben. */
 let landAmPunkt: string | undefined;
+let leuchtet: Gebiet | null = null;
 verbindeSuche<Wetterort>($<HTMLInputElement>("suche"), $("treffer"), {
   orte: () => wetterorte,
   land: () => landAmPunkt,
@@ -293,11 +295,14 @@ verbindeSuche<Wetterort>($<HTMLInputElement>("suche"), $("treffer"), {
   waehle: (ziel) => void fliegeNach(ziel),
 });
 
-/** Zeigt Land und Wetter an einem Punkt des Globus. */
-function zeigePunkt(treffer: { laenge: number; breite: number; land: Land | null } | null | undefined) {
+/** Lässt das Land an einem Punkt des Globus leuchten und zeigt sein Wetter, auf dem Meer das Wetter genau dort. */
+function zeigePunkt(treffer: { laenge: number; breite: number; gebiet: Gebiet | null } | null | undefined) {
   if (!treffer || !welt?.karte) return;
-  const w = welt.karte.wetterBei(treffer.laenge, treffer.breite);
-  welt.globus!.markiere(treffer.land);
+  const { gebiet } = treffer;
+  const imGebiet = gebiet && welt.karte.wetterIn(gebiet);
+  const w = imGebiet ?? welt.karte.wetterBei(treffer.laenge, treffer.breite);
+  if (gebiet !== leuchtet) welt.globus!.markiere(gebiet);
+  leuchtet = gebiet;
   const zeilen: [string, string][] = [
     ["Temperatur", `${ganz(w.temperatur)} °C`],
     ["Wind", `${ganz(w.windtempo * 3.6)} km/h aus ${himmelsrichtung(w.windrichtung)}`],
@@ -306,10 +311,10 @@ function zeigePunkt(treffer: { laenge: number; breite: number; land: Land | null
   ];
   const breite = `${ganz(Math.abs(treffer.breite))}° ${treffer.breite < 0 ? "Süd" : "Nord"}`;
   const laenge = `${ganz(Math.abs(treffer.laenge))}° ${treffer.laenge < 0 ? "West" : "Ost"}`;
-  landAmPunkt = treffer.land?.name;
+  landAmPunkt = gebiet?.land;
   $("punkt").replaceChildren(
-    html("h3", {}, treffer.land?.name ?? "Offenes Meer"),
-    html("p", { class: "leise" }, `${breite}, ${laenge}`),
+    html("h3", {}, gebiet?.name ?? "Offenes Meer"),
+    html("p", { class: "leise" }, imGebiet ? "Durchschnitt im ganzen Gebiet" : `${breite}, ${laenge}`),
     html("dl", {}, ...zeilen.flatMap(([name, text]) => [html("dt", {}, name), html("dd", {}, text)])),
   );
 }
@@ -384,7 +389,7 @@ function zeigeAnsicht(ansicht: "boden" | "globus" | null) {
     $("gfsstand").textContent = `, Lauf vom ${datumUhrzeit(welt.karte.stand.lauf)}`;
     if (!$("punkt").childElementCount) {
       const { laenge, breite } = ort ?? wetterorte[0];
-      zeigePunkt({ laenge, breite, land: findeLand(welt.karte.laender, laenge, breite) });
+      zeigePunkt({ laenge, breite, gebiet: findeGebiet(welt.karte.gebiete, laenge, breite) });
     }
   }
 }
@@ -427,6 +432,11 @@ leinwand.addEventListener("pointermove", (e) => {
   if (!vorher) {
     const zeigt = welt?.ansicht === "globus" && schilder?.stadtBei(e.clientX, e.clientY);
     leinwand.style.cursor = zeigt ? "pointer" : "";
+    // Über dem Meer bleibt das letzte Land stehen, sonst flackert es an jeder Küste.
+    if (welt?.ansicht === "globus" && e.pointerType === "mouse") {
+      const treffer = welt.globus!.trifft(...stelle(e));
+      if (treffer?.gebiet && treffer.gebiet !== leuchtet) zeigePunkt(treffer);
+    }
     return;
   }
   const alt = finger.size === 2 ? spanne() : 0;

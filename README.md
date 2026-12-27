@@ -61,7 +61,8 @@ Auf der Wetterseite:
 | Mausrad oder zwei Finger | Herauszoomen zum Globus, nah an einer Stadt wieder hinein |
 | Klick auf einen Städtenamen | In diese Stadt fliegen |
 | Suchfeld auf dem Globus | Stadt finden, Enter fliegt hin |
-| Klick auf den Globus | Land und Wetter dort |
+| Maus über einem Land | Das Land leuchtet, links steht sein Wetter. Sehr große Länder sind in West, Zentral und Ost geteilt |
+| Klick auf den Globus | Dasselbe am Handy, auf dem Meer das Wetter an dieser Stelle |
 | Maus oder Pfeiltasten im Diagramm | Andere Stunde zeigen, ein Klick hält sie fest |
 | Klick in der Tabelle | Diese Stunde zeigen |
 

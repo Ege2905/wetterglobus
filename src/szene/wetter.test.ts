@@ -11,7 +11,8 @@ import { sucheStaedte } from "../stadtsuche.ts";
 import { sonnenstand } from "./fahrt.ts";
 import { seeabstand, SEE, talhoehe } from "./talform.ts";
 import { bauplaene } from "./wahrzeichen/index.ts";
-import { findeLand, himmelsrichtung, istInnen, leseLaender, lies } from "./weltkarte.ts";
+import { enthaelt, findeGebiet, rasterIn, teileLand } from "./gebiete.ts";
+import { findeLand, himmelsrichtung, istInnen, leseLaender, liegtIn, lies } from "./weltkarte.ts";
 import { szeneAus, vorlagen, wolkenbild } from "./wetterlage.ts";
 
 const datei = (name: string) => JSON.parse(readFileSync(new URL(`../../public/wetter/${name}`, import.meta.url), "utf8")) as unknown;
@@ -113,6 +114,34 @@ describe("Sonne und Globus", () => {
       const schritte = [0, 0.2, -0.2, 0.4, -0.4];
       const nahe = schritte.flatMap((x) => schritte.map((y) => findeLand(laender, ort.laenge + x, ort.breite + y)?.name));
       expect(nahe, ort.name).toContain(ort.land);
+    }
+  });
+
+  it("teilt sehr große Länder in West, Zentral und Ost", () => {
+    const laender = leseLaender(datei("laender.json") as Topology);
+    const gebiete = laender.flatMap(teileLand);
+    const bei = (laenge: number, breite: number) => findeGebiet(gebiete, laenge, breite)?.name;
+    expect(bei(37.6, 55.7)).toBe("Russland West"); // Moskau
+    expect(bei(83, 55)).toBe("Russland Zentral"); // Nowosibirsk
+    expect(bei(129.7, 62)).toBe("Russland Ost"); // Jakutsk
+    expect(bei(-173, 66)).toBe("Russland Ost"); // Tschuktschen, hinter der Datumsgrenze
+    expect(bei(0, 67)).toBeUndefined(); // Nordmeer
+    expect(bei(-150, 65)).toBe("Alaska");
+    expect(bei(-100, 40)).toBe("Vereinigte Staaten Zentral");
+    expect(bei(13.4, 52.5)).toBe("Deutschland");
+    // Kein Punkt darf durch das Teilen verloren gehen oder doppelt zählen.
+    for (const land of laender.filter(({ name }) => teileLand({ name, flaechen: [], kasten: [0, 0, 0, 0] }).length > 1)) {
+      const teile = teileLand(land);
+      for (let l = -179.3; l < 180; l += 2.1)
+        for (let b = -45.2; b < 83; b += 2.1) {
+          const innen = liegtIn(land, l, b);
+          expect(teile.filter((teil) => enthaelt(teil, l, b)).length, `${land.name} ${l} ${b}`).toBe(innen ? 1 : 0);
+        }
+      for (const teil of teile) {
+        const punkte = rasterIn(teil);
+        expect(punkte.length, teil.name).toBeGreaterThan(10);
+        expect(punkte.every(([l, b]) => enthaelt(teil, l, b)), teil.name).toBe(true);
+      }
     }
   });
 
