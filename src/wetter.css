@@ -712,6 +712,13 @@ svg .wert {
   max-width: 22rem;
 }
 
+.logo {
+  width: 11rem;
+  aspect-ratio: 3.5 / 2.34;
+  margin: 0 0 0.75rem -0.4rem;
+  color: var(--perle);
+}
+
 .punkt {
   margin-top: 1rem;
 }
@@ -826,6 +833,11 @@ svg .wert {
 
   .grad {
     font-size: 3.25rem;
+  }
+
+  .logo {
+    width: 7.5rem;
+    margin-bottom: 0.4rem;
   }
 
   .vorhersage {
@@ -1114,6 +1126,21 @@ svg .wert {
     font-size: min(2rem, 7.4vw);
   }
 
+  /* Unter der Titelzeile ist der Himmel frei. */
+  .globusansicht .gross {
+    grid-row: 1;
+  }
+
+  .logo {
+    grid-row: 2;
+    width: 7.5rem;
+    margin: 0.4rem 0 0 -0.2rem;
+  }
+
+  #globuszeit {
+    grid-row: 3;
+  }
+
   .leiste:not(.stadt) #lupe {
     display: grid;
   }
@@ -1207,6 +1234,10 @@ svg .wert {
     margin-top: 0.4rem;
   }
 
+  .logo {
+    width: 5.5rem;
+  }
+
   .vorhersage .diagrammwahl {
     margin-bottom: 0.4rem;
   }
@@ -1217,13 +1248,21 @@ svg .wert {
 @media (max-height: 37rem) {
   #klappe,
   .vorhersage .diagrammwahl,
-  #diagramm {
+  #diagramm,
+  .logo {
     display: none;
   }
 }
 
 @media (max-width: 44rem) and (max-height: 37rem) {
   .legende {
+    display: none;
+  }
+}
+
+/* Flaches Fenster: Links brauchen Land und Legende den Platz. */
+@media (max-height: 42rem) and (min-width: 44.01rem) {
+  .logo {
     display: none;
   }
 }

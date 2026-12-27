@@ -15,6 +15,7 @@ import { Globusschilder } from "./globusschilder.ts";
 import { sonnenstand } from "./szene/rechnen.ts";
 import type { Sonnenstand } from "./szene/bodenszene.ts";
 import type { Schicht } from "./szene/globus.ts";
+import { starteLogo } from "./logo.ts";
 import { bildtext, gebietsname, ladeNamen, stadtname } from "./namen.ts";
 import { randlos } from "./randlos.ts";
 import { sprache, t, uebersetzeSeite } from "./sprache.ts";
@@ -706,6 +707,10 @@ leinwand.addEventListener("keydown", (e) => {
   else return;
   e.preventDefault();
 });
+
+// ---- Logo ----
+
+starteLogo($("logo") as HTMLCanvasElement, () => !$("globusansicht").classList.contains("weg-geblendet"));
 
 // ---- Start ----
 
