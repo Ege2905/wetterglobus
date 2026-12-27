@@ -69,6 +69,11 @@
         <div id="stunden" class="stunden" tabindex="0" role="region" aria-label="Vorhersage als Tabelle"></div>
         </div>
         <div class="vorhersage">
+          <div id="diagrammwahl" class="schichten diagrammwahl" role="group" aria-label="Diagramm">
+            <button type="button" data-id="0" aria-pressed="true">Temperatur</button>
+            <button type="button" data-id="1" aria-pressed="false">Niederschlag</button>
+            <button type="button" data-id="2" aria-pressed="false">UV-Index</button>
+          </div>
           <div id="diagramm" class="verlauf"></div>
           <p class="herkunft">
             <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>

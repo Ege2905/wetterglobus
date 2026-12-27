@@ -289,6 +289,13 @@ beiKnopf("lagen", (wahl) => {
 });
 beiKnopf("tageszeiten", (wahl) => (tageszeit = (wahl || null) as Tageszeit | null));
 
+$("diagrammwahl").addEventListener("click", (e) => {
+  const ziel = (e.target as Element).closest("button");
+  if (!ziel) return;
+  for (const knopf of $("diagrammwahl").querySelectorAll("button")) knopf.setAttribute("aria-pressed", String(knopf === ziel));
+  diagramm.zeigeDiagramm(Number(ziel.dataset.id));
+});
+
 // ---- Globus ----
 
 const schichten: { id: Schicht; name: string }[] = [

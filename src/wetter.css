@@ -186,7 +186,7 @@
   opacity: 0;
 }
 
-.bodenansicht :is(select, button, .warnungen, .verlauf, .stunden),
+.bodenansicht :is(select, button, .diagrammwahl, .warnungen, .verlauf, .stunden),
 .globusansicht :is(button, .suche, .projekt a) {
   pointer-events: auto;
 }
@@ -347,6 +347,18 @@ svg .uhr {
 .vorhersage {
   padding: 3.5rem var(--rand) 0.75rem;
   background: linear-gradient(to top, rgb(7 8 13 / 0.9), rgb(7 8 13 / 0.68) 62%, transparent);
+}
+
+.vorhersage .diagrammwahl {
+  display: none;
+  margin-bottom: 0.75rem;
+}
+
+/* Kleine Bildschirme zeigen nur ein Diagramm. Dieselbe Bedingung steht in vorhersagebild.ts. */
+@media (max-width: 44rem) {
+  .vorhersage .diagrammwahl {
+    display: flex;
+  }
 }
 
 /* Die Lizenz von Open-Meteo verlangt den Link direkt bei den Daten. */
@@ -642,7 +654,7 @@ svg .wert {
   }
 
   .vorhersage {
-    padding-top: 0.6rem;
+    padding-top: 0.75rem;
     background: rgb(7 8 13 / 0.8);
   }
 
@@ -660,8 +672,53 @@ svg .wert {
     font-size: 0.875rem;
   }
 
+  .globusansicht {
+    background: linear-gradient(to top, rgb(7 8 13 / 0.9) 13rem, transparent 20rem);
+  }
+
+  /* Das Land steht unten in einer Reihe, damit es den Globus nicht verdeckt. */
+  .globusansicht .ort {
+    flex: 1;
+    grid-template-rows: repeat(4, auto) 1fr;
+    max-width: none;
+    padding-bottom: 1rem;
+  }
+
+  .globusansicht .suche {
+    width: 100%;
+  }
+
   .punkt {
-    margin-top: 0.4rem;
+    align-self: end;
+    width: 100%;
+  }
+
+  .punkt h3 {
+    font-size: 1.2rem;
+  }
+
+  .punkt h3 + .leise {
+    font-size: 0.8125rem;
+  }
+
+  .punkt dl {
+    grid-auto-flow: column;
+    grid-template-rows: auto 1fr;
+    grid-template-columns: none;
+    justify-content: space-between;
+    gap: 0 0.75rem;
+    font-size: 0.8125rem;
+  }
+
+  .punkt dt {
+    color: #c3c4ce;
+  }
+
+  .punkt dd {
+    max-width: 7rem;
+    font-size: 0.9375rem;
+    line-height: 1.25;
+    white-space: normal;
   }
 
   .legende {
@@ -675,6 +732,83 @@ svg .wert {
   .legende i,
   .legende .enden {
     width: 100%;
+  }
+}
+
+/* Kleines Handy: Alles rückt etwas zusammen, damit die Stunden ganz zu sehen sind. */
+@media (max-width: 44rem) and (max-height: 44rem) {
+  .bodenansicht .ort {
+    padding-top: 3.6rem;
+  }
+
+  .grad {
+    margin-top: 0;
+    font-size: 2.6rem;
+  }
+
+  #wahrzeichen {
+    display: none;
+  }
+
+  .warnungen {
+    max-height: 4rem;
+    margin-top: 0.4rem;
+  }
+
+  .vorhersage .diagrammwahl {
+    margin-bottom: 0.4rem;
+  }
+
+  .diagrammwahl button {
+    min-height: 2.4rem;
+  }
+}
+
+/* Quer gehaltenes Handy: Für Diagramme fehlt die Höhe, die Stunden stehen in der Tabelle. */
+@media (max-height: 30rem) and (min-width: 44.01rem) {
+  .ort {
+    padding-top: 3.6rem;
+  }
+
+  .stunden {
+    margin-top: 4rem;
+  }
+
+  #diagramm {
+    display: none;
+  }
+
+  .vorhersage {
+    padding-top: 0.75rem;
+  }
+
+  .warnungen {
+    max-height: 4rem;
+  }
+
+  .globusansicht .punkt {
+    position: absolute;
+    top: 4rem;
+    right: var(--rand);
+    margin: 0;
+    font-size: 0.875rem;
+  }
+
+  .globusansicht .punkt dl {
+    gap: 0 0.75rem;
+  }
+
+  .globusansicht .punkt dd {
+    max-width: 8rem;
+    white-space: normal;
+  }
+
+  .schichtleiste {
+    padding-bottom: 0.75rem;
+  }
+
+  .legende {
+    display: none;
   }
 }
 
