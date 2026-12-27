@@ -1,53 +1,16 @@
-# So funktioniert das Dashboard
+# So funktioniert der Wetterglobus
 
 ## In 30 Sekunden
 
-Das Dashboard zeigt, woher der deutsche Strom kommt und wie das Wetter ihn verändert. Viermal am Tag holt ein Skript bei GitHub neue Daten, prüft sie und speichert sie als Dateien. Die Webseite liest nur diese Dateien. Deshalb braucht sie keinen eigenen Server, kostet nichts und läuft weiter, wenn eine Quelle ausfällt.
+Man sieht zuerst einen Globus mit dem Wetter der ganzen Welt. Von dort fliegt die Kamera in eine Stadt, steht vor deren Wahrzeichen und zeigt die Vorhersage für 7 Tage. Zur Wahl stehen 418 Städte in 204 Ländern und Gebieten, davon 27 in Deutschland.
 
-Im Hintergrund liegt eine 3D-Landschaft. Scrollen bewegt die Kamera, und die Daten steuern Wind, Sonne, Wolken, Regen, Schnee und Dampf.
-
-Die Startseite zeigt den Globus und zwei Knöpfe: links Wetter, rechts Energie. Das Wetter liegt auf derselben Seite wie der Start, deshalb erscheint es ohne neues Laden. Die Energie ist eine eigene Seite.
-
-Beim Wetter sieht man zuerst den Globus. In einer Stadt steht die Kamera vor den Wahrzeichen einer Stadt und zeigt deren Vorhersage. Zur Wahl stehen 418 Städte in 204 Ländern und Gebieten, davon 27 in Deutschland.
-
-## Der Weg der Daten
-
-1. **Holen:** `skripte/daten-holen.ts` fragt SMARD nach Strom und Open-Meteo nach Wetter.
-2. **Prüfen:** Unmögliche Werte fliegen raus, zum Beispiel negative Erzeugung.
-3. **Zusammenlegen:** Strom und Wetter kommen auf dieselben Stunden.
-4. **Speichern:** Je Monat entsteht eine Datei mit Stundenwerten, dazu `tage.json` mit allen Tageswerten.
-5. **Testen:** Die Tests prüfen auch die neuen Dateien. Schlagen sie fehl, bleibt die Seite beim alten Stand.
-6. **Veröffentlichen:** GitHub speichert die Dateien im Repository und baut die Seite neu.
-
-Den Ablauf beschreibt `.github/workflows/pruefen-und-veroeffentlichen.yml`.
+Viermal am Tag holt ein Skript bei GitHub Vorhersage, Warnungen und Weltkarten und legt sie als Dateien zur Seite. Die Webseite liest nur diese Dateien. Deshalb braucht sie keinen eigenen Server, kostet nichts und läuft weiter, wenn eine Quelle ausfällt.
 
 ## Aufbau
 
 | Datei | Aufgabe |
 |---|---|
-| `skripte/daten-holen.ts` | Holt und speichert die Daten |
-| `src/daten/quellen.ts` | Welche Zeitreihen und Orte, und welche Stromquellen eine Gruppe bilden |
-| `src/daten/aufbereiten.ts` | Prüft Werte, legt Strom und Wetter zusammen, berechnet Tageswerte |
-| `src/daten/tabelle.ts` | Form der Daten, ausschneiden und verbinden |
-| `src/daten/zeit.ts` | Tage und Monate, auch bei der Zeitumstellung |
-| `src/daten/auswertung.ts` | Anteile, Zusammenhang und die drei Erkenntnisse |
-| `src/daten/laden.ts` | Lädt die Dateien im Browser |
-| `src/verlauf.ts` | Zeichnet den Verlauf mit Strommix und Wetter |
-| `src/punktwolke.ts` | Zeichnet Wind gegen Windstrom und Sonne gegen Solarstrom |
-| `src/erkenntnisse.ts` | Schreibt die Sätze zu den Erkenntnissen |
-| `src/main.ts` | Verbindet Daten, Diagramme und Knöpfe |
-| `src/kapitel.ts` | Verbindet das Scrollen mit Landschaft und Diagrammen |
-| `src/szene/fahrt.ts` | Kamerafahrt, Sonnenstand und Drehzahl, reine Rechnung |
-| `src/szene/landschaft.ts` | Setzt die Szene zusammen und zeichnet jedes Bild |
-| `src/szene/bild.ts`, `glsl.ts`, `rauschen.ts` | Himmel, Wolken und Dunst |
-| `src/szene/windrad.ts`, `solarfeld.ts`, `stadt.ts`, `gelaende.ts` | Die Dinge in der Landschaft |
-| `src/szene/material.ts` | Licht und Farben für alle Dinge |
-
-Für die Wetterseite kommen dazu:
-
-| Datei | Aufgabe |
-|---|---|
-| `index.html`, `src/wetter.ts` | Startseite und Wetter: Knöpfe, Ort, Menü, Warnungen, Maus und Tasten |
+| `index.html`, `src/wetter.ts` | Verbindet alles: Knöpfe, Ort, Menü, Warnungen, Maus und Tasten |
 | `src/vorhersagebild.ts` | Die drei Kurven mit der Uhrzeit am Strich |
 | `src/stundentabelle.ts` | Die Tabelle mit Uhrzeit, Symbol und Temperatur |
 | `src/stadtsuche.ts` | Das Suchfeld auf dem Globus |
@@ -70,78 +33,19 @@ Für die Wetterseite kommen dazu:
 | `src/szene/leben/fauna.ts`, `flotte.ts` | Tiere und Boote |
 | `src/szene/leben/raster.ts`, `schatten.ts`, `platte.ts` | Wo man laufen darf, Schatten am Boden, Straße und Gehweg |
 | `src/szene/bodenszene.ts` | Kamera, Spiegelung im See, Blitze |
-| `src/szene/niederschlag.ts` | Regen und Schnee, auch im Dashboard |
+| `src/szene/niederschlag.ts` | Regen und Schnee |
+| `src/szene/bild.ts`, `glsl.ts`, `rauschen.ts` | Himmel, Wolken und Dunst |
+| `src/szene/material.ts` | Licht und Farben für alle Dinge |
+| `src/szene/rechnen.ts` | Sonnenstand und weiche Übergänge |
 | `src/szene/linse.ts` | Fischauge, Tropfen und Frost auf dem Glas |
 | `src/szene/weltkarte.ts`, `globus.ts` | Weltwetter lesen und als Kugel zeichnen |
 | `src/szene/gebiete.ts` | Teilt große Länder und sucht das Land unter der Maus |
-| `src/flug.ts` | Der Wechsel zwischen Globus und Energie-Seite, in beide Richtungen |
 | `src/globusschilder.ts` | Städtenamen und Gradzahlen auf dem Globus |
 | `src/szene/wetterwelt.ts` | Der Flug zwischen Boden und Globus |
 
 Der Ordner `src/daten` zeichnet nichts. Das Skript bei GitHub und die Webseite benutzen denselben Code daraus.
 
-## Die Daten
-
-### Strom von SMARD
-
-SMARD ist die Strommarkt-Seite der Bundesnetzagentur. Jede Stromquelle hat dort eine Nummer, Solarstrom zum Beispiel 4068. Je Nummer und Woche gibt es eine Datei.
-
-SMARD liefert Megawattstunden je Stunde. Wer eine Stunde lang mit 1 Megawatt Strom erzeugt, erzeugt 1 Megawattstunde. Deshalb ist die Zahl auch die mittlere Leistung in Megawatt. Angezeigt wird Gigawatt, also tausend Megawatt.
-
-Diese Adressen benutzt die SMARD-Seite selbst für ihre Diagramme. Eine zugesicherte Schnittstelle sind sie nicht. Ändert sich das Format, bricht das Skript mit einer Meldung ab, und die alten Daten bleiben online.
-
-### Wetter von Open-Meteo
-
-Ein einzelner Ort sagt wenig über Deutschland. Für den Wind nehme ich zwölf Orte in Gegenden mit vielen Windrädern, zwei davon auf See. Für die Sonne sind es zehn Orte, mehr im Süden. Die Auswahl habe ich selbst getroffen, und alle Orte zählen gleich viel.
-
-Der Wind gilt für 100 Meter Höhe, weil moderne Windräder ungefähr dort arbeiten. Am Boden weht er deutlich schwächer.
-
-### Darf ich die Daten benutzen?
-
-Ja. Beide Quellen stehen unter CC BY 4.0: Ich darf die Daten kopieren und verändern, muss aber die Quelle nennen, die Lizenz verlinken und sagen, was ich geändert habe. Das steht unten auf der Seite.
-
-Der kostenlose Zugang von Open-Meteo gilt nur für nicht kommerzielle Nutzung. Die Bedingungen nennen als Beispiel private Webseiten ohne Werbung und Abos. Außerdem sind höchstens 10.000 Abfragen am Tag erlaubt. Hier fragt nur das Skript ab, nicht jeder Besucher.
-
-Strompreise fehlen absichtlich. Die Bundesnetzagentur prüft deren Lizenz gerade noch.
-
-## Die Landschaft
-
-Sie wird mit three.js in jedem Moment neu gezeichnet. Es gibt keine Fotos, Videos oder fertigen Modelle: Windrad, Hügel und Stadt entstehen im Code. Viele Teile rechnet die Grafikkarte mit kleinen Programmen, den Shadern.
-
-### Vom Scrollen zur Kamera
-
-1. `kapitel.ts` rechnet aus, wie weit jedes Kapitel gescrollt ist. Daraus wird eine Zahl von 0 bis 4, die Stelle.
-2. In `fahrt.ts` stehen zwölf Haltepunkte. Jeder sagt, wo die Kamera steht, wohin sie schaut und wie Sonne und Wolken aussehen.
-3. Zwischen den Haltepunkten rechnet `poseAn()` weiche Kurven, sonst würde die Kamera an jedem Punkt rucken.
-4. Die Kamera folgt der Stelle etwas verzögert. Darum wirkt auch ein Mausrad mit groben Stufen flüssig.
-
-Die Seite scrollt dabei ganz normal. Ich fange das Scrollen nicht ab.
-
-### Von den Daten zum Bild
-
-| Daten | Im Bild |
-|---|---|
-| Windtempo | Drehzahl der Windräder und Tempo der Wolken |
-| Sonnenstrahlung | Sonnenhöhe im Solarkapitel |
-| Bewölkung, Regen, Schneefall und Schneehöhe | Das Wetter beim Strommix |
-| Uhrzeit und Datum | Sonnenstand über der Mitte Deutschlands, nachts leuchtet die Stadt |
-| Anteil der Kohle | Dampf aus den Kühltürmen |
-
-Beim Strommix laufen die Tage beim Scrollen durch: bei 7 Tagen jede Stunde, bei 30 Tagen jeder Mittag, bei 12 Monaten jeder Tag. Mit der Maus wählt man selbst. Das Wetter ist der Mittelwert der zehn Orte für die Sonne, es kann also leicht regnen, obwohl es an vielen Orten trocken war. Im Solarkapitel ist die Sonnenhöhe nur ein Bild für die Strahlung, kein echter Sonnenstand.
-
-### Die Wolken
-
-Eine Wolke hat keine Oberfläche. Für jeden Bildpunkt geht der Shader deshalb in kleinen Schritten durch die Wolkenschicht und fragt überall: Wie dicht ist es hier, und wie viel Sonnenlicht kommt an? Das heißt Raymarching. Wo Wolken sind, bestimmt ein Würfel aus Zufallswerten, die weich ineinander übergehen.
-
-Das ist der teuerste Teil. Darum werden die Wolken nur in halber Breite und Höhe gerechnet, also mit einem Viertel der Bildpunkte. Weil sie weich sind, fällt das kaum auf.
-
-### Die Spiegelung
-
-Jedes Solarmodul weiß, in welche Richtung es zeigt. Der Shader spiegelt den Blick der Kamera daran wie eine Kugel an einer Bande. Trifft der gespiegelte Blick die Sonne, wird der Punkt sehr hell, sonst zeigt er den Himmel aus dieser Richtung. Ein Filter lässt sehr helle Stellen überstrahlen.
-
-## Die Wetterseite
-
-### Woher die Daten kommen
+## Woher die Daten kommen
 
 | Was | Quelle | Wie |
 |---|---|---|
@@ -151,7 +55,7 @@ Jedes Solarmodul weiß, in welche Richtung es zeigt. Der Shader spiegelt den Bli
 
 Diese Dateien speichert GitHub nicht im Repository, denn sie wären nach sechs Stunden alt und würden es ständig wachsen lassen. Sie werden bei jedem Bauen frisch geholt. Im Repository liegt nur ein Beispielstand. Ist die Vorhersage älter als 14 Stunden, sagt die Seite das.
 
-### Von der Vorhersage zum Bild
+## Von der Vorhersage zum Bild
 
 1. Jede Stunde hat einen internationalen Wettercode, zum Beispiel 63 für Regen.
 2. `lageVon()` macht daraus eine von acht Lagen. Gefährliches geht vor: erst Eis, dann Gewitter, dann Schnee.
@@ -161,14 +65,14 @@ Diese Dateien speichert GitHub nicht im Repository, denn sie wären nach sechs S
 
 Wählt man im Menü eine Lage, steht „Beispielansicht“ dabei und die Temperatur verschwindet. Sonst könnte jemand das Beispiel für die Vorhersage halten.
 
-### Kurven und Tabelle
+## Kurven und Tabelle
 
 Beide zeigen dieselbe Stunde. Wer über die Kurven fährt, sieht die Uhrzeit am Strich, und die Tabelle rollt mit. Ein Klick in der Tabelle bewegt umgekehrt den Strich.
 
 - Die Temperatur hat keine gefüllte Fläche. Ihre Achse beginnt nicht immer bei 0, und eine Fläche würde dann falsche Größen vortäuschen.
 - Das Symbol kommt aus dem Wettercode. Ob Sonne oder Mond erscheint, entscheidet der berechnete Sonnenstand am Ort.
 
-### Die Wahrzeichen
+## Die Wahrzeichen
 
 Es gibt keine fertigen 3D-Modelle. Jede Stadt hat einen Bauplan im Code, der einfache Formen stapelt: Der Berliner Fernsehturm ist ein schmaler Schaft, eine Kugel und eine rot-weiße Spitze. Häufige Teile wie Kirchtürme oder Hängebrücken stehen nur einmal in `bau.ts`.
 
@@ -182,7 +86,7 @@ Es gibt keine fertigen 3D-Modelle. Jede Stadt hat einen Bauplan im Code, der ein
 - **Videowand:** Der Shader schiebt alle paar Sekunden das nächste gemalte Bild herein. Ein echtes Video gibt es nicht.
 - **Sonnenstand:** Die Höhe der Sonne stimmt, die Richtung nicht immer. Steht sie hoch, scheint sie von hinten auf die Gebäude, sonst sähe man nur dunkle Umrisse.
 
-### Das Leben in den Städten
+## Das Leben in den Städten
 
 In jeder der 418 Städte sind Menschen unterwegs, in den meisten auch Fahrzeuge, Tiere oder Boote. Von Hand gebaut ist das nicht. Es entsteht in drei Stufen.
 
@@ -198,7 +102,7 @@ In jeder der 418 Städte sind Menschen unterwegs, in den meisten auch Fahrzeuge,
 - **Schatten:** Eine zweite Kamera schaut von oben und malt alle Schatten in ein Bild. Der Boden liest daraus ab, wo es dunkel ist. Schatten und Spiegelbild werden abwechselnd erneuert, das spart Zeit.
 - **Tests:** Jede Stadt wird ohne Bildschirm aufgebaut und läuft zwölf Sekunden. Danach fährt der Verkehr allein weiter, bis jede Ampel zweimal alle Phasen hatte. Der Test schlägt fehl, wenn sich niemand bewegt, wenn sich zwei Fahrzeuge überlappen (auch stehende und solche aus verschiedenen Spuren), wenn eine Spur für immer stillsteht, wenn ein Fußgänger in einem Fahrzeug steckt oder wenn etwas Festes auf der Fahrbahn steht. So fielen am Times Square alte Autos auf, die noch fest zum Bauplan gehörten.
 
-### Die Landschaft am See
+## Die Landschaft am See
 
 - **Boden:** Ein Netz aus Ringen um die Kamera, vorne eng, hinten weit. Jeder Punkt kennt zwei Höhen, Hügelland und Hochgebirge. Bei Schnee gleitet er von der einen zur anderen.
 - **Spiegelung:** Die Szene wird zweimal gezeichnet, einmal von einer Kamera unter dem Wasser. Dieses zweite Bild liegt auf dem See und wird von den Wellen verzerrt.
@@ -206,10 +110,13 @@ In jeder der 418 Städte sind Menschen unterwegs, in den meisten auch Fahrzeuge,
 - **Fischauge:** Die Kamera nimmt ein sehr weites Bild auf. Danach staucht `linse.ts` den Rand zusammen, dadurch biegt sich der Horizont.
 - **Blitze:** Im Abstand von vier bis zehn Sekunden, denn schnelles Flackern kann bei manchen Menschen Anfälle auslösen. Wer weniger Bewegung eingestellt hat, sieht keine.
 
-### Der Globus
+## Die Wolken
 
-- **Start:** Der Globus dreht sich langsam. Ein Klick auf „Wetter“ ändert die Adresse zu `#wetter`. Darauf reagiert das Programm: Es blendet die Bedienung ein und dreht zum gewählten Ort. Deshalb funktioniert auch der Zurück-Knopf im Browser.
-- **Flug zur Energie:** Ein Klick auf „Energie“ lässt die Kamera auf Deutschland zustürzen (`tauche()` in `wetterwelt.ts`), bis nur noch Wolkenfarbe zu sehen ist. Erst dann wechselt die Seite. Die Energie-Seite beginnt mit derselben Farbe, deshalb sieht man den Wechsel nicht. Dort sinkt die Kamera von oben herab und hält über der Wolkendecke (`fliegeAn()` in `landschaft.ts`). Zurück geht es genauso: Die Kamera steigt auf (`steigeAuf()`), und der Globus zoomt von Deutschland aus heraus (`taucheAuf()`). Den Wechsel selbst regelt `src/flug.ts` für beide Seiten. Wer weniger Bewegung eingestellt hat, wechselt ohne Flug.
+Eine Wolke hat keine Oberfläche. Für jeden Bildpunkt geht der Shader deshalb in kleinen Schritten durch die Wolkenschicht und fragt überall: Wie dicht ist es hier, und wie viel Sonnenlicht kommt an? Das heißt Raymarching. Wo Wolken sind, bestimmt ein Würfel aus Zufallswerten, die weich ineinander übergehen.
+
+Das ist der teuerste Teil. Darum werden die Wolken nur in halber Breite und Höhe gerechnet, also mit einem Viertel der Bildpunkte. Weil sie weich sind, fällt das kaum auf.
+
+## Der Globus
 
 Das Skript holt für jedes halbe Grad der Erde Wolken, Temperatur, Niederschlag und Wind. Das sind 720 mal 361, also rund 260.000 Punkte je Wert. Es versteckt sie in den Farben von PNG-Bildern: Rot sind zum Beispiel die Wolken, Grün der Niederschlag. So sind sie klein, und die Grafikkarte kann sie direkt lesen.
 
@@ -223,75 +130,17 @@ Das Skript holt für jedes halbe Grad der Erde Wolken, Temperatur, Niederschlag 
 - **Ländername:** Vom geklickten Punkt geht ein gedachter Strahl nach Osten. Kreuzt er die Grenze eines Landes ungerade oft, liegt der Punkt darin.
 - **Übergang:** Boden und Globus sind zwei getrennte Szenen. Gewechselt wird mitten in den Wolken, wenn alles weiß ist.
 
-## Drei knifflige Stellen
-
-### 14 Uhr ist nicht überall 14 Uhr
-
-- Bei SMARD meint 14 Uhr die Stunde von 14 bis 15 Uhr.
-- Bei Open-Meteo ist die Strahlung um 14 Uhr das Mittel der Stunde davor, also 13 bis 14 Uhr.
-- Der Wind um 14 Uhr gilt genau für diesen Zeitpunkt.
-
-Würde man die Zeilen einfach nebeneinanderlegen, wäre die Sonne eine Stunde verschoben. `fuehreZusammen()` nimmt deshalb für 14 Uhr die Strahlung von 15 Uhr und beim Wind das Mittel aus 14 und 15 Uhr.
-
-### Tage mit 23 und 25 Stunden
-
-Gespeichert wird in Weltzeit (UTC), denn dort gibt es keine Zeitumstellung. Tage werden nach deutscher Zeit gebildet. Im März hat deshalb ein Tag 23 Stunden, im Oktober einer 25. Feste 24-Stunden-Blöcke würden sonst um eine Stunde verrutschen.
-
-### Lücken
-
-Solarstrom kommt bei SMARD manchmal später als der Rest. Ein fehlender Wert wird als `null` gespeichert, nie als 0. Null Gigawatt Solarstrom wäre eine Aussage, ein fehlender Wert ist keine.
-
-- Fehlt eine Quelle, zählt die ganze Stunde nicht. Sonst wären die Anteile der anderen zu hoch.
-- Fehlt eine Stunde, bleibt der Tageswert leer. Ein Tagesmittel ohne Mittag wäre bei der Sonne falsch.
-- Im Verlauf bleibt eine Lücke sichtbar. Ich schätze nichts dazu.
-- Die Anzeige endet am letzten vollständigen Tag.
-
-## Was die Daten zeigen
-
-Die Zahlen gelten für die 12 Monate bis 24. Dezember 2026. Auf der Seite ändern sie sich mit neuen Daten.
-
-1. **Bei viel Wind liefern Kohle und Gas weniger.** An den 36 windstillsten Tagen kamen 47 % des erzeugten Stroms aus Kohle und Gas, an den 36 windigsten nur 22 %.
-2. **Wind und Sonne ergänzen sich übers Jahr.** Die Sonne schwankt im Monatsmittel zwischen 2,2 und 16,2 GW. Beide zusammen bleiben zwischen 21,8 und 29,7 GW.
-3. **Im Winter kann beides fehlen.** Am 4. Dezember 2026 lieferten Wind und Sonne nur 7 %. Kohle und Gas deckten 73 % der Erzeugung, trotzdem fehlten im Schnitt 14,4 GW. Sie kamen vor allem aus dem Ausland.
-
-### Was bedeutet „Zusammenhang 0,94“?
-
-Das ist die Korrelation nach Pearson. Sie misst, wie gut die Punkte auf einer geraden Linie liegen: 1 heißt perfekt, 0 heißt kein gerader Zusammenhang. Über die 12 Monate sind es bei den Tageswerten 0,94 für Wind und 0,99 für Sonne.
-
-Beim Wind ist die Linie keine Gerade. Bei schwachem Wind passiert fast nichts, dann steigt der Strom schnell, und bei sehr viel Wind flacht die Kurve ab. Die Energie im Wind wächst mit der dritten Potenz: doppelter Wind, achtfache Energie. Ab einer bestimmten Stärke liefert ein Windrad aber seine volle Leistung und nicht mehr.
-
-Nachts sind Strahlung und Solarstrom beide 0. Diese Stunden lasse ich beim Vergleich weg, sonst sähe der Zusammenhang besser aus, als er ist.
-
 ## Entscheidungen
 
 - **Dateien statt Datenbank:** Die Daten ändern sich viermal am Tag und sind für alle gleich. Dateien reichen dafür.
-- **Eine Datei pro Monat:** Der Browser lädt nur, was er zeigt. Für 12 Monate genügen Tageswerte.
 - **Skript statt Abfrage im Browser:** Fällt eine Quelle aus, läuft die Seite weiter. Außerdem erfahren die Quellen nichts über die Besucher.
-- **Zwei Punktwolken statt einer zweiten Achse:** Zwei verschiedene Skalen in einem Diagramm lassen sich so wählen, dass jeder Zusammenhang gut aussieht. Punktwolken zeigen ihn ehrlich.
-- **Sechs Gruppen statt elf Stromquellen:** Mehr Farben könnte man nicht mehr unterscheiden. Benachbarte Farben sind rechnerisch darauf geprüft, dass sie auch bei Farbenblindheit unterscheidbar bleiben.
-- **Echte 3D-Szene statt Video:** Ein Video könnte nicht auf die Daten reagieren und wäre viel größer.
-- **Zahlen zuerst:** Die Landschaft wird erst nachgeladen. Ohne WebGL fehlt nur sie, alles andere läuft.
-- **Bild passt sich an:** Wird es ruckelig, rechnet die Seite mit weniger Bildpunkten. Ist die Landschaft verdeckt, zeichnet sie gar nicht.
-- **Diagramme selbst gezeichnet:** Der Verlauf, der Balken und die Punktwolken zeigen immer dieselbe Stunde. Das ist mit eigenem Code einfacher, als eine Bibliothek dafür umzubauen.
+- **Eine Datei je Stadt:** Der Browser lädt nur die Vorhersage, die er zeigt.
+- **Bild passt sich an:** Wird es ruckelig, rechnet die Seite mit weniger Bildpunkten.
+- **Eigenes Projekt:** Der Wetterglobus war zuerst ein Teil des Energie-Dashboards. Er wurde so groß, dass er jetzt für sich steht.
 
 ## Mögliche Fragen im Gespräch
 
-**Beweist das, dass Wind die Kohle verdrängt?**
-Nicht allein. Ein Zusammenhang ist noch keine Ursache. Hier gibt es aber eine bekannte Erklärung: An der Strombörse kommt zuerst der billigste Strom zum Zug, und Wind kostet im Betrieb fast nichts.
-
-**Warum sind Erzeugung und Verbrauch verschieden?**
-Deutschland handelt mit seinen Nachbarn Strom. Fehlt etwas, wird importiert, ist etwas übrig, wird exportiert. Ein kleinerer Teil geht in Pumpspeicher.
-
-**Ist die Landschaft nur Dekoration?**
-Zum Teil. Sie soll Lust auf die Daten machen, zeigt aber auch etwas: Windtempo, Tageszeit und Kohleanteil sieht man, bevor man die Zahlen liest. Genau ablesen kann man nur in den Diagrammen.
-
-**Was hast du an der 3D-Szene selbst gemacht und was macht three.js?**
-three.js spricht mit der Grafikkarte, verwaltet die Kamera und liefert das Überstrahlen. Die Formen, der Himmel, die Wolken, das Licht und die Kamerafahrt stehen in diesem Projekt.
-
-**Was passiert, wenn SMARD ausfällt?**
-Das Skript versucht es viermal und bricht dann ab. Geschrieben wird erst, wenn alles da ist. Die Seite zeigt weiter die alten Daten. Sind sie älter als sechs Tage, erscheint ein Hinweis.
-
-**Warum fragt die Wetterseite das Wetter nicht live ab?**
+**Warum fragt die Seite das Wetter nicht live ab?**
 Dann würde jeder Besucher eine Anfrage auslösen, und bei vielen Besuchern wäre das Gratislimit weg. Eine Vorhersage ändert sich nur alle paar Stunden. Vier Abrufe am Tag reichen.
 
 **Ist das Wetter im Bild genau?**
@@ -318,17 +167,11 @@ Der Globus nutzt ein amerikanisches Modell mit einem Wert alle halbe Grad, das s
 **Warum hast du das Format GRIB selbst gelesen?**
 Die fertigen Programme dafür sind groß und müssen installiert werden. Gebraucht werden nur drei Packarten, dafür reichen gut hundert Zeilen. Ein Test baut eine winzige Datei und prüft, dass die richtigen Zahlen herauskommen.
 
-**Warum fehlt Kernenergie?**
-Die letzten Kernkraftwerke gingen im April 2023 vom Netz. Die Daten beginnen im Januar 2025.
-
-**Was würdest du als Nächstes verbessern?**
-Die Wetterorte nach der Leistung gewichten, die dort wirklich steht. Danach käme eine Vorhersage: Aus dem Wetterbericht den Windstrom von morgen schätzen und später mit dem echten Wert vergleichen.
+**Was hast du an der 3D-Szene selbst gemacht und was macht three.js?**
+three.js spricht mit der Grafikkarte, verwaltet die Kamera und liefert das Überstrahlen. Die Städte, die Menschen, der Himmel, die Wolken, das Licht und der Globus stehen in diesem Projekt.
 
 ## Zum Üben
 
-1. Ändere in `fahrt.ts` einen Haltepunkt, zum Beispiel die Höhe der Kamera am Windrad. Welcher Test schlägt an, wenn sie zu tief fliegt?
-2. Ändere in `quellen.ts` eine Gruppe, zum Beispiel Braunkohle und Steinkohle getrennt. Welche Stellen musst du anpassen?
-3. Füge in `energie.html` einen Knopf für 90 Tage hinzu. Wann nimmt `main.ts` Stunden, wann Tage?
-4. Ergänze in `auswertung.ts` den Tag mit dem höchsten Anteil von Wind und Sonne und schreibe einen Test dafür.
-5. Füge in `staedte.ts` deine Stadt hinzu, baue ihr in der Datei ihrer Weltgegend ein Wahrzeichen und führe `npm run wetter` aus. Welcher Test sagt dir, wenn etwas fehlt?
-6. Ändere in `lage.ts` die Schneehöhe, ab der alles weiß wird. Welcher Test prüft das?
+1. Füge in `staedte.ts` deine Stadt hinzu, baue ihr in der Datei ihrer Weltgegend ein Wahrzeichen und führe `npm run wetter` aus. Welcher Test sagt dir, wenn etwas fehlt?
+2. Ändere in `lage.ts` die Schneehöhe, ab der alles weiß wird. Welcher Test prüft das?
+3. Stelle in `verkehr.ts` die Ampel um. Welcher Test merkt, wenn dadurch ein Auto in einen Fußgänger fährt?

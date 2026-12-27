@@ -1,5 +1,5 @@
 {
-  "name": "energie-dashboard",
+  "name": "wetterglobus",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,6 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "daten": "node --experimental-strip-types --disable-warning=ExperimentalWarning skripte/daten-holen.ts",
     "wetter": "node --experimental-strip-types --disable-warning=ExperimentalWarning skripte/wetter-holen.ts"
   },
   "devDependencies": {

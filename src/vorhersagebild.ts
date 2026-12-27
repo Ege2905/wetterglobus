@@ -79,7 +79,7 @@ export class Vorhersagebild {
     const warm = Math.max(tief + 5, Math.ceil(Math.max(...grade) / 5) * 5);
     const mitNull = Math.min(-tief, warm) > (warm - tief) * 0.25;
     this.reihen = [
-      { titel: "Temperatur", klasse: "kohle", werte: temperatur, marken: mitNull ? [tief, 0, warm] : [tief, warm], text: (w) => `${ganz(w)}°`, von: tief, bis: warm },
+      { titel: "Temperatur", klasse: "waerme", werte: temperatur, marken: mitNull ? [tief, 0, warm] : [tief, warm], text: (w) => `${ganz(w)}°`, von: tief, bis: warm },
       { titel: "Niederschlagswahrscheinlichkeit", klasse: "wind", werte: chance, marken: [0, 50, 100], text: (w) => `${ganz(w)} %`, von: 0, bis: 100 },
       { titel: "UV-Index", klasse: "sonne", werte: uv, marken: hoechster > 4 ? [0, 3, hoechster] : [0, 3], text: ganz, von: 0, bis: hoechster },
     ];

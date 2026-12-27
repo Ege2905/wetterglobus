@@ -7,12 +7,11 @@ import { ortsdatei, wetterorte, type Ortswetter, type Vorhersage, type Wetterort
 import { STUNDE } from "./daten/zeit.ts";
 import { datumUhrzeit, eine, ganz, ortszeit, stundeText as deutscheZeit } from "./format.ts";
 import { Globusschilder } from "./globusschilder.ts";
-import { sonnenstand } from "./szene/fahrt.ts";
+import { sonnenstand } from "./szene/rechnen.ts";
 import type { Sonnenstand } from "./szene/bodenszene.ts";
 import type { Schicht } from "./szene/globus.ts";
 import { verbindeSuche } from "./stadtsuche.ts";
 import { Stundentabelle } from "./stundentabelle.ts";
-import { beiRueckkehr, fliegeZu, kommtAn, willFliegen, zeigeInhalt } from "./flug.ts";
 import { findeGebiet, type Gebiet } from "./szene/gebiete.ts";
 import { himmelsrichtung } from "./szene/weltkarte.ts";
 import { szeneAus, vorlagen } from "./szene/wetterlage.ts";
@@ -320,46 +319,8 @@ function zeigePunkt(treffer: { laenge: number; breite: number; gebiet: Gebiet | 
   );
 }
 
-/** Auf der Startseite stehen nur die beiden Knöpfe vor dem Globus. `#wetter` in der Adresse öffnet das Wetter, so geht auch „Zurück“ im Browser. */
-const amStart = () => location.hash !== "#wetter";
-
-function zeigeStart() {
-  const start = amStart();
-  document.title = start ? "Energie und Wetter" : "Wetter";
-  document.body.classList.toggle("start", start);
-  $("startansicht").classList.toggle("weg-geblendet", !start);
-  leinwand.inert = start;
-  if (start) {
-    oeffneMenue(false);
-    flugziel = null;
-    welt?.fliege("globus");
-  }
-  welt?.lasseKreisen(start);
-  zeigeAnsicht(welt ? welt.ansicht : "boden");
-}
-addEventListener("hashchange", zeigeStart);
-
-// ---- Flug zur Energie-Seite ----
-
-$("zurenergie").addEventListener("click", (e) => {
-  const bild = welt;
-  if (!bild || !willFliegen(e)) return;
-  e.preventDefault();
-  $("startansicht").classList.add("weg-geblendet");
-  void import("./szene/landschaft.ts"); // Schon während des Flugs laden
-  // Lädt der Globus noch, beginnt der Flug erst in den Wolken.
-  void fliegeZu(($("zurenergie") as HTMLAnchorElement).href, () => bild.tauche(), bild.ansicht === "globus");
-});
-beiRueckkehr(zeigeStart);
-
-/** Blendet um, was zur Ansicht gehört. Während des Flugs und auf der Startseite ist nur das Bild zu sehen. */
+/** Blendet um, was zur Ansicht gehört. Während des Flugs ist nur das Bild zu sehen. */
 function zeigeAnsicht(ansicht: "boden" | "globus" | null) {
-  if (amStart()) {
-    // Auf dem Weg vom Boden kommt der Globus erst jetzt an.
-    if (ansicht === "globus") welt?.lasseKreisen(true);
-  }
-  if (ansicht === "globus" && kommtAn()) welt?.taucheAuf(zeigeInhalt);
-  if (amStart()) ansicht = null;
   $("bodenansicht").classList.toggle("weg-geblendet", ansicht !== "boden");
   $("globusansicht").hidden = false;
   $("globusansicht").classList.toggle("weg-geblendet", ansicht !== "globus");
@@ -490,7 +451,7 @@ async function ladeWelt() {
     if (ort) welt.setzeOrt(ort);
     welt.nachGlobus = zeichneSchilder;
     zeige();
-    zeigeStart();
+    zeigeAnsicht(welt.ansicht);
     welt.holeGlobus();
   } catch (fehler) {
     console.warn("Die Landschaft kann hier nicht gezeichnet werden.", fehler);
@@ -503,15 +464,14 @@ function ohneBild() {
   welt = null;
   leinwand.remove();
   document.body.classList.add("ohne-bild");
-  zeigeInhalt();
-  zeigeStart();
+  zeigeAnsicht("boden");
   $("flug").hidden = true;
   $("burger").hidden = false;
   meldeFehler("Dieses Gerät kann die 3D-Landschaft nicht zeichnen. Die Vorhersage funktioniert trotzdem.");
 }
 
 async function starte() {
-  if (!amStart()) zeigeStart();
+  zeigeAnsicht(null); // Bis der Globus steht, bleibt die Seite leer
   void ladeWelt();
   const fern = [...new Set(wetterorte.map((o) => o.land))].filter((land) => land !== "Deutschland").sort((a, b) => a.localeCompare(b, "de"));
   const inLand = (land: string) => wetterorte.filter((o) => o.land === land).map(({ name }) => html("option", {}, name));

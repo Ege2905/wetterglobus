@@ -1,5 +1,6 @@
-import type { Ort } from "./quellen.ts";
 import { weltstaedte } from "./staedte.ts";
+
+export type Ort = { name: string; breite: number; laenge: number };
 
 /** Ein Ort mit seinem Land, wie es in `laender.json` heißt, und seiner Zeitzone. */
 export type Wetterort = Ort & { land: string; zone: string };

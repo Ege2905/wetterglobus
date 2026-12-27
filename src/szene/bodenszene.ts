@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Bild, baueHimmel } from "./bild.ts";
-import { strecke, weich } from "./fahrt.ts";
+import { strecke, weich } from "./rechnen.ts";
 import { fischwinkel, type Linse } from "./linse.ts";
 import { Leben, type Aufbau } from "./leben/index.ts";
 import { wetterorte } from "../daten/orte.ts";

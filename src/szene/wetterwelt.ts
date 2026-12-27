@@ -3,9 +3,9 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
-import type { Ort } from "../daten/quellen.ts";
+import type { Ort } from "../daten/orte.ts";
 import { Bodenszene, type Sonnenstand } from "./bodenszene.ts";
-import { strecke, weich } from "./fahrt.ts";
+import { strecke, weich } from "./rechnen.ts";
 import { Globus, type Schicht } from "./globus.ts";
 import { Linse } from "./linse.ts";
 import { baueRauschen } from "./rauschen.ts";
@@ -15,11 +15,6 @@ import { Weltkarte } from "./weltkarte.ts";
 /** Bei diesem Teil des Flugs wechselt das Bild vom Boden zum Globus, mitten im Weiß der Wolken. */
 const WECHSEL = 0.5;
 const FLUGZEIT = 4.2;
-const START_ABSTAND = 3.5;
-const TAUCHZEIT = 2;
-const AUFTAUCHZEIT = 3;
-
-const DEUTSCHLAND = { laenge: 10.4, breite: 51.2 };
 
 /** Verbindet Bodenszene und Globus: ein Bild, eine Grafikkarte, dazwischen der Flug durch die Wolken. */
 export class Wetterwelt {
@@ -46,8 +41,6 @@ export class Wetterwelt {
   private letzte = 0;
   private flug: number;
   private flugziel: 0 | 1;
-  /** Dreht sich der Globus von selbst? So ist er auf der Startseite zu sehen. */
-  kreist = false;
   /** Abstand, aus dem der Globus nach dem Start oder vor der Landung zu sehen ist. */
   private fern = 3;
   private ort = { name: "", laenge: 13.4, breite: 52.5 };
@@ -55,8 +48,6 @@ export class Wetterwelt {
   private wechsel = 0;
   private gebaut = "";
   private schichten: Record<Schicht, boolean> = { wolken: true, wind: true, regen: true, temperatur: false };
-  /** Der Sturzflug zur Energie-Seite oder zurück. `t` ist 0 weit draußen und 1 kurz über Deutschland. */
-  private tauchgang: { t: number; hinein: boolean; vorlauf: number; abstand: number; laenge: number; breite: number; fertig: () => void } | null = null;
   private vorgewaermt = false;
   private takt = { bilder: 0, zeit: 0 };
 
@@ -94,47 +85,6 @@ export class Wetterwelt {
     this.gebaut = this.ort.name;
     this.boden.setzeStadt(this.ort.name);
     if (this.flug === 0) this.globus?.setzeOrt(this.ort.laenge, this.ort.breite);
-  }
-
-  /** Stürzt vom Globus auf Deutschland zu. Endet kurz über den Wolken, danach übernimmt die Energie-Seite. */
-  tauche(): Promise<void> {
-    const { globus } = this;
-    if (this.ansicht !== "globus" || !globus || this.ruhig.matches) return Promise.resolve();
-    const { zl, zb } = globus.mitte;
-    return new Promise((fertig) => {
-      this.tauchgang = { t: 0, hinein: true, vorlauf: 0, abstand: globus.abstand, laenge: zl, breite: zb, fertig };
-    });
-  }
-
-  /** Der Rückweg: beginnt kurz über Deutschland und zoomt heraus. `beiSicht` läuft, sobald das Bild flüssig steht. */
-  taucheAuf(beiSicht: () => void) {
-    const { globus } = this;
-    if (!globus || this.ruhig.matches) return beiSicht();
-    const { laenge, breite } = this.ort;
-    this.tauchgang = { t: 1, hinein: false, vorlauf: 4, abstand: this.kreist ? START_ABSTAND : 3, laenge, breite, fertig: beiSicht };
-  }
-
-  private taucheWeiter(dt: number, globus: Globus) {
-    const flug = this.tauchgang!;
-    if (flug.hinein) flug.t = Math.min(1, flug.t + dt / TAUCHZEIT);
-    else if (flug.vorlauf === 0) flug.t = Math.max(0, flug.t - dt / AUFTAUCHZEIT);
-    else if (--flug.vorlauf === 0) flug.fertig(); // Die ersten Bilder dauern lange, sie bleiben in den Wolken.
-    const dreh = weich(strecke(flug.t, 0, 0.75));
-    const weg = ((((DEUTSCHLAND.laenge - flug.laenge + 180) % 360) + 360) % 360) - 180;
-    globus.setzeOrt(flug.laenge + weg * dreh, flug.breite + (DEUTSCHLAND.breite - flug.breite) * dreh);
-    // Die Höhe schrumpft in gleichen Zeiten um den gleichen Faktor. So wirkt der Zoom gleichmäßig.
-    globus.setzeAbstand(1 + (flug.abstand - 1) * (0.05 / (flug.abstand - 1)) ** (flug.t ** 1.8), true);
-    if (flug.hinein && flug.t === 1) flug.fertig();
-    if (!flug.hinein && flug.t === 0) this.tauchgang = null;
-  }
-
-  /** Weiter weg und langsam drehend, oder nah am gewählten Ort. */
-  lasseKreisen(an: boolean) {
-    this.kreist = an;
-    this.tauchgang = null;
-    if (this.flug !== 1 || !this.globus) return;
-    this.globus.setzeAbstand(an ? START_ABSTAND : 3, false);
-    if (!an) this.globus.schaueAuf(this.ort.laenge, this.ort.breite);
   }
 
   zeigeSchicht(schicht: Schicht, an: boolean) {
@@ -231,8 +181,6 @@ export class Wetterwelt {
       this.globuslinse.setze("uWeiss", 1 - weich(strecke(weiter, 0, 0.5)));
       if (this.flug < 1) this.globus.setzeAbstand(1.04 + (this.fern - 1.04) * weich(weiter) ** 1.5, true);
       this.renderer.toneMappingExposure = 0.92;
-      if (this.tauchgang) this.taucheWeiter(dt, this.globus);
-      else if (this.kreist && this.flug === 1 && !ruhig) this.globus.drehe(-dt * 9, 0);
       this.globus.bewege(dt, ruhig);
       this.globusbild.render(dt);
       if (this.flug === 1) this.nachGlobus();

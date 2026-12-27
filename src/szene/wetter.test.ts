@@ -8,7 +8,7 @@ import { aufKugel, sonnenpunkt } from "./globus.ts";
 import { symbol } from "../daten/lage.ts";
 import { ganz } from "../format.ts";
 import { sucheStaedte } from "../stadtsuche.ts";
-import { sonnenstand } from "./fahrt.ts";
+import { sonnenstand } from "./rechnen.ts";
 import { seeabstand, SEE, talhoehe } from "./talform.ts";
 import { bauplaene } from "./wahrzeichen/index.ts";
 import { enthaelt, findeGebiet, rasterIn, teileLand } from "./gebiete.ts";
