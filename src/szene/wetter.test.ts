@@ -130,8 +130,9 @@ describe("Sonne und Globus", () => {
     expect(bei(-100, 40)).toBe("Vereinigte Staaten Zentral");
     expect(bei(13.4, 52.5)).toBe("Deutschland");
     // Kein Punkt darf durch das Teilen verloren gehen oder doppelt zählen.
-    for (const land of laender.filter(({ name }) => teileLand({ name, flaechen: [], kasten: [0, 0, 0, 0] }).length > 1)) {
-      const teile = teileLand(land);
+    const geteilt = laender.map((land) => ({ land, teile: teileLand(land) })).filter(({ teile }) => teile.length > 1);
+    expect(geteilt.map(({ land }) => land.name).sort()).toEqual(["Australien", "Brasilien", "China", "Kanada", "Russland", "Vereinigte Staaten"]);
+    for (const { land, teile } of geteilt) {
       for (let l = -179.3; l < 180; l += 2.1)
         for (let b = -45.2; b < 83; b += 2.1) {
           const innen = liegtIn(land, l, b);

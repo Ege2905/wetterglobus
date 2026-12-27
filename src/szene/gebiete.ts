@@ -33,7 +33,8 @@ function abseits(land: string, [laenge, breite]: Punkt): string | null {
 }
 
 export function teileLand(land: Land): Gebiet[] {
-  const schnitt = schnitte[land.name];
+  // Die Karte führt manche fernen Inselchen als eigenen Eintrag mit demselben Namen. Die bleiben ganz.
+  const schnitt = land.kasten[2] - land.kasten[0] > 20 && schnitte[land.name];
   if (!schnitt) {
     const { name, kasten, flaechen } = land;
     return [{ name, land: name, kasten, umriss: flaechen.flat(), flaechen, imStreifen: () => true }];
