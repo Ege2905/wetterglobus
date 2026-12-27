@@ -77,10 +77,10 @@ Wie das Programm funktioniert, steht in [`docs/ERKLAERUNG.md`](docs/ERKLAERUNG.m
 | Vorhersage | [Weather data by Open-Meteo.com](https://open-meteo.com/en/licence) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de) |
 | Wetterwarnungen | Quelle: [Deutscher Wetterdienst](https://www.dwd.de/), abgerufen über [Bright Sky](https://brightsky.dev/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de) |
 | Weltkarten | NOAA Global Forecast System (GFS) was accessed on 2026-12-26 from https://registry.opendata.aws/noaa-gfs-bdp-pds | Frei nutzbar |
-| Ländergrenzen | [Natural Earth](https://www.naturalearthdata.com/) | Gemeinfrei |
+| Ländergrenzen | [Natural Earth](https://www.naturalearthdata.com/), aufbereitet von [World Atlas](https://github.com/topojson/world-atlas) | Gemeinfrei, Aufbereitung unter ISC |
 
 Die Weltkarten sind gerundet und in Bilder umgerechnet, also keine unveränderten NOAA-Daten. Der kostenlose Zugang von Open-Meteo gilt nur für [nicht kommerzielle Nutzung](https://open-meteo.com/en/terms).
 
 ## Lizenz
 
-Der Code steht unter MIT. Für die Daten in `public` gelten die Lizenzen der Quellen oben.
+Der Code steht unter MIT. Die Lizenztexte der benutzten Pakete und Schriften stehen auf der [Lizenzseite](https://www.glbes.com/lizenzen/), der Bau der Seite setzt sie dort automatisch ein. Für die Daten in `public` gelten die Lizenzen der Quellen oben.

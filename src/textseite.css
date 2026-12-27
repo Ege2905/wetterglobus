@@ -31,3 +31,25 @@
   border: 1px solid var(--linie);
   background: var(--flaeche);
 }
+
+.text ul {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.text summary {
+  padding-block: 0.35rem;
+  cursor: pointer;
+}
+
+.text pre {
+  overflow-wrap: anywhere;
+  margin: 0.5rem 0 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--linie);
+  background: var(--flaeche);
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+}
