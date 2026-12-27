@@ -93,7 +93,7 @@ export class Vorhersagebild {
   }
 
   /** Welches Diagramm auf kleinen Bildschirmen zu sehen ist: 0 Temperatur, 1 Niederschlag, 2 UV-Index. */
-  zeigeDiagramm(nummer: number) {
+  zeigeDiagramm(nummer = this.auswahl) {
     this.auswahl = nummer;
     this.zeichne();
   }
