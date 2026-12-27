@@ -62,7 +62,7 @@ Wie das Programm funktioniert, steht in [`docs/ERKLAERUNG.md`](docs/ERKLAERUNG.m
 
 - Die Seite braucht WebGL 2. Fehlt es, bleiben Vorhersage, Warnungen und Diagramme für Berlin und jede andere Stadt über die Auswahlliste. Auf langsamen Geräten wird das Bild automatisch unschärfer.
 - Wer im System weniger Bewegung eingestellt hat, sieht feste Bilder statt des Flugs.
-- Die Vorhersage der gezeigten Stadt holt der Browser direkt bei Open-Meteo, wenn die gespeicherte älter als 30 Minuten ist. Open-Meteo sieht dabei die IP-Adresse und die Stadt. Klappt das nicht, gilt die gespeicherte.
+- Die Vorhersage der gezeigten Stadt holt der Browser direkt bei Open-Meteo, wenn die gespeicherte älter als 30 Minuten ist. Open-Meteo sieht dabei die IP-Adresse und die Stadt, das steht auch in der [Datenschutzerklärung](https://www.glbes.com/datenschutz/). Klappt das nicht, gilt die gespeicherte.
 - Gespeicherte Vorhersagen und die Weltkarte kommen alle drei Stunden neu. GitHub kann solche Läufe verspäten oder auslassen.
 - Die Wahrzeichen sind vereinfacht und aus einfachen Formen gebaut. Größe und Abstände stimmen nicht, und viele Städte liegen hier an einem Wasser, das es dort nicht gibt. Manche Ziele stehen für die ganze Gegend: Bei Arusha siehst du den Kilimandscharo, bei Papeete den Berg von Bora Bora. Die Werbung am Times Square und in Shibuya ist erfunden. Auch die Menschen, Fahrzeuge und Tiere sind erfunden und zeigen keinen echten Verkehr. Kleidung und Straßenbild sind grobe Vereinfachungen: In jedem Land tragen viele Leute ganz normale Alltagskleidung. Berge erscheinen bei Schnee auch in Hamburg, und der Mond steht nicht an seiner echten Stelle.
 - Warnungen werden nur alle drei Stunden geholt. Für wichtige Entscheidungen zählt [dwd.de](https://www.dwd.de/).

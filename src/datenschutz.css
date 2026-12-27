@@ -1,0 +1,33 @@
+@import "@fontsource-variable/bodoni-moda";
+@import "@fontsource-variable/hanken-grotesk";
+@import "./style.css";
+
+.text {
+  display: grid;
+  gap: 1rem;
+  max-width: 46rem;
+  margin-inline: auto;
+  padding: 1.75rem clamp(1.25rem, 4vw, 3rem) 5rem;
+}
+
+.text > a {
+  justify-self: start;
+  padding-block: 0.35rem;
+}
+
+.text h1 {
+  margin-top: 3rem;
+  font-size: clamp(2.5rem, 7vw, 5rem);
+  line-height: 1;
+}
+
+.text h2 {
+  margin-top: 2rem;
+  font: 400 1.75rem/1.2 "Bodoni Moda Variable", serif;
+}
+
+.wichtig {
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--linie);
+  background: var(--flaeche);
+}
