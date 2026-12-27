@@ -10,6 +10,7 @@ import { vorderasien } from "./vorderasien.ts";
 import { suedasien } from "./suedasien.ts";
 import { ostasien } from "./ostasien.ts";
 import { afrika } from "./afrika.ts";
+import { kalifornien } from "./kalifornien.ts";
 import { nordamerika } from "./nordamerika.ts";
 import { suedamerika } from "./suedamerika.ts";
 import { ozeanien } from "./ozeanien.ts";
@@ -58,7 +59,7 @@ export const wasserfarben = {
   braun: [0.13, 0.085, 0.04],
 } satisfies Record<string, Farbe>;
 
-export const bauplaene: Record<string, Bauplan> = { ...deutschland, ...europa, ...vorderasien, ...suedasien, ...ostasien, ...afrika, ...nordamerika, ...suedamerika, ...ozeanien, ...welt };
+export const bauplaene: Record<string, Bauplan> = { ...deutschland, ...europa, ...vorderasien, ...suedasien, ...ostasien, ...afrika, ...nordamerika, ...kalifornien, ...suedamerika, ...ozeanien, ...welt };
 
 /** Baut die Gebäude eines Plans und verbindet sie zu einer Form. */
 export function baueForm(plan: Bauplan): THREE.BufferGeometry {

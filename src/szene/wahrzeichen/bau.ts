@@ -29,6 +29,8 @@ export const schiefer = matt(0.07, 0.075, 0.085);
 export const glasblau = glas(0.05, 0.075, 0.1);
 
 type Punkt = [number, number, number];
+/** Punkt auf einem Berg: `u` läuft um ihn herum (0 bis 0.5 ist vorne), `v` von der Spitze bis zum Fuß. */
+export type Hang = (u: number, v: number) => Punkt;
 /** Hellste Farbe einer Wand. */
 const HELL = 0.5;
 type Dach = { form: "sattel" | "zelt" | "flach"; farben: Farbe[]; hoch?: number };
@@ -114,6 +116,11 @@ export class Bau {
     this.fuege(new THREE.SphereGeometry(r, 32, 20).scale(1, hoch, 1).translate(x, y, z), s);
   }
 
+  /** Grobe Kugel für Büsche. Sie braucht nur ein Fünfzehntel der Ecken von `kugel`. */
+  klumpen(r: number, x: number, y: number, z: number, s: Stoff, hoch = 1) {
+    this.fuege(new THREE.IcosahedronGeometry(r, 1).scale(1, hoch, 1).translate(x, y, z), s);
+  }
+
   /** Vierseitiges Dach oder Pyramide. `rest` ist der Anteil der Breite, der oben übrig bleibt. */
   pyramide(b: number, h: number, t: number, x: number, y: number, z: number, s: Stoff, rest = 0) {
     const g = new THREE.CylinderGeometry(Math.SQRT1_2 * rest, Math.SQRT1_2, h, 4).toNonIndexed().rotateY(Math.PI / 4).scale(b, 1, t);
@@ -168,13 +175,15 @@ export class Bau {
   }
 
   /** Berg mit rundem Grundriss. `form` gibt die Höhe von der Mitte (0) bis zum Rand (1). */
-  berg(x: number, z: number, rx: number, rz: number, h: number, form: (r: number) => number, farbe: (y: number) => Farbe) {
-    this.flaeche(72, 30, (u, v) => {
+  berg(x: number, z: number, rx: number, rz: number, h: number, form: (r: number) => number, farbe: (y: number) => Farbe): Hang {
+    const hang: Hang = (u, v) => {
       const w = u * Math.PI * 2;
       const rau = 1 + 0.1 * Math.sin(w * 3 + 1) + 0.07 * Math.sin(w * 7 + v * 5) + 0.035 * Math.sin(w * 17 + v * 11);
       const r = v * rau;
       return [x - Math.cos(w) * r * rx, h * form(v) * (1 + 0.05 * Math.sin(w * 9 + v * 14) * v), z + Math.sin(w) * r * rz];
-    }, { farbe, art: "matt" });
+    };
+    this.flaeche(72, 30, hang, { farbe, art: "matt" });
+    return hang;
   }
 
   /** Ein Haus der gewählten Art. Ohne `y` steht es auf dem Boden. */
