@@ -148,7 +148,9 @@ Die Seite gibt es auf Deutsch und Englisch. `src/sprache.ts` entscheidet einmal 
 
 Jeder Text steht in beiden Sprachen direkt an seiner Stelle: im Code als `t("Jetzt", "Now")`, in `index.html` als `data-en`. So sieht man beim Ändern sofort, dass es eine zweite Fassung gibt. Uhrzeiten und Zahlen formatiert der Browser passend zur Sprache (`Intl`). Im Programm selbst heißen Städte und Länder weiter deutsch, denn danach sind Dateien und Baupläne benannt. Erst bei der Anzeige übersetzt `src/namen.ts` sie. Die Liste dafür, `src/daten/englisch.ts`, lädt nur, wer sie braucht. Die Suche findet immer beide Namen.
 
-Die Wetterwarnungen übersetze ich nicht selbst: Der Deutsche Wetterdienst liefert eine englische Fassung mit. Beim Umschalten merkt sich der Browser die Wahl (`localStorage`) und lädt die Seite neu. Das ist einfacher und sicherer, als jeden Text im laufenden Betrieb auszutauschen. Datenschutz, Lizenzen und Impressum kommen ohne JavaScript aus und liegen deshalb als eigene Seiten unter `en/`.
+Die Wetterwarnungen übersetze ich nicht selbst: Der Deutsche Wetterdienst liefert eine englische Fassung mit. Beim Umschalten merkt sich der Browser die Wahl (`localStorage`, in `src/gemerkt.ts`) und lädt die Seite neu. Das ist einfacher und sicherer, als jeden Text im laufenden Betrieb auszutauschen. Datenschutz, Lizenzen und Impressum kommen ohne JavaScript aus und liegen deshalb als eigene Seiten unter `en/`.
+
+Die Daten sind immer in °C, Metern pro Sekunde und Millimetern gespeichert. `src/einheiten.ts` rechnet sie erst für die Anzeige um. °F, mph, Inch und Meilen gibt es von selbst nur, wenn Browsersprache und Zeitzone nach USA aussehen. Die Sprache allein reicht nicht, denn „en-US“ ist auf der ganzen Welt die Voreinstellung vieler Browser. Die Wetterwarnungen bleiben im Wortlaut und damit in km/h.
 
 ## Sicherheit
 

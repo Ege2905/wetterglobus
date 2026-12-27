@@ -7,6 +7,8 @@ import { ortsdatei, wetterorte, type Ortswetter, type Vorhersage, type Wetterort
 import { entfernung, holeStandort, naechster } from "./daten/standort.ts";
 import { leseVorhersagen, vorhersageAdresse } from "./daten/vorhersage.ts";
 import { STUNDE } from "./daten/zeit.ts";
+import { einheiten, grad, gradGenau, gradText, regen, strecke, tempo } from "./einheiten.ts";
+import { merke } from "./gemerkt.ts";
 import { datumUhrzeit, eine, ganz, ortszeit, stundeText as kartenzeit } from "./format.ts";
 import { Globusschilder } from "./globusschilder.ts";
 import { sonnenstand } from "./szene/rechnen.ts";
@@ -14,7 +16,7 @@ import type { Sonnenstand } from "./szene/bodenszene.ts";
 import type { Schicht } from "./szene/globus.ts";
 import { bildtext, gebietsname, ladeNamen, stadtname } from "./namen.ts";
 import { randlos } from "./randlos.ts";
-import { sprache, t, uebersetzeSeite, wechsleSprache, type Sprache } from "./sprache.ts";
+import { sprache, t, uebersetzeSeite } from "./sprache.ts";
 import { verbindeSuche } from "./stadtsuche.ts";
 import { Stundentabelle } from "./stundentabelle.ts";
 import { findeGebiet, type Gebiet } from "./szene/gebiete.ts";
@@ -74,7 +76,7 @@ function meldeFehler(text: string | null) {
 const diagramm = new Vorhersagebild(
   $("diagramm"),
   (i) =>
-    `${stundeText(zeitVon(i))}: ${mitEinheit(wert("temperatur", i), ganz, t(" Grad", " degrees"))}, ${t("Niederschlagswahrscheinlichkeit", "chance of precipitation")} ${mitEinheit(wert("chance", i), ganz, " %")}, ` +
+    `${stundeText(zeitVon(i))}: ${mitEinheit(wert("temperatur", i), (w) => ganz(grad(w)), t(" Grad", " degrees"))}, ${t("Niederschlagswahrscheinlichkeit", "chance of precipitation")} ${mitEinheit(wert("chance", i), ganz, " %")}, ` +
     `${t("UV-Index", "UV index")} ${mitEinheit(wert("uv", i), eine, "")}`,
   (neu, fest) => {
     vorschau = fest ? null : neu;
@@ -102,11 +104,11 @@ function zeige() {
   $("wann").classList.toggle("jetzt", !muster && i === jetzt);
   $("wann").textContent = muster ? t("Beispielansicht", "Sample view") : i === jetzt ? `${t("Jetzt", "Now")}, ${stundeText(zeit)}` : stundeText(zeit);
   if (!muster && (sprache === "en" || ort.zone !== "Europe/Berlin")) $("wann").textContent += t(" (Ortszeit)", " (local time)");
-  $("grad").textContent = muster ? muster.name : mitEinheit(wert("temperatur"), ganz, "°");
+  $("grad").textContent = muster ? muster.name : mitEinheit(wert("temperatur"), gradText, "");
   $("lagetext").textContent = muster ? `${t("Das ist nicht das Wetter", "This is not the weather")} ${inOrt(ort)}.` : codeText(wert("code") ?? -1);
   $("nebenwerte").textContent = muster
     ? ""
-    : `${t("Gefühlt", "Feels like")} ${mitEinheit(wert("gefuehlt"), ganz, "°")}, Wind ${mitEinheit(wert("wind"), (w) => ganz(w * 3.6), " km/h")}` +
+    : `${t("Gefühlt", "Feels like")} ${mitEinheit(wert("gefuehlt"), gradText, "")}, Wind ${mitEinheit(wert("wind"), tempo, "")}` +
       (wert("richtung") === null ? "" : ` ${t("aus", "from")} ${himmelsrichtung(wert("richtung")!)}`);
   $("bodenansicht").classList.toggle("bunt", !!welt?.boden.plan(bildVon(ort)).strasse);
   $("wahrzeichen").textContent = welt && !ort.bild ? `${t("Im Bild", "In the picture")}: ${imBild(ort.name)}` : "";
@@ -179,7 +181,7 @@ function setzeOrt(neu: Ortswetter) {
   if (neu.bild) {
     const nah = stadtname(neu.bild.name);
     $("hinweis").textContent =
-      (welt ? t(`Im Bild: ${nah}, ${neu.bild.km} km entfernt. `, `In the picture: ${nah}, ${neu.bild.km} km away. `) : "") +
+      (welt ? t(`Im Bild: ${nah}, ${strecke(neu.bild.km)} entfernt. `, `In the picture: ${nah}, ${strecke(neu.bild.km)} away. `) : "") +
       (neu.land === "Deutschland" ? t(`Amtliche Warnungen stehen nur bei den Städten, zum Beispiel ${nah}.`, `Official warnings are only shown for the cities, for example ${nah}.`) : "");
   }
   ({ stundeText, uhrzeit, wochentagKurz } = ortszeit(neu.zone));
@@ -302,11 +304,14 @@ const knopf = (id: string, name: string) => html("button", { type: "button", "da
 $("lagen").append(knopf("", t("Echtes Wetter", "Real weather")), ...lagen.map(({ id, name }) => knopf(id, name)));
 $("tageszeiten").append(knopf("", t("Echte Uhrzeit", "Real time")), ...tageszeiten.map(({ id, name }) => knopf(id, name)));
 
-for (const wahl of $("sprachen").querySelectorAll("button")) wahl.setAttribute("aria-pressed", String(wahl.lang === sprache));
-$("sprachen").addEventListener("click", (e) => {
-  const wahl = (e.target as Element).closest("button");
-  if (wahl) wechsleSprache(wahl.lang as Sprache);
-});
+for (const [platz, aktuell] of [["sprache", sprache], ["einheiten", einheiten]] as const) {
+  const wahl = $(`${platz}wahl`);
+  for (const k of wahl.querySelectorAll("button")) k.setAttribute("aria-pressed", String(k.dataset.id === aktuell));
+  wahl.addEventListener("click", (e) => {
+    const neu = (e.target as Element).closest("button")?.dataset.id;
+    if (neu && neu !== aktuell) merke(platz, neu);
+  });
+}
 
 const beiKnopf = (id: string, tu: (wahl: string) => void) =>
   $(id).addEventListener("click", (e) => {
@@ -370,7 +375,7 @@ function zeigeSchichten() {
   const skala = (titel: string, art: Schicht, links: string, rechts: string) =>
     html("div", {}, titel, html("i", { class: art }), html("div", { class: "enden" }, html("span", {}, links), html("span", {}, rechts)));
   $("legende").replaceChildren(
-    ...(an.has("temperatur") ? [skala(t("Temperatur", "Temperature"), "temperatur", "−40 °C", "40 °C")] : []),
+    ...(an.has("temperatur") ? [skala(t("Temperatur", "Temperature"), "temperatur", gradGenau(-40), gradGenau(40))] : []),
     ...(an.has("regen") ? [skala(t("Niederschlag", "Precipitation"), "regen", t("schwach", "light"), t("stark", "heavy"))] : []),
     ...(an.has("wind") ? [skala("Wind", "wind", t("schwach", "light"), t("Sturm", "storm"))] : []),
   );
@@ -486,10 +491,10 @@ function zeigePunkt(treffer: { laenge: number; breite: number; gebiet: Gebiet | 
   if (gebiet !== leuchtet) welt.globus!.markiere(gebiet);
   leuchtet = gebiet;
   const zeilen: [string, string][] = [
-    [t("Temperatur", "Temperature"), `${ganz(w.temperatur)} °C`],
-    ["Wind", `${ganz(w.windtempo * 3.6)} km/h ${t("aus", "from")} ${himmelsrichtung(w.windrichtung)}`],
+    [t("Temperatur", "Temperature"), gradGenau(w.temperatur)],
+    ["Wind", `${tempo(w.windtempo)} ${t("aus", "from")} ${himmelsrichtung(w.windrichtung)}`],
     [t("Wolken", "Clouds"), `${ganz(w.wolken * 100)} %`],
-    [t("Niederschlag", "Precipitation"), w.niederschlag < 0.05 ? t("keiner", "none") : `${eine(w.niederschlag)} mm ${t("pro Stunde", "per hour")}`],
+    [t("Niederschlag", "Precipitation"), w.niederschlag < 0.05 ? t("keiner", "none") : `${regen(w.niederschlag)} ${t("pro Stunde", "per hour")}`],
   ];
   const breite = `${ganz(Math.abs(treffer.breite))}° ${treffer.breite < 0 ? t("Süd", "south") : t("Nord", "north")}`;
   const laenge = `${ganz(Math.abs(treffer.laenge))}° ${treffer.laenge < 0 ? t("West", "west") : t("Ost", "east")}`;

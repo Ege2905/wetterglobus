@@ -1,5 +1,5 @@
 import type { Wetterort } from "./daten/orte.ts";
-import { ganz } from "./format.ts";
+import { gradText } from "./einheiten.ts";
 import { stadtname } from "./namen.ts";
 import type { Globus } from "./szene/globus.ts";
 import type { Weltkarte } from "./szene/weltkarte.ts";
@@ -62,7 +62,7 @@ export class Globusschilder {
     this.messe(this.staedte);
   }
 
-  private grad = (laenge: number, breite: number) => `${ganz(this.karte.wetterBei(laenge, breite).temperatur)}°`.replace("-", "−").replace("−0°", "0°");
+  private grad = (laenge: number, breite: number) => gradText(this.karte.wetterBei(laenge, breite).temperatur);
 
   private neu(laenge: number, breite: number, ort: Wetterort | null, element: HTMLElement): Schild {
     element.style.visibility = "hidden";
