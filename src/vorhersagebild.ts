@@ -3,6 +3,8 @@ import { stuecke, svg } from "./svg.ts";
 
 const LINKS = 34;
 const RECHTS = 6;
+/** Dieselbe Bedingung steht in wetter.css bei `.diagrammwahl`. */
+const KLEIN = "(max-width: 44rem)";
 
 type Reihe = { titel: string; klasse: string; werte: (number | null)[]; marken: number[]; text: (wert: number) => string; von: number; bis: number };
 export type Vorhersagewerte = Record<"temperatur" | "chance" | "uv", (number | null)[]>;
@@ -13,6 +15,9 @@ export class Vorhersagebild {
   private beschreibe: (zeile: number) => string;
   private zeiten: number[] = [];
   private reihen: Reihe[] = [];
+  /** Auf kleinen Bildschirmen ist nur ein Diagramm zu sehen, sonst alle drei. */
+  private gezeigt: Reihe[] = [];
+  private auswahl = 0;
   private breite = 0;
   private hoehe = 0;
   private jetzt = 0;
@@ -87,6 +92,12 @@ export class Vorhersagebild {
     this.zeichne();
   }
 
+  /** Welches Diagramm auf kleinen Bildschirmen zu sehen ist: 0 Temperatur, 1 Niederschlag, 2 UV-Index. */
+  zeigeDiagramm(nummer: number) {
+    this.auswahl = nummer;
+    this.zeichne();
+  }
+
   waehle(zeile: number) {
     this.aktiv = zeile;
     if (!this.zeiten.length) return;
@@ -99,7 +110,7 @@ export class Vorhersagebild {
     this.uhr.setAttribute("x", String(mitte));
     this.uhrfeld.setAttribute("x", String(mitte - halb));
     this.uhrfeld.setAttribute("width", String(2 * halb));
-    this.reihen.forEach(({ werte, text }, i) => {
+    this.gezeigt.forEach(({ werte, text }, i) => {
       const wert = werte[zeile];
       if (this.werttexte[i]) this.werttexte[i].textContent = wert === null ? "keine Angabe" : text(wert);
     });
@@ -112,13 +123,15 @@ export class Vorhersagebild {
     this.hoehe = innerHeight;
     const { zeiten, breite } = this;
     if (!zeiten.length || !breite) return;
-    const h = Math.round(Math.max(30, Math.min(60, innerHeight * 0.056)));
+    const klein = matchMedia(KLEIN).matches;
+    this.gezeigt = klein ? [this.reihen[this.auswahl]] : this.reihen;
+    const h = Math.round(Math.max(30, Math.min(60, innerHeight * (klein ? 0.085 : 0.056))));
     const [oben, abstand] = [51, 33];
-    const alle = this.reihen.length * (h + abstand) - abstand;
+    const alle = this.gezeigt.length * (h + abstand) - abstand;
     const bild = svg("svg", { width: breite, height: oben + alle + 24, "aria-hidden": "true" });
     const x = (zeile: number) => LINKS + ((zeile + 0.5) / zeiten.length) * this.innen;
 
-    this.werttexte = this.reihen.map(({ titel, klasse, werte, marken, von, bis }, nummer) => {
+    this.werttexte = this.gezeigt.map(({ titel, klasse, werte, marken, von, bis }, nummer) => {
       const start = oben + nummer * (h + abstand);
       const y = (wert: number) => start + h - ((wert - von) / (bis - von)) * h;
       const wert = svg("tspan", { class: "wert", dx: 8 });
@@ -134,11 +147,11 @@ export class Vorhersagebild {
         return { linie: `M${punkte.join("L")}`, flaeche: `M${x(a)} ${y(0)}L${punkte.join("L")}L${x(b)} ${y(0)}Z` };
       });
       // Eine Fläche gibt es nur, wo die 0 unten liegt. Bei Temperaturen wäre sie irreführend.
-      if (nummer > 0) bild.append(svg("path", { d: teile.map((t) => t.flaeche).join(""), class: `flaeche zart ${klasse}` }));
+      if (klasse !== "waerme") bild.append(svg("path", { d: teile.map((t) => t.flaeche).join(""), class: `flaeche zart ${klasse}` }));
       bild.append(
         svg("path", { d: teile.map((t) => t.linie).join(""), class: `linie ${klasse}` }),
       );
-      if (nummer === 2)
+      if (klasse === "sonne")
         bild.append(svg("text", { x: breite - RECHTS, y: y(3) - 5, class: "rechts" }, "Ab 3: Haut schützen"));
       return wert;
     });
@@ -151,7 +164,7 @@ export class Vorhersagebild {
       bild.append(svg("line", { x1: px, x2: px, y1: oben, y2: unten + 5, class: "gitter" }));
       if (nummer % jeder === 0 && breite - px > 44) bild.append(svg("text", { x: px + 4, y: unten + 18 }, this.tagname(zeiten[i])));
     }
-    this.felder = this.reihen.map((_, i) => oben + i * (h + abstand)).map((start) => [start - 4, start + h]);
+    this.felder = this.gezeigt.map((_, i) => oben + i * (h + abstand)).map((start) => [start - 4, start + h]);
     bild.append(this.zeiger, this.uhrfeld, this.uhr);
     this.huelle.replaceChildren(bild);
     this.waehle(this.begrenze(this.aktiv));
