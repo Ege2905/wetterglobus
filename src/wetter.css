@@ -528,6 +528,19 @@ svg .wert {
   margin-block: 0.2rem;
 }
 
+/* Die Farben stehen hier und nicht am Element, denn die Content Security Policy verbietet Stile im HTML. */
+.legende .temperatur {
+  background: linear-gradient(to right, #8a48c4, #2f78d8 25%, #4a586a 50%, #a37526 66%, #dc9022 81%, #c8382c);
+}
+
+.legende .regen {
+  background: linear-gradient(to right, #3fa0ee, #a15cf0);
+}
+
+.legende .wind {
+  background: linear-gradient(to right, #dff0ff44, #dff0ff 60%, #ffc46b);
+}
+
 .legende .enden {
   display: flex;
   justify-content: space-between;
