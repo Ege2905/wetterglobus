@@ -4,7 +4,7 @@ import { stuecke, svg } from "./svg.ts";
 const LINKS = 34;
 const RECHTS = 6;
 /** Dieselbe Bedingung steht in wetter.css bei `.diagrammwahl`. */
-const KLEIN = "(max-width: 44rem)";
+const KLEIN = "(max-width: 44rem), (max-height: 47rem)";
 
 type Reihe = { titel: string; klasse: string; werte: (number | null)[]; marken: number[]; text: (wert: number) => string; von: number; bis: number };
 export type Vorhersagewerte = Record<"temperatur" | "chance" | "uv", (number | null)[]>;
@@ -15,7 +15,7 @@ export class Vorhersagebild {
   private beschreibe: (zeile: number) => string;
   private zeiten: number[] = [];
   private reihen: Reihe[] = [];
-  /** Auf kleinen Bildschirmen ist nur ein Diagramm zu sehen, sonst alle drei. */
+  /** In kleinen Fenstern ist nur ein Diagramm zu sehen, sonst alle drei. */
   private gezeigt: Reihe[] = [];
   private auswahl = 0;
   private breite = 0;
@@ -92,7 +92,7 @@ export class Vorhersagebild {
     this.zeichne();
   }
 
-  /** Welches Diagramm auf kleinen Bildschirmen zu sehen ist: 0 Temperatur, 1 Niederschlag, 2 UV-Index. */
+  /** Welches Diagramm in kleinen Fenstern zu sehen ist: 0 Temperatur, 1 Niederschlag, 2 UV-Index. */
   zeigeDiagramm(nummer = this.auswahl) {
     this.auswahl = nummer;
     this.zeichne();
