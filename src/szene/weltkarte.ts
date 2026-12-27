@@ -1,3 +1,4 @@
+import { t } from "../sprache.ts";
 import { feature, mesh } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
 import { weltdatei, weltgrenzen, type Weltstand, type Weltverzeichnis } from "../daten/orte.ts";
@@ -186,5 +187,8 @@ async function bildpunkte(name: string): Promise<Bildpunkte> {
   return { breite: bild.width, hoehe: bild.height, daten: stift.getImageData(0, 0, bild.width, bild.height).data };
 }
 
-const HIMMELSRICHTUNGEN = ["Nord", "Nordost", "Ost", "Südost", "Süd", "Südwest", "West", "Nordwest"];
+const HIMMELSRICHTUNGEN = [
+  t("Nord", "the north"), t("Nordost", "the northeast"), t("Ost", "the east"), t("Südost", "the southeast"),
+  t("Süd", "the south"), t("Südwest", "the southwest"), t("West", "the west"), t("Nordwest", "the northwest"),
+];
 export const himmelsrichtung = (grad: number) => HIMMELSRICHTUNGEN[Math.round(grad / 45) % 8];

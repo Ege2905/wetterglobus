@@ -1,5 +1,6 @@
 import type { Wetterort } from "./daten/orte.ts";
 import { ganz } from "./format.ts";
+import { stadtname } from "./namen.ts";
 import type { Globus } from "./szene/globus.ts";
 import type { Weltkarte } from "./szene/weltkarte.ts";
 import { html } from "./svg.ts";
@@ -56,7 +57,7 @@ export class Globusschilder {
     this.karte = karte;
     this.staedte = schildfolge(orte).map((ort) => {
       const grad = html("b", {}, this.grad(ort.laenge, ort.breite));
-      return this.neu(ort.laenge, ort.breite, ort, html("span", { class: "stadt" }, html("i", {}), `${ort.name} `, grad));
+      return this.neu(ort.laenge, ort.breite, ort, html("span", { class: "stadt" }, html("i", {}), `${stadtname(ort.name)} `, grad));
     });
     this.messe(this.staedte);
   }

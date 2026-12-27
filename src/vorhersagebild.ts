@@ -1,4 +1,5 @@
 import { ganz } from "./format.ts";
+import { t } from "./sprache.ts";
 import { stuecke, svg } from "./svg.ts";
 
 const LINKS = 34;
@@ -37,7 +38,7 @@ export class Vorhersagebild {
     this.beschreibe = beschreibe;
     huelle.tabIndex = 0;
     huelle.setAttribute("role", "slider");
-    huelle.setAttribute("aria-label", "Stunde der Vorhersage");
+    huelle.setAttribute("aria-label", t("Stunde der Vorhersage", "Hour of the forecast"));
     huelle.setAttribute("aria-valuemin", "0");
     new ResizeObserver(() => {
       if (huelle.clientWidth !== this.breite || innerHeight !== this.hoehe) this.zeichne();
@@ -84,9 +85,9 @@ export class Vorhersagebild {
     const warm = Math.max(tief + 5, Math.ceil(Math.max(...grade) / 5) * 5);
     const mitNull = Math.min(-tief, warm) > (warm - tief) * 0.25;
     this.reihen = [
-      { titel: "Temperatur", klasse: "waerme", werte: temperatur, marken: mitNull ? [tief, 0, warm] : [tief, warm], text: (w) => `${ganz(w)}°`, von: tief, bis: warm },
-      { titel: "Niederschlagswahrscheinlichkeit", klasse: "wind", werte: chance, marken: [0, 50, 100], text: (w) => `${ganz(w)} %`, von: 0, bis: 100 },
-      { titel: "UV-Index", klasse: "sonne", werte: uv, marken: hoechster > 4 ? [0, 3, hoechster] : [0, 3], text: ganz, von: 0, bis: hoechster },
+      { titel: t("Temperatur", "Temperature"), klasse: "waerme", werte: temperatur, marken: mitNull ? [tief, 0, warm] : [tief, warm], text: (w) => `${ganz(w)}°`, von: tief, bis: warm },
+      { titel: t("Niederschlagswahrscheinlichkeit", "Chance of precipitation"), klasse: "wind", werte: chance, marken: [0, 50, 100], text: (w) => `${ganz(w)} %`, von: 0, bis: 100 },
+      { titel: t("UV-Index", "UV index"), klasse: "sonne", werte: uv, marken: hoechster > 4 ? [0, 3, hoechster] : [0, 3], text: ganz, von: 0, bis: hoechster },
     ];
     this.huelle.setAttribute("aria-valuemax", String(zeiten.length - 1));
     this.zeichne();
@@ -112,7 +113,7 @@ export class Vorhersagebild {
     this.uhrfeld.setAttribute("width", String(2 * halb));
     this.gezeigt.forEach(({ werte, text }, i) => {
       const wert = werte[zeile];
-      if (this.werttexte[i]) this.werttexte[i].textContent = wert === null ? "keine Angabe" : text(wert);
+      if (this.werttexte[i]) this.werttexte[i].textContent = wert === null ? t("keine Angabe", "no data") : text(wert);
     });
     this.huelle.setAttribute("aria-valuenow", String(zeile));
     this.huelle.setAttribute("aria-valuetext", this.beschreibe(zeile));
@@ -147,12 +148,12 @@ export class Vorhersagebild {
         return { linie: `M${punkte.join("L")}`, flaeche: `M${x(a)} ${y(0)}L${punkte.join("L")}L${x(b)} ${y(0)}Z` };
       });
       // Eine Fläche gibt es nur, wo die 0 unten liegt. Bei Temperaturen wäre sie irreführend.
-      if (klasse !== "waerme") bild.append(svg("path", { d: teile.map((t) => t.flaeche).join(""), class: `flaeche zart ${klasse}` }));
+      if (klasse !== "waerme") bild.append(svg("path", { d: teile.map((s) => s.flaeche).join(""), class: `flaeche zart ${klasse}` }));
       bild.append(
-        svg("path", { d: teile.map((t) => t.linie).join(""), class: `linie ${klasse}` }),
+        svg("path", { d: teile.map((s) => s.linie).join(""), class: `linie ${klasse}` }),
       );
       if (klasse === "sonne")
-        bild.append(svg("text", { x: breite - RECHTS, y: y(3) - 5, class: "rechts" }, "Ab 3: Haut schützen"));
+        bild.append(svg("text", { x: breite - RECHTS, y: y(3) - 5, class: "rechts" }, t("Ab 3: Haut schützen", "From 3: protect your skin")));
       return wert;
     });
 

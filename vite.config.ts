@@ -29,6 +29,9 @@ const lizenztexte: Plugin = {
 const anschrift = anschriftZeilen(process.env.IMPRESSUM_ANSCHRIFT);
 const impressum: Plugin = { name: "impressum", transformIndexHtml: (seite) => mitImpressum(seite, anschrift) };
 
+const seiten = ["index.html", "datenschutz/index.html", "lizenzen/index.html", "en/privacy/index.html", "en/licenses/index.html"];
+const impressumseiten = ["impressum/index.html", "en/legal-notice/index.html"];
+
 // Relative Pfade, damit die Seite auch in einem Unterordner läuft.
 export default defineConfig({
   base: "./",
@@ -36,7 +39,7 @@ export default defineConfig({
   build: {
     // Nichts als `data:` in die Dateien einbetten, denn das verbietet die Content Security Policy.
     assetsInlineLimit: 0,
-    rolldownOptions: { input: ["index.html", "datenschutz/index.html", "lizenzen/index.html", ...(anschrift ? ["impressum/index.html"] : [])] },
+    rolldownOptions: { input: [...seiten, ...(anschrift ? impressumseiten : [])] },
   },
   // `npm run preview` schickt dieselben Schutz-Header wie Vercel. So fällt ein Fehler schon vor dem Hochladen auf.
   preview: { headers: Object.fromEntries(schutz.map(({ key, value }) => [key, value])) },

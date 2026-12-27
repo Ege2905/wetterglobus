@@ -142,6 +142,14 @@ Davon speichert das Skript sechs Zeitpunkte im Abstand von drei Stunden, von kur
 - **Ländername:** Vom geklickten Punkt geht ein gedachter Strahl nach Osten. Kreuzt er die Grenze eines Landes ungerade oft, liegt der Punkt darin.
 - **Übergang:** Boden und Globus sind zwei getrennte Szenen. Gewechselt wird mitten in den Wolken, wenn alles weiß ist.
 
+## Zwei Sprachen
+
+Die Seite gibt es auf Deutsch und Englisch. `src/sprache.ts` entscheidet einmal beim Laden: Zuerst zählt die eigene Wahl aus dem Menü, dann die Liste der Sprachen, die der Browser meistens vom System übernimmt. Passt keine davon, ist die Seite englisch.
+
+Jeder Text steht in beiden Sprachen direkt an seiner Stelle: im Code als `t("Jetzt", "Now")`, in `index.html` als `data-en`. So sieht man beim Ändern sofort, dass es eine zweite Fassung gibt. Uhrzeiten und Zahlen formatiert der Browser passend zur Sprache (`Intl`). Im Programm selbst heißen Städte und Länder weiter deutsch, denn danach sind Dateien und Baupläne benannt. Erst bei der Anzeige übersetzt `src/namen.ts` sie. Die Liste dafür, `src/daten/englisch.ts`, lädt nur, wer sie braucht. Die Suche findet immer beide Namen.
+
+Die Wetterwarnungen übersetze ich nicht selbst: Der Deutsche Wetterdienst liefert eine englische Fassung mit. Beim Umschalten merkt sich der Browser die Wahl (`localStorage`) und lädt die Seite neu. Das ist einfacher und sicherer, als jeden Text im laufenden Betrieb auszutauschen. Datenschutz, Lizenzen und Impressum kommen ohne JavaScript aus und liegen deshalb als eigene Seiten unter `en/`.
+
 ## Sicherheit
 
 Die Seite hat keine Anmeldung, keine Datenbank, keine Formulare und keine Geheimnisse im Code. Was ein Angreifer nicht findet, kann er nicht stehlen. Geschützt werden deshalb vor allem diese Stellen:
@@ -159,7 +167,7 @@ Die Seite hat keine Anmeldung, keine Datenbank, keine Formulare und keine Geheim
 
 Die Adresse `info@glbes.com` ist kein eigenes Postfach. Im DNS der Domain steht, dass ImprovMX ihre Mails annimmt (MX), und der Dienst leitet sie weiter. Das ist kostenlos und braucht keinen eigenen Server. Die Domain verschickt selbst keine Mails, deshalb weist der DMARC-Eintrag gefälschte Absender ab.
 
-Welche Daten beim Besuch anfallen, steht unter `datenschutz/index.html`. Die Seite kommt ohne JavaScript aus. Ein Test vergleicht sie mit der Content Security Policy: Kommt ein neuer Dienst dazu, den der Browser fragen darf, muss er auch dort stehen.
+Welche Daten beim Besuch anfallen, steht unter `datenschutz/index.html` und auf Englisch unter `en/privacy/index.html`. Die Seite kommt ohne JavaScript aus. Ein Test vergleicht sie mit der Content Security Policy: Kommt ein neuer Dienst dazu, den der Browser fragen darf, muss er auch dort stehen.
 
 Das Impressum steht unter `impressum/index.html`, aber ohne Anschrift, denn der Code ist öffentlich und Git vergisst nichts. Die Anschrift liegt als Umgebungsvariable `IMPRESSUM_ANSCHRIFT` in den Einstellungen bei Vercel, zum Beispiel `Musterweg 1, 12345 Musterstadt`. Beim Bauen setzt `skripte/impressum.ts` sie ein. Fehlt sie, wie auf dem eigenen Rechner, entstehen weder die Seite noch die Links dorthin. Nach einer Änderung muss Vercel neu bauen. Öffentlich sichtbar ist die Anschrift auf der Seite trotzdem, Suchmaschinen werden nur gebeten, sie nicht aufzunehmen.
 

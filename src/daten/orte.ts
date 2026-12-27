@@ -57,8 +57,8 @@ export const vorhersagefelder = {
 
 export type Vorhersagefeld = keyof typeof vorhersagefelder;
 
-/** Amtliche Warnung des Deutschen Wetterdienstes, im Wortlaut übernommen. */
-export type Warnung = { titel: string; text: string; ereignis: string; code: number; von: number; bis: number };
+/** Amtliche Warnung des Deutschen Wetterdienstes, im Wortlaut übernommen. Die englische Fassung kommt auch von dort, kann aber fehlen. */
+export type Warnung = { titel: string; text: string; englisch?: { titel: string; text: string }; ereignis: string; code: number; von: number; bis: number };
 
 /** Inhalt der Datei einer Stadt. `beginn` ist die erste Stunde, danach folgt Stunde auf Stunde. */
 export type Vorhersage = { geholt: number; beginn: number; werte: Record<Vorhersagefeld, (number | null)[]>; warnungen: Warnung[] };

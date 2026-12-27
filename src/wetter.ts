@@ -7,12 +7,14 @@ import { ortsdatei, wetterorte, type Ortswetter, type Vorhersage, type Wetterort
 import { entfernung, holeStandort, naechster } from "./daten/standort.ts";
 import { leseVorhersagen, vorhersageAdresse } from "./daten/vorhersage.ts";
 import { STUNDE } from "./daten/zeit.ts";
-import { datumUhrzeit, eine, ganz, ortszeit, stundeText as deutscheZeit } from "./format.ts";
+import { datumUhrzeit, eine, ganz, ortszeit, stundeText as kartenzeit } from "./format.ts";
 import { Globusschilder } from "./globusschilder.ts";
 import { sonnenstand } from "./szene/rechnen.ts";
 import type { Sonnenstand } from "./szene/bodenszene.ts";
 import type { Schicht } from "./szene/globus.ts";
+import { bildtext, gebietsname, ladeNamen, stadtname } from "./namen.ts";
 import { randlos } from "./randlos.ts";
+import { sprache, t, uebersetzeSeite, wechsleSprache, type Sprache } from "./sprache.ts";
 import { verbindeSuche } from "./stadtsuche.ts";
 import { Stundentabelle } from "./stundentabelle.ts";
 import { findeGebiet, type Gebiet } from "./szene/gebiete.ts";
@@ -25,13 +27,15 @@ import { Vorhersagebild } from "./vorhersagebild.ts";
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const leinwand = $<HTMLCanvasElement>("landschaft");
 randlos();
+uebersetzeSeite();
+await ladeNamen();
 
 /** Sonnenstände zum Auswählen. So gewählt, dass die Sonne gut im Bild steht. */
 const tageszeiten = [
-  { id: "morgen", name: "Morgen", sonne: { hoehe: 7, richtung: -24 } },
-  { id: "mittag", name: "Mittag", sonne: { hoehe: 32, richtung: 28 } },
-  { id: "abend", name: "Abend", sonne: { hoehe: 2.5, richtung: 16 } },
-  { id: "nacht", name: "Nacht", sonne: { hoehe: -22, richtung: 60 } },
+  { id: "morgen", name: t("Morgen", "Morning"), sonne: { hoehe: 7, richtung: -24 } },
+  { id: "mittag", name: t("Mittag", "Midday"), sonne: { hoehe: 32, richtung: 28 } },
+  { id: "abend", name: t("Abend", "Evening"), sonne: { hoehe: 2.5, richtung: 16 } },
+  { id: "nacht", name: t("Nacht", "Night"), sonne: { hoehe: -22, richtung: 60 } },
 ] as const satisfies { id: string; name: string; sonne: Sonnenstand }[];
 type Tageszeit = (typeof tageszeiten)[number]["id"];
 
@@ -50,8 +54,9 @@ let tageszeit: Tageszeit | null = null;
 
 /** Name der Stadt, deren Landschaft zu sehen ist. */
 const bildVon = (o: Ziel) => o.bild?.name ?? o.name;
-const inOrt = (o: Ziel) => (o.bild ? "an deinem Standort" : `in ${o.name}`);
-const fuerOrt = (o: Ziel) => (o.bild ? "für deinen Standort" : `für ${o.name}`);
+const inOrt = (o: Ziel) => (o.bild ? t("an deinem Standort", "at your location") : `in ${stadtname(o.name)}`);
+const fuerOrt = (o: Ziel) => (o.bild ? t("für deinen Standort", "for your location") : `${t("für", "for")} ${stadtname(o.name)}`);
+const imBild = (stadt: string) => bildtext(stadt, welt!.boden.plan(stadt).bild);
 
 const zeile = () => vorschau ?? gewaehlt;
 const zeitVon = (i: number) => ort!.beginn + i * STUNDE;
@@ -69,8 +74,8 @@ function meldeFehler(text: string | null) {
 const diagramm = new Vorhersagebild(
   $("diagramm"),
   (i) =>
-    `${stundeText(zeitVon(i))}: ${mitEinheit(wert("temperatur", i), ganz, " Grad")}, Niederschlagswahrscheinlichkeit ${mitEinheit(wert("chance", i), ganz, " %")}, ` +
-    `UV-Index ${mitEinheit(wert("uv", i), eine, "")}`,
+    `${stundeText(zeitVon(i))}: ${mitEinheit(wert("temperatur", i), ganz, t(" Grad", " degrees"))}, ${t("Niederschlagswahrscheinlichkeit", "chance of precipitation")} ${mitEinheit(wert("chance", i), ganz, " %")}, ` +
+    `${t("UV-Index", "UV index")} ${mitEinheit(wert("uv", i), eine, "")}`,
   (neu, fest) => {
     vorschau = fest ? null : neu;
     if (fest && neu !== null) gewaehlt = neu;
@@ -95,18 +100,18 @@ function zeige() {
   welt?.zeige(muster ? vorlagen[muster.id] : szeneAus(ort, zeit, i), sonne);
 
   $("wann").classList.toggle("jetzt", !muster && i === jetzt);
-  $("wann").textContent = muster ? "Beispielansicht" : i === jetzt ? `Jetzt, ${stundeText(zeit)}` : stundeText(zeit);
-  if (!muster && ort.zone !== "Europe/Berlin") $("wann").textContent += " (Ortszeit)";
+  $("wann").textContent = muster ? t("Beispielansicht", "Sample view") : i === jetzt ? `${t("Jetzt", "Now")}, ${stundeText(zeit)}` : stundeText(zeit);
+  if (!muster && (sprache === "en" || ort.zone !== "Europe/Berlin")) $("wann").textContent += t(" (Ortszeit)", " (local time)");
   $("grad").textContent = muster ? muster.name : mitEinheit(wert("temperatur"), ganz, "°");
-  $("lagetext").textContent = muster ? `Das ist nicht das Wetter ${inOrt(ort)}.` : codeText(wert("code") ?? -1);
+  $("lagetext").textContent = muster ? `${t("Das ist nicht das Wetter", "This is not the weather")} ${inOrt(ort)}.` : codeText(wert("code") ?? -1);
   $("nebenwerte").textContent = muster
     ? ""
-    : `Gefühlt ${mitEinheit(wert("gefuehlt"), ganz, "°")}, Wind ${mitEinheit(wert("wind"), (w) => ganz(w * 3.6), " km/h")}` +
-      (wert("richtung") === null ? "" : ` aus ${himmelsrichtung(wert("richtung")!)}`);
+    : `${t("Gefühlt", "Feels like")} ${mitEinheit(wert("gefuehlt"), ganz, "°")}, Wind ${mitEinheit(wert("wind"), (w) => ganz(w * 3.6), " km/h")}` +
+      (wert("richtung") === null ? "" : ` ${t("aus", "from")} ${himmelsrichtung(wert("richtung")!)}`);
   $("bodenansicht").classList.toggle("bunt", !!welt?.boden.plan(bildVon(ort)).strasse);
-  $("wahrzeichen").textContent = welt && !ort.bild ? `Im Bild: ${welt.boden.plan(ort.name).bild}` : "";
+  $("wahrzeichen").textContent = welt && !ort.bild ? `${t("Im Bild", "In the picture")}: ${imBild(ort.name)}` : "";
   $("echt").hidden = !muster && i === jetzt && !tageszeit;
-  $("echt").textContent = muster || tageszeit ? "Echtes Wetter zeigen" : "Zurück zu jetzt";
+  $("echt").textContent = muster || tageszeit ? t("Echtes Wetter zeigen", "Show real weather") : t("Zurück zu jetzt", "Back to now");
   // Beim Überfahren mit der Maus soll der Knopf nicht das Bild verschieben.
   $("echt").style.visibility = vorschau !== null && !muster && !tageszeit && gewaehlt === jetzt ? "hidden" : "";
   zeigeWarnungen(muster ? null : zeit);
@@ -119,7 +124,7 @@ function zeige() {
 }
 
 let warnstand = "";
-/** Warnungen stehen im Wortlaut des Wetterdienstes da. Rot sind die, die zur gezeigten Stunde gelten. */
+/** Warnungen stehen im Wortlaut des Wetterdienstes da, auf Englisch in dessen eigener Übersetzung. Rot sind die, die zur gezeigten Stunde gelten. */
 function zeigeWarnungen(zeit: number | null) {
   const liste = zeit === null ? [] : ort!.warnungen.filter((w) => w.bis > zeit).sort((a, b) => a.von - b.von);
   const stand = `${ort!.name}|${liste.map((w) => `${w.titel}${w.von}${w.von <= zeit!}`).join("|")}`;
@@ -128,12 +133,13 @@ function zeigeWarnungen(zeit: number | null) {
   $("warnungen").replaceChildren(
     ...liste.map((w) => {
       const gilt = w.von <= zeit!;
+      const { titel, text } = (sprache === "en" && w.englisch) || w;
       return html(
         "details",
         gilt ? { class: "gilt" } : {},
-        html("summary", {}, gilt ? w.titel : `${w.titel}, ab ${stundeText(w.von)}`),
-        html("p", {}, w.text),
-        html("p", {}, `Gültig von ${stundeText(w.von)} bis ${stundeText(w.bis)}. Quelle: Deutscher Wetterdienst, abgerufen am ${datumUhrzeit(ort!.warnungenVon)}.`),
+        html("summary", {}, gilt ? titel : `${titel}, ${t("ab", "from")} ${stundeText(w.von)}`),
+        html("p", {}, text),
+        html("p", {}, `${t("Gültig von", "Valid from")} ${stundeText(w.von)} ${t("bis", "to")} ${stundeText(w.bis)}. ${t("Quelle: Deutscher Wetterdienst, abgerufen am", "Source: Deutscher Wetterdienst, retrieved on")} ${datumUhrzeit(ort!.warnungenVon)}.`),
       );
     }),
   );
@@ -144,8 +150,8 @@ const zuAlt = (zeit: number) => Date.now() / 1000 - zeit > 10 * STUNDE;
 
 /** Was an den gezeigten Daten zu alt ist, oder `null`. */
 function altersmeldung(o: Ortswetter): string | null {
-  if (zuAlt(o.geholt)) return `Die Vorhersage ist veraltet, sie stammt vom ${datumUhrzeit(o.geholt)}. Warnungen können fehlen.`;
-  if (o.land === "Deutschland" && !o.bild && zuAlt(o.warnungenVon)) return "Die amtlichen Warnungen sind gerade nicht aktuell. Es können welche fehlen.";
+  if (zuAlt(o.geholt)) return t(`Die Vorhersage ist veraltet, sie stammt vom ${datumUhrzeit(o.geholt)}. Warnungen können fehlen.`, `The forecast is out of date, it is from ${datumUhrzeit(o.geholt)}. Warnings may be missing.`);
+  if (o.land === "Deutschland" && !o.bild && zuAlt(o.warnungenVon)) return t("Die amtlichen Warnungen sind gerade nicht aktuell. Es können welche fehlen.", "The official warnings are not up to date right now. Some may be missing.");
   return null;
 }
 
@@ -158,18 +164,26 @@ function setzeOrt(neu: Ortswetter) {
   jetzt = nummer(Date.now() / 1000);
   gewaehlt = bisher === null ? jetzt : nummer(bisher);
   vorschau = null;
-  const amtlich = neu.bild ? "gibt es hier nur für die Städte" : neu.land !== "Deutschland" ? "gibt es hier nur für Deutschland" : neu.warnungenVon ? `abgerufen am ${datumUhrzeit(neu.warnungenVon)}` : "konnten nicht geladen werden";
-  $("stand").textContent = `Vorhersage ${fuerOrt(neu)} abgerufen am ${datumUhrzeit(neu.geholt)}. Amtliche Warnungen: ${amtlich}.`;
+  const amtlich = neu.bild
+    ? t("gibt es hier nur für die Städte", "only available for the cities")
+    : neu.land !== "Deutschland"
+      ? t("gibt es hier nur für Deutschland", "only available for Germany")
+      : neu.warnungenVon
+        ? `${t("abgerufen am", "retrieved on")} ${datumUhrzeit(neu.warnungenVon)}`
+        : t("konnten nicht geladen werden", "could not be loaded");
+  $("stand").textContent = `${t("Vorhersage", "Forecast")} ${fuerOrt(neu)} ${t("abgerufen am", "retrieved on")} ${datumUhrzeit(neu.geholt)}. ${t("Amtliche Warnungen", "Official warnings")}: ${amtlich}.`;
   const zuMelden = altersmeldung(neu);
   if (zuMelden) meldeFehler(zuMelden);
-  $("ortsname").textContent = neu.name;
+  $("ortsname").textContent = stadtname(neu.name);
   $("hinweis").hidden = !neu.bild;
-  if (neu.bild)
+  if (neu.bild) {
+    const nah = stadtname(neu.bild.name);
     $("hinweis").textContent =
-      (welt ? `Im Bild: ${neu.bild.name}, ${neu.bild.km} km entfernt. ` : "") +
-      (neu.land === "Deutschland" ? `Amtliche Warnungen stehen nur bei den Städten, zum Beispiel ${neu.bild.name}.` : "");
+      (welt ? t(`Im Bild: ${nah}, ${neu.bild.km} km entfernt. `, `In the picture: ${nah}, ${neu.bild.km} km away. `) : "") +
+      (neu.land === "Deutschland" ? t(`Amtliche Warnungen stehen nur bei den Städten, zum Beispiel ${nah}.`, `Official warnings are only shown for the cities, for example ${nah}.`) : "");
+  }
   ({ stundeText, uhrzeit, wochentagKurz } = ortszeit(neu.zone));
-  diagramm.setze(stunden, jetzt, neu.werte, wochentagKurz, (zeit) => `${wochentagKurz(zeit).split(",")[0]}, ${uhrzeit(zeit)} Uhr`);
+  diagramm.setze(stunden, jetzt, neu.werte, wochentagKurz, (zeit) => `${wochentagKurz(zeit).split(",")[0]}, ${uhrzeit(zeit)}${t(" Uhr", "")}`);
   tabelle.setze(
     stunden.map((zeit, i) => ({
       zeit,
@@ -253,7 +267,7 @@ async function waehleOrt(ziel: Ziel): Promise<boolean> {
     console.error(fehler);
     if (verlangt === ziel.name) {
       verlangt = "";
-      meldeFehler(`Die Vorhersage ${fuerOrt(ziel)} konnte nicht geladen werden. Bitte versuche es noch einmal.`);
+      meldeFehler(t(`Die Vorhersage ${fuerOrt(ziel)} konnte nicht geladen werden. Bitte versuche es noch einmal.`, `The forecast ${fuerOrt(ziel)} could not be loaded. Please try again.`));
     }
     return false;
   }
@@ -285,8 +299,14 @@ addEventListener("keydown", (e) => {
 });
 
 const knopf = (id: string, name: string) => html("button", { type: "button", "data-id": id, "aria-pressed": "false" }, name);
-$("lagen").append(knopf("", "Echtes Wetter"), ...lagen.map(({ id, name }) => knopf(id, name)));
-$("tageszeiten").append(knopf("", "Echte Uhrzeit"), ...tageszeiten.map(({ id, name }) => knopf(id, name)));
+$("lagen").append(knopf("", t("Echtes Wetter", "Real weather")), ...lagen.map(({ id, name }) => knopf(id, name)));
+$("tageszeiten").append(knopf("", t("Echte Uhrzeit", "Real time")), ...tageszeiten.map(({ id, name }) => knopf(id, name)));
+
+for (const wahl of $("sprachen").querySelectorAll("button")) wahl.setAttribute("aria-pressed", String(wahl.lang === sprache));
+$("sprachen").addEventListener("click", (e) => {
+  const wahl = (e.target as Element).closest("button");
+  if (wahl) wechsleSprache(wahl.lang as Sprache);
+});
 
 const beiKnopf = (id: string, tu: (wahl: string) => void) =>
   $(id).addEventListener("click", (e) => {
@@ -317,7 +337,7 @@ let selbstGewaehlt = false;
 function klappeDiagramme(zu: boolean) {
   $("vorhersage").classList.toggle("zu", zu);
   $("klappe").setAttribute("aria-expanded", String(!zu));
-  $("klappe").title = zu ? "Diagramme zeigen" : "Diagramme ausblenden";
+  $("klappe").title = zu ? t("Diagramme zeigen", "Show charts") : t("Diagramme ausblenden", "Hide charts");
   if (!zu) diagramm.zeigeDiagramm();
 }
 klappeDiagramme(schmal.matches);
@@ -330,10 +350,10 @@ $("klappe").addEventListener("click", () => {
 // ---- Globus ----
 
 const schichten: { id: Schicht; name: string }[] = [
-  { id: "wolken", name: "Wolken" },
+  { id: "wolken", name: t("Wolken", "Clouds") },
   { id: "wind", name: "Wind" },
-  { id: "regen", name: "Niederschlag" },
-  { id: "temperatur", name: "Temperatur" },
+  { id: "regen", name: t("Niederschlag", "Precipitation") },
+  { id: "temperatur", name: t("Temperatur", "Temperature") },
 ];
 const an = new Set<Schicht>(["wolken", "wind", "regen"]);
 $("schichten").append(...schichten.map(({ id, name }) => knopf(id, name)));
@@ -350,9 +370,9 @@ function zeigeSchichten() {
   const skala = (titel: string, art: Schicht, links: string, rechts: string) =>
     html("div", {}, titel, html("i", { class: art }), html("div", { class: "enden" }, html("span", {}, links), html("span", {}, rechts)));
   $("legende").replaceChildren(
-    ...(an.has("temperatur") ? [skala("Temperatur", "temperatur", "−40 °C", "40 °C")] : []),
-    ...(an.has("regen") ? [skala("Niederschlag", "regen", "schwach", "stark")] : []),
-    ...(an.has("wind") ? [skala("Wind", "wind", "schwach", "Sturm")] : []),
+    ...(an.has("temperatur") ? [skala(t("Temperatur", "Temperature"), "temperatur", "−40 °C", "40 °C")] : []),
+    ...(an.has("regen") ? [skala(t("Niederschlag", "Precipitation"), "regen", t("schwach", "light"), t("stark", "heavy"))] : []),
+    ...(an.has("wind") ? [skala("Wind", "wind", t("schwach", "light"), t("Sturm", "storm"))] : []),
   );
 }
 beiKnopf("schichten", (wahl) => {
@@ -395,7 +415,7 @@ let leuchtet: Gebiet | null = null;
 verbindeSuche<Wetterort>($<HTMLInputElement>("suche"), $("treffer"), {
   orte: () => wetterorte,
   land: () => (amBoden ? ort?.land : landAmPunkt),
-  bild: (name) => welt?.boden.plan(name).bild ?? "",
+  bild: (name) => (welt ? imBild(name) : ""),
   waehle: (ziel) => {
     oeffneSuche(false);
     geheZu(ziel);
@@ -421,7 +441,7 @@ $("standort").addEventListener("click", async () => {
     meldeFehler(null);
     geheZu({
       ...punkt,
-      name: "Dein Standort",
+      name: t("Dein Standort", "Your location"),
       land: land || stadt.land,
       zone: Intl.DateTimeFormat().resolvedOptions().timeZone || stadt.zone,
       bild: { name: stadt.name, km: Math.round(entfernung(punkt, stadt)) },
@@ -430,8 +450,8 @@ $("standort").addEventListener("click", async () => {
     const verboten = (fehler as GeolocationPositionError).code === 1;
     meldeFehler(
       verboten
-        ? "Dein Standort ist nicht freigegeben. Erlaube ihn in deinem Browser oder suche eine Stadt in deiner Nähe."
-        : "Dein Standort ließ sich nicht bestimmen. Versuche es noch einmal oder suche eine Stadt in deiner Nähe.",
+        ? t("Dein Standort ist nicht freigegeben. Erlaube ihn in deinem Browser oder suche eine Stadt in deiner Nähe.", "Access to your location is not allowed. Allow it in your browser or search for a city near you.")
+        : t("Dein Standort ließ sich nicht bestimmen. Versuche es noch einmal oder suche eine Stadt in deiner Nähe.", "Your location could not be determined. Try again or search for a city near you."),
     );
   } finally {
     knopf.ariaBusy = null;
@@ -466,25 +486,25 @@ function zeigePunkt(treffer: { laenge: number; breite: number; gebiet: Gebiet | 
   if (gebiet !== leuchtet) welt.globus!.markiere(gebiet);
   leuchtet = gebiet;
   const zeilen: [string, string][] = [
-    ["Temperatur", `${ganz(w.temperatur)} °C`],
-    ["Wind", `${ganz(w.windtempo * 3.6)} km/h aus ${himmelsrichtung(w.windrichtung)}`],
-    ["Wolken", `${ganz(w.wolken * 100)} %`],
-    ["Niederschlag", w.niederschlag < 0.05 ? "keiner" : `${eine(w.niederschlag)} mm pro Stunde`],
+    [t("Temperatur", "Temperature"), `${ganz(w.temperatur)} °C`],
+    ["Wind", `${ganz(w.windtempo * 3.6)} km/h ${t("aus", "from")} ${himmelsrichtung(w.windrichtung)}`],
+    [t("Wolken", "Clouds"), `${ganz(w.wolken * 100)} %`],
+    [t("Niederschlag", "Precipitation"), w.niederschlag < 0.05 ? t("keiner", "none") : `${eine(w.niederschlag)} mm ${t("pro Stunde", "per hour")}`],
   ];
-  const breite = `${ganz(Math.abs(treffer.breite))}° ${treffer.breite < 0 ? "Süd" : "Nord"}`;
-  const laenge = `${ganz(Math.abs(treffer.laenge))}° ${treffer.laenge < 0 ? "West" : "Ost"}`;
+  const breite = `${ganz(Math.abs(treffer.breite))}° ${treffer.breite < 0 ? t("Süd", "south") : t("Nord", "north")}`;
+  const laenge = `${ganz(Math.abs(treffer.laenge))}° ${treffer.laenge < 0 ? t("West", "west") : t("Ost", "east")}`;
   landAmPunkt = gebiet?.land;
   $("punkt").replaceChildren(
-    html("h3", {}, gebiet?.name ?? "Offenes Meer"),
-    html("p", { class: "leise" }, imGebiet ? "Durchschnitt im ganzen Gebiet" : `${breite}, ${laenge}`),
+    html("h3", {}, gebiet ? gebietsname(gebiet) : t("Offenes Meer", "Open sea")),
+    html("p", { class: "leise" }, imGebiet ? t("Durchschnitt im ganzen Gebiet", "Average across the whole area") : `${breite}, ${laenge}`),
     html("dl", {}, ...zeilen.flatMap(([name, text]) => [html("dt", {}, name), html("dd", {}, text)])),
   );
 }
 
 function zeigeKartenstand() {
   const { zeit, lauf } = welt!.karte!.stand;
-  $("globuszeit").textContent = `Berechnetes Wetter für ${deutscheZeit(zeit)}`;
-  $("gfsstand").textContent = `, Lauf vom ${datumUhrzeit(lauf)}`;
+  $("globuszeit").textContent = t(`Berechnetes Wetter für ${kartenzeit(zeit)}`, `Calculated weather for ${kartenzeit(zeit)} (your time)`);
+  $("gfsstand").textContent = `${t(", Lauf vom", ", run from")} ${datumUhrzeit(lauf)}`;
 }
 
 let kartePruefen = false;
@@ -532,8 +552,8 @@ function zeigeAnsicht(ansicht: "boden" | "globus" | null) {
   leinwand.setAttribute(
     "aria-label",
     ansicht === "boden"
-      ? "Landschaft im gewählten Wetter. Pfeiltasten zum Umsehen, Minus zum Globus."
-      : "Globus mit Wetter. Pfeiltasten zum Drehen, Plus und Minus zum Zoomen, Enter für den Punkt in der Mitte.",
+      ? t("Landschaft im gewählten Wetter. Pfeiltasten zum Umsehen, Minus zum Globus.", "Landscape in the selected weather. Arrow keys to look around, minus for the globe.")
+      : t("Globus mit Wetter. Pfeiltasten zum Drehen, Plus und Minus zum Zoomen, Enter für den Punkt in der Mitte.", "Globe with weather. Arrow keys to turn, plus and minus to zoom, Enter for the point in the centre."),
   );
   if (ansicht === "globus" && welt?.karte) {
     zeigeKartenstand();
@@ -636,7 +656,7 @@ async function ladeWelt() {
     welt.beiWechsel = zeigeAnsicht;
     welt.beiFehler = (fehler) => {
       console.error(fehler);
-      meldeFehler("Der Globus konnte nicht geladen werden.");
+      meldeFehler(t("Der Globus konnte nicht geladen werden.", "The globe could not be loaded."));
     };
     leinwand.addEventListener("webglcontextlost", ohneBild);
     const messe = () => {
@@ -669,7 +689,7 @@ function ohneBild() {
   zeigeAnsicht("boden");
   $("flug").hidden = true;
   $("burger").hidden = false;
-  meldeFehler("Dieses Gerät kann die 3D-Landschaft nicht zeichnen. Die Vorhersage funktioniert trotzdem.");
+  meldeFehler(t("Dieses Gerät kann die 3D-Landschaft nicht zeichnen. Die Vorhersage funktioniert trotzdem.", "This device cannot draw the 3D landscape. The forecast still works."));
 }
 
 async function starte() {

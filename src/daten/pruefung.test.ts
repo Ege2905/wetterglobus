@@ -18,6 +18,12 @@ describe("Prüfung fremder Daten", () => {
     expect(() => leseWarnungen({ fehler: true }, 1000)).toThrow("Format");
   });
 
+  it("übernimmt die englische Warnung nur, wenn sie vollständig ist", () => {
+    const lies = (alarm: object) => leseWarnungen({ alerts: [{ headline_de: "Frost", description_de: "Es friert.", ...alarm }] }, 1000)[0].englisch;
+    expect(lies({ headline_en: "FROST", description_en: "There is frost." })).toEqual({ titel: "FROST", text: "There is frost." });
+    expect(lies({ headline_en: "FROST", description_en: null })).toBeUndefined();
+  });
+
   it("weist kaputte Weltkarten zurück", () => {
     const karte = (aendere: (werte: Float32Array) => void, breite = 720) => {
       const werte = new Float32Array(breite * 361).map((_, i) => 250 + (i % 50));
