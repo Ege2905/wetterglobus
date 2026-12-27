@@ -7,6 +7,7 @@ import { crc32, deflateSync } from "node:zlib";
 import { leseGrib, type Karte } from "../src/daten/grib.ts";
 import { ortsdatei, weltdatei, weltgrenzen, wetterorte, type Vorhersage, type Weltverzeichnis, type Wetterort } from "../src/daten/orte.ts";
 import { leseWarnungen, pruefeKarte } from "../src/daten/pruefung.ts";
+import { baueUeberblick } from "../src/daten/ueberblick.ts";
 import { leseVorhersagen, vorhersageAdresse } from "../src/daten/vorhersage.ts";
 import { STUNDE } from "../src/daten/zeit.ts";
 import { hole, holeJson } from "./abruf.ts";
@@ -37,6 +38,7 @@ async function holeOrte() {
   await rm(new URL("orte/", ORDNER), { recursive: true, force: true });
   await mkdir(new URL("orte/", ORDNER), { recursive: true });
   await Promise.all(alle.map((v, i) => writeFile(new URL(ortsdatei(wetterorte[i].name), ORDNER), JSON.stringify(v) + "\n")));
+  await writeFile(new URL("ueberblick.json", ORDNER), JSON.stringify(baueUeberblick(wetterorte, alle)) + "\n");
   console.log(`Vorhersage: ${alle.length} Orte, ${alle.reduce((n, v) => n + v.warnungen.length, 0)} Warnungen`);
 }
 
