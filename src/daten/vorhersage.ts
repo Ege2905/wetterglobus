@@ -1,4 +1,5 @@
 import { vorhersagefelder, type Ort, type Vorhersage, type Vorhersagefeld } from "./orte.ts";
+import { pruefeWerte } from "./pruefung.ts";
 import { STUNDE } from "./zeit.ts";
 
 /** Adresse der Vorhersage bei Open-Meteo. Das Skript fragt viele Orte auf einmal ab, die Seite nur einen. */
@@ -22,12 +23,12 @@ export function leseVorhersagen(antwort: unknown, orte: Ort[]): Pick<Vorhersage,
   return orte.map((ort, i) => {
     const stunden = liste[i]?.hourly;
     const zeit = stunden?.time as number[] | undefined;
-    if (!stunden || !zeit?.length || zeit.some((z, k) => z !== zeit[0] + k * STUNDE)) throw new Error(`Open-Meteo: Stunden fehlen für ${ort.name}`);
+    if (!stunden || !zeit?.length || zeit.length > 200 || zeit.some((z, k) => z !== zeit[0] + k * STUNDE)) throw new Error(`Open-Meteo: Stunden fehlen für ${ort.name}`);
     const felder = Object.entries(vorhersagefelder) as [Vorhersagefeld, string][];
     const werte = Object.fromEntries(
       felder.map(([feld, name]) => {
         if (stunden[name]?.length !== zeit.length) throw new Error(`Open-Meteo: ${name} fehlt für ${ort.name}`);
-        return [feld, stunden[name]];
+        return [feld, pruefeWerte(feld, stunden[name], ort.name)];
       }),
     ) as Vorhersage["werte"];
     return { beginn: zeit[0], werte };
