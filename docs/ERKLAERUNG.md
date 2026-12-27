@@ -173,6 +173,14 @@ Welche Daten beim Besuch anfallen, steht unter `datenschutz/index.html` und auf 
 
 Das Impressum steht unter `impressum/index.html`, aber ohne Anschrift, denn der Code ist öffentlich und Git vergisst nichts. Die Anschrift liegt als Umgebungsvariable `IMPRESSUM_ANSCHRIFT` in den Einstellungen bei Vercel, zum Beispiel `Musterweg 1, 12345 Musterstadt`. Beim Bauen setzt `skripte/impressum.ts` sie ein. Fehlt sie, wie auf dem eigenen Rechner, entstehen weder die Seite noch die Links dorthin. Nach einer Änderung muss Vercel neu bauen. Öffentlich sichtbar ist die Anschrift auf der Seite trotzdem, Suchmaschinen werden nur gebeten, sie nicht aufzunehmen.
 
+## Besuche zählen
+
+Vercel Web Analytics zeigt, wie viele Menschen die Seite öffnen, woher sie kommen und mit welchem Gerät. `src/besuche.ts` startet die Zählung, aber nur auf `www.glbes.com`. So zählen Tests auf dem eigenen Rechner nicht mit.
+
+- **Kostenlos:** Im Hobby-Tarif sind 50.000 Aufrufe im Monat enthalten. Sind es mehr, pausiert die Zählung, und es kostet trotzdem nichts.
+- **Sparsam:** Es gibt keine Cookies. Bittet der Browser mit „Do Not Track“ oder „Global Privacy Control“ um Ruhe, wird das Skript gar nicht geladen. Alles hinter `?` und `#` wird vorher entfernt.
+- **Sicher:** Das Skript kommt von der eigenen Adresse. Die Content Security Policy musste dafür nicht gelockert werden.
+
 ## Arbeiten mit Branches
 
 `main` ist immer die Version, die online ist. Direkt darauf wird nicht gearbeitet:
