@@ -55,9 +55,13 @@
         <h2 id="zeitentitel" data-en="Time of day">Tageszeit</h2>
         <div id="tageszeiten" class="lagen" role="group" aria-labelledby="zeitentitel"></div>
       </div>
-      <div id="sprachewahl" class="schichten umschalter" role="group" aria-label="Sprache" data-en-aria-label="Language">
-        <button type="button" lang="de" data-id="de" aria-pressed="true">Deutsch</button>
-        <button type="button" lang="en" data-id="en" aria-pressed="false">English</button>
+      <div id="sprachwahl" class="sprachwahl">
+        <button type="button" id="sprachknopf" aria-expanded="false" aria-controls="sprachliste">
+          <span class="unsichtbar" data-en="Language">Sprache</span>
+          <span id="sprachname"></span>
+          <svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2 4 4 4 4-4" /></svg>
+        </button>
+        <div id="sprachliste" class="sprachliste" role="group" aria-label="Sprache" data-en-aria-label="Language" hidden></div>
       </div>
       <div id="einheitenwahl" class="schichten umschalter" role="group" aria-label="Einheiten" data-en-aria-label="Units">
         <button type="button" data-id="metrisch" aria-pressed="true">°C, km/h</button>

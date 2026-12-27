@@ -20,19 +20,20 @@ export const istGlatt = (w: Warnung) => GLATT.test(w.ereignis);
 export const warntVorGlaette = (warnungen: Warnung[], zeit: number) =>
   warnungen.some((w) => istGlatt(w) && w.von <= zeit && zeit < w.bis);
 
-/** Übersetzt die internationalen Wettercodes (WMO) in Text. */
+/** Die internationalen Wettercodes (WMO) auf Deutsch und Englisch. */
+export const codetexte: [number, string, string][] = [
+  [0, "Klar", "Clear"], [1, "Meist klar", "Mostly clear"], [2, "Wolkig", "Partly cloudy"], [3, "Bedeckt", "Overcast"], [45, "Nebel", "Fog"], [48, "Nebel mit Raureif", "Freezing fog"],
+  [51, "Leichter Nieselregen", "Light drizzle"], [53, "Nieselregen", "Drizzle"], [55, "Starker Nieselregen", "Heavy drizzle"],
+  [56, "Gefrierender Nieselregen", "Freezing drizzle"], [57, "Gefrierender Nieselregen", "Freezing drizzle"],
+  [61, "Leichter Regen", "Light rain"], [63, "Regen", "Rain"], [65, "Starker Regen", "Heavy rain"], [66, "Gefrierender Regen", "Freezing rain"], [67, "Gefrierender Regen", "Freezing rain"],
+  [71, "Leichter Schneefall", "Light snow"], [73, "Schneefall", "Snow"], [75, "Starker Schneefall", "Heavy snow"], [77, "Schneegriesel", "Snow grains"],
+  [80, "Leichte Schauer", "Light showers"], [81, "Schauer", "Showers"], [82, "Heftige Schauer", "Violent showers"], [85, "Schneeschauer", "Snow showers"], [86, "Starke Schneeschauer", "Heavy snow showers"],
+  [95, "Gewitter", "Thunderstorm"], [96, "Gewitter mit Hagel", "Thunderstorm with hail"], [99, "Gewitter mit Hagel", "Thunderstorm with hail"],
+];
+
 export function codeText(code: number): string {
-  const texte: [number, string, string][] = [
-    [0, "Klar", "Clear"], [1, "Meist klar", "Mostly clear"], [2, "Wolkig", "Partly cloudy"], [3, "Bedeckt", "Overcast"], [45, "Nebel", "Fog"], [48, "Nebel mit Raureif", "Freezing fog"],
-    [51, "Leichter Nieselregen", "Light drizzle"], [53, "Nieselregen", "Drizzle"], [55, "Starker Nieselregen", "Heavy drizzle"],
-    [56, "Gefrierender Nieselregen", "Freezing drizzle"], [57, "Gefrierender Nieselregen", "Freezing drizzle"],
-    [61, "Leichter Regen", "Light rain"], [63, "Regen", "Rain"], [65, "Starker Regen", "Heavy rain"], [66, "Gefrierender Regen", "Freezing rain"], [67, "Gefrierender Regen", "Freezing rain"],
-    [71, "Leichter Schneefall", "Light snow"], [73, "Schneefall", "Snow"], [75, "Starker Schneefall", "Heavy snow"], [77, "Schneegriesel", "Snow grains"],
-    [80, "Leichte Schauer", "Light showers"], [81, "Schauer", "Showers"], [82, "Heftige Schauer", "Violent showers"], [85, "Schneeschauer", "Snow showers"], [86, "Starke Schneeschauer", "Heavy snow showers"],
-    [95, "Gewitter", "Thunderstorm"], [96, "Gewitter mit Hagel", "Thunderstorm with hail"], [99, "Gewitter mit Hagel", "Thunderstorm with hail"],
-  ];
-  const [, deutsch, englisch] = texte.find(([nummer]) => nummer === code) ?? [0, "Unbekannt", "Unknown"];
-  return t(deutsch, englisch);
+  const texte = codetexte.find(([nummer]) => nummer === code);
+  return texte ? t(texte[1], texte[2]) : t("Unbekannt", "Unknown");
 }
 
 /** Wettercode als Symbol. Nachts steht der Mond statt der Sonne. */

@@ -1,5 +1,5 @@
 import type { Wetterort } from "./daten/orte.ts";
-import { landname, stadtname } from "./namen.ts";
+import { auchLand, auchStadt, landname, stadtname } from "./namen.ts";
 import { sprache, t } from "./sprache.ts";
 import { html } from "./svg.ts";
 
@@ -40,10 +40,10 @@ export function sucheStaedte<T extends Wetterort>(eingabe: string, orte: T[], la
   const frage = schlicht(eingabe.trim());
   const rang = (o: T): number => {
     if (!frage) return o.land === land ? 0 : 1;
-    // Auf Englisch zählen die deutschen Namen als andere Namen.
+    // Die deutschen und englischen Namen zählen immer als andere Namen.
     const [name, staat] = [stadtname(o.name), landname(o.land)];
-    const auch = `${name === o.name ? "" : `${o.name} `}${auchBekanntAls[o.name] ?? ""}`;
-    const felder = [name, auch, `${staat} ${staat === o.land ? "" : o.land} ${landAuch[o.land] ?? ""}`, bild(o.name)].map(beide);
+    const auch = `${name === o.name ? "" : `${auchStadt(o.name)} `}${auchBekanntAls[o.name] ?? ""}`;
+    const felder = [name, auch, `${staat} ${staat === o.land ? "" : auchLand(o.land)} ${landAuch[o.land] ?? ""}`, bild(o.name)].map(beide);
     // Ein bekanntes Kürzel zählt am meisten: „LA“ ist Los Angeles, nicht La Paz.
     if (felder[1].split(" ").includes(frage)) return -1;
     if (felder[0].startsWith(frage)) return 0;

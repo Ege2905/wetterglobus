@@ -57,7 +57,7 @@ export class Globusschilder {
     this.karte = karte;
     this.staedte = schildfolge(orte).map((ort) => {
       const grad = html("b", {}, this.grad(ort.laenge, ort.breite));
-      return this.neu(ort.laenge, ort.breite, ort, html("span", { class: "stadt" }, html("i", {}), `${stadtname(ort.name)} `, grad));
+      return this.neu(ort.laenge, ort.breite, ort, html("span", { class: "stadt" }, html("i", {}), html("bdi", {}, stadtname(ort.name)), " ", grad));
     });
     this.messe(this.staedte);
   }

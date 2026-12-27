@@ -146,13 +146,15 @@ Davon speichert das Skript sechs Zeitpunkte im Abstand von drei Stunden, von kur
 - **Ländername:** Vom geklickten Punkt geht ein gedachter Strahl nach Osten. Kreuzt er die Grenze eines Landes ungerade oft, liegt der Punkt darin.
 - **Übergang:** Boden und Globus sind zwei getrennte Szenen. Gewechselt wird mitten in den Wolken, wenn alles weiß ist.
 
-## Zwei Sprachen
+## Zwölf Sprachen
 
-Die Seite gibt es auf Deutsch und Englisch. `src/sprache.ts` entscheidet einmal beim Laden: Zuerst zählt die eigene Wahl aus dem Menü, dann die Liste der Sprachen, die der Browser meistens vom System übernimmt. Passt keine davon, ist die Seite englisch.
+Die Seite gibt es auf Deutsch, Englisch, Spanisch, Französisch, Portugiesisch, Türkisch, Russisch, Arabisch, Hindi, Chinesisch, Japanisch und Koreanisch. `src/sprache.ts` entscheidet einmal beim Laden: Zuerst zählt die eigene Wahl aus dem Menü, dann die Liste der Sprachen, die der Browser meistens vom System übernimmt. Passt keine davon, ist die Seite englisch.
 
-Jeder Text steht in beiden Sprachen direkt an seiner Stelle: im Code als `t("Jetzt", "Now")`, in `index.html` als `data-en`. So sieht man beim Ändern sofort, dass es eine zweite Fassung gibt. Uhrzeiten und Zahlen formatiert der Browser passend zur Sprache (`Intl`). Im Programm selbst heißen Städte und Länder weiter deutsch, denn danach sind Dateien und Baupläne benannt. Erst bei der Anzeige übersetzt `src/namen.ts` sie. Die Liste dafür, `src/daten/englisch.ts`, lädt nur, wer sie braucht. Die Suche findet immer beide Namen.
+Deutsch und Englisch stehen direkt an ihrer Stelle: im Code als `t("Jetzt", "Now")`, in `index.html` als `data-en`. Der englische Text ist zugleich das Stichwort für die Wörterbücher in `src/sprachen/`. Jede andere Sprache ist dort eine eigene Datei, und der Browser lädt nur die eine, die er braucht. Platzhalter wie `{0} aus {1}` lassen jeder Sprache ihre eigene Wortstellung: Auf Japanisch steht die Windrichtung vor der Geschwindigkeit. Ein Test prüft, dass in keiner Sprache ein Text fehlt.
 
-Die Wetterwarnungen übersetze ich nicht selbst: Der Deutsche Wetterdienst liefert eine englische Fassung mit. Beim Umschalten merkt sich der Browser die Wahl (`localStorage`, in `src/gemerkt.ts`) und lädt die Seite neu. Das ist einfacher und sicherer, als jeden Text im laufenden Betrieb auszutauschen. Datenschutz, Lizenzen und Impressum kommen ohne JavaScript aus und liegen deshalb als eigene Seiten unter `en/`.
+Die Namen der Städte kommen aus Wikidata, die der Länder aus Unicode CLDR, beide sind frei nutzbar. Uhrzeiten und Zahlen formatiert der Browser passend zur Sprache (`Intl`). Im Programm selbst heißen Städte und Länder weiter deutsch, denn danach sind Dateien und Baupläne benannt. Die Zeile „Im Bild“ mit dem Wahrzeichen gibt es nur auf Deutsch und Englisch, ebenso Datenschutz, Lizenzen und Impressum.
+
+Die Wetterwarnungen übersetze ich nicht selbst: Der Deutsche Wetterdienst liefert eine englische Fassung mit, die alle Sprachen außer Deutsch zeigen. Beim Umschalten merkt sich der Browser die Wahl (`localStorage`, in `src/gemerkt.ts`) und lädt die Seite neu. Das ist einfacher und sicherer, als jeden Text im laufenden Betrieb auszutauschen. Datenschutz, Lizenzen und Impressum kommen ohne JavaScript aus und liegen deshalb als eigene Seiten unter `en/`.
 
 Die Daten sind immer in °C, Metern pro Sekunde und Millimetern gespeichert. `src/einheiten.ts` rechnet sie erst für die Anzeige um. °F, mph, Inch und Meilen gibt es von selbst nur, wenn Browsersprache und Zeitzone nach USA aussehen. Die Sprache allein reicht nicht, denn „en-US“ ist auf der ganzen Welt die Voreinstellung vieler Browser. Die Wetterwarnungen bleiben im Wortlaut und damit in km/h.
 

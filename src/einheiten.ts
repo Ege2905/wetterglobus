@@ -26,8 +26,8 @@ export function rechner(art: Einheiten) {
     /** Mit Buchstabe, wo nicht aus dem Zusammenhang klar ist, was gemeint ist. */
     gradGenau: (celsius: number) => `${ganz(grad(celsius))} °${us ? "F" : "C"}`,
     tempo: (meterProSekunde: number) => (us ? `${ganz(meterProSekunde * 2.23694)} mph` : `${ganz(meterProSekunde * 3.6)} km/h`),
-    regen: (mm: number) => (!us ? `${eine(mm)} mm` : mm < 0.127 ? `${t("unter", "under")} ${zwei(0.01)} in` : `${zwei(mm / 25.4)} in`),
-    strecke: (km: number) => (us ? `${ganz(km * 0.621371)} ${t("Meilen", "miles")}` : `${ganz(km)} km`),
+    regen: (mm: number) => (!us ? `${eine(mm)} mm` : mm < 0.127 ? t("unter {0} in", "under {0} in", zwei(0.01)) : `${zwei(mm / 25.4)} in`),
+    strecke: (km: number) => (us ? t("{0} Meilen", "{0} miles", ganz(km * 0.621371)) : `${ganz(km)} km`),
   };
 }
 export const { grad, gradText, gradGenau, tempo, regen, strecke } = rechner(einheiten);
