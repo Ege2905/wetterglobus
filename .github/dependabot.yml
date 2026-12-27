@@ -1,0 +1,22 @@
+# Schlägt neue Versionen als Pull Request vor. Die Wartezeit hilft, weil gekaperte Pakete meist nach wenigen Tagen auffallen.
+# Sicherheitsupdates kommen ohne Wartezeit.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      pakete:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
