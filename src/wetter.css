@@ -193,6 +193,13 @@
   margin: 0 0 0 -0.6rem;
 }
 
+/* Schmal reicht der Text bis fast an die Knöpfe, der Schatten darf ihn nicht verdecken. */
+@media (max-width: 44rem) {
+  .leiste.stadt::before {
+    width: 6.5rem;
+  }
+}
+
 /* Bei offenem Menü lägen sie und ihr Schatten über dessen Text. */
 .stadt:has(.burger[aria-expanded="true"])::before,
 .stadt:has(.burger[aria-expanded="true"]) .zeichen {
@@ -467,6 +474,16 @@
 
 .lagetext {
   font-size: 1.15rem;
+}
+
+.kleidung {
+  margin-top: 0.35rem;
+  max-width: 21rem;
+  text-wrap: balance;
+}
+
+.kleidung:empty {
+  display: none;
 }
 
 .wetterseite .ort .leise {

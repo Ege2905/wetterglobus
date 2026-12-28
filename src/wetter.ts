@@ -11,6 +11,7 @@ import { STUNDE } from "./daten/zeit.ts";
 import { einheiten, grad, gradGenau, gradText, regen, strecke, tempo } from "./einheiten.ts";
 import { merke } from "./gemerkt.ts";
 import { datumUhrzeit, eine, ganz, ortszeit, stundeText as kartenzeit, UHR } from "./format.ts";
+import { kleidung, kleidungstext } from "./daten/kleidung.ts";
 import { zeigeGerade } from "./gerade.ts";
 import { Globusschilder } from "./globusschilder.ts";
 import { sonnenstand } from "./szene/rechnen.ts";
@@ -119,6 +120,7 @@ function zeige() {
     : wert("richtung") === null
       ? t("Gefühlt {0}, Wind {1}", "Feels like {0}, wind {1}", gefuehlt, wind)
       : t("Gefühlt {0}, Wind {1} aus {2}", "Feels like {0}, wind {1} from {2}", gefuehlt, wind, himmelsrichtung(wert("richtung")!));
+  $("kleidung").textContent = muster ? "" : kleidungstext(kleidung(ort.werte, i, lageVon(ort, zeit, i) === "eis"), (stunde) => uhrzeit(zeitVon(stunde)) + UHR);
   $("bodenansicht").classList.toggle("bunt", !!welt?.boden.plan(bildVon(ort)).strasse);
   $("wahrzeichen").textContent = welt && !ort.bild && hatBildtext ? t("Im Bild: {0}", "In the picture: {0}", imBild(ort.name)) : "";
   $("echt").hidden = !muster && i === jetzt && !tageszeit;
