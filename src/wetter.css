@@ -1492,7 +1492,25 @@ svg .wert {
 
 /* Steht oben eine Meldung, rückt der Text darunter. */
 .leiste:has(.meldung:not([hidden])) ~ main .ort {
-  padding-top: 8.25rem;
+  padding-top: 5rem;
+}
+
+/* In niedrigen Fenstern ist die Warnung wichtiger als der Name der Wahrzeichen. Sie steht dann in einer Zeile. */
+@media (max-height: 44rem) {
+  .leiste:has(.meldung:not([hidden])) ~ main #wahrzeichen {
+    display: none;
+  }
+
+  .leiste:has(.meldung:not([hidden])) ~ main .grad {
+    margin-top: 0;
+    font-size: 2.9rem;
+  }
+
+  .leiste:has(.meldung:not([hidden])) ~ main .warnungen details:not([open]) summary {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 @media (max-width: 44rem) {
