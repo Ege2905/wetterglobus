@@ -1490,6 +1490,22 @@ svg .wert {
   }
 }
 
+/* Eine offene Warnung legt sich über alles darunter. Der negative Abstand sorgt dafür, dass sie dabei nichts verschiebt. */
+.bodenansicht .warnungen:has([open]) {
+  position: relative;
+  z-index: 2;
+  min-height: var(--hoehe, 0);
+  max-height: var(--hoehe, none);
+  margin-bottom: calc(2.2rem - var(--hoehe, 2.2rem));
+  background: rgb(7 8 13 / 0.94);
+}
+
+@media (max-height: 30rem) {
+  .ort:has(.warnungen [open]) :is(.kleidung, #wahrzeichen, #hinweis) {
+    display: none;
+  }
+}
+
 /* Steht oben eine Meldung, rückt der Text darunter. */
 .leiste:has(.meldung:not([hidden])) ~ main .ort {
   padding-top: 5rem;
