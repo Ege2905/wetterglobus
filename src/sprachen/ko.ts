@@ -29,6 +29,7 @@ export const texte: Record<string, string> = {
   "Privacy": "개인정보 보호",
   "Licences": "라이선스",
   "Code on GitHub": "GitHub 코드",
+  "Support GLBES": "GLBES 후원하기",
   "A project by": "제작:",
   "Weather: ": "날씨: ",
   "Forecast as a table": "예보 표",
