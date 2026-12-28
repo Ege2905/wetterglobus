@@ -43,6 +43,8 @@ export class Bodenszene {
   private ziel: Szenenwetter = vorlagen.wolkig;
   private jetzt: Szenenwetter = { ...vorlagen.wolkig };
   private sonnenziel: Sonnenstand = { hoehe: 20, richtung: 0 };
+  /** Die Temperatur als Text, für die Werbung am Times Square. */
+  private grad = "";
   private sonne: Sonnenstand = { hoehe: 20, richtung: 0 };
   private frisch = true;
   private dran = false;
@@ -80,17 +82,20 @@ export class Bodenszene {
     this.bild = new Bild(this.szene, this.kamera, this.gemeinsam, handy);
   }
 
-  zeige(wetter: Szenenwetter, sonne: Sonnenstand) {
+  zeige(wetter: Szenenwetter, sonne: Sonnenstand, grad: string) {
     this.ziel = wetter;
+    this.grad = grad;
     // Tief steht die Sonne vor der Kamera und färbt den Himmel. Steht sie hoch, scheint sie von hinten rechts,
     // sonst wären die Gebäude nur dunkle Umrisse. Die Kamera schaut also nicht immer in dieselbe Himmelsrichtung.
     this.sonnenziel = { hoehe: sonne.hoehe, richtung: sonne.richtung + 118 * weich(strecke(sonne.hoehe, 4, 13)) };
+    this.wahrzeichen.werbe(wetter, sonne.hoehe, grad);
   }
 
   /** Baut die Wahrzeichen einer Stadt auf und passt den Boden an. */
   setzeStadt(name: string) {
     const { wahrzeichen, tal, boden } = this;
     wahrzeichen.setze(name, LANDHOEHE + 4);
+    wahrzeichen.werbe(this.ziel, this.sonnenziel.hoehe, this.grad);
     const { plan } = wahrzeichen;
     tal.objekt.visible = tal.nurDirekt.visible = !plan.strasse;
     this.strasse.visible = !!plan.strasse;
