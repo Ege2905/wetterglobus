@@ -90,6 +90,10 @@ Wie das Programm funktioniert, steht in [`docs/ERKLAERUNG.md`](docs/ERKLAERUNG.m
 
 Die Weltkarten sind gerundet und in Bilder umgerechnet, also keine unveränderten NOAA-Daten. Der kostenlose Zugang von Open-Meteo gilt nur für [nicht kommerzielle Nutzung](https://open-meteo.com/en/terms).
 
+## Unterstützen
+
+GLBES ist kostenlos und ohne bezahlte Werbung. Wer mag, kann das Projekt [bei Ko-fi unterstützen](https://ko-fi.com/glbes). Das ist freiwillig, und es gibt keine Gegenleistung.
+
 ## Lizenz
 
 Der Code steht unter MIT. Die Lizenztexte der benutzten Pakete und Schriften stehen auf der [Lizenzseite](https://www.glbes.com/lizenzen/), der Bau der Seite setzt sie dort automatisch ein. Für die Daten in `public` gelten die Lizenzen der Quellen oben.
