@@ -191,14 +191,6 @@ Welche Daten beim Besuch anfallen, steht unter `datenschutz/index.html` und auf 
 
 Das Impressum steht unter `impressum/index.html`, aber ohne Anschrift, denn der Code ist öffentlich und Git vergisst nichts. Die Anschrift liegt als Umgebungsvariable `IMPRESSUM_ANSCHRIFT` in den Einstellungen bei Vercel, zum Beispiel `Musterweg 1, 12345 Musterstadt`. Beim Bauen setzt `skripte/impressum.ts` sie ein. Fehlt sie, wie auf dem eigenen Rechner, entstehen weder die Seite noch die Links dorthin. Nach einer Änderung muss Vercel neu bauen. Öffentlich sichtbar ist die Anschrift auf der Seite trotzdem, Suchmaschinen werden nur gebeten, sie nicht aufzunehmen.
 
-## Besuche zählen
-
-Vercel Web Analytics zeigt, wie viele Menschen die Seite öffnen, woher sie kommen und mit welchem Gerät. `src/besuche.ts` startet die Zählung, aber nur auf `www.glbes.com`. So zählen Tests auf dem eigenen Rechner nicht mit.
-
-- **Kostenlos:** Im Hobby-Tarif sind 50.000 Aufrufe im Monat enthalten. Sind es mehr, pausiert die Zählung, und es kostet trotzdem nichts.
-- **Sparsam:** Es gibt keine Cookies. Bittet der Browser mit „Do Not Track“ oder „Global Privacy Control“ um Ruhe, wird das Skript gar nicht geladen. Alles hinter `?` und `#` wird vorher entfernt.
-- **Sicher:** Das Skript kommt von der eigenen Adresse. Die Content Security Policy musste dafür nicht gelockert werden.
-
 ## Arbeiten mit Branches
 
 `main` ist immer die Version, die online ist. Direkt darauf wird nicht gearbeitet:
@@ -213,6 +205,7 @@ Vercel Web Analytics zeigt, wie viele Menschen die Seite öffnen, woher sie komm
 - **Skript statt Abfrage im Browser:** Fällt eine Quelle aus, läuft die Seite weiter. Außerdem erfahren die Quellen nichts über die Besucher.
 - **Seite und Wetter getrennt:** Der Code ändert sich selten, das Wetter oft. Deshalb baut Vercel nur bei neuem Code. Klappt ein Abruf nicht, bleibt das letzte Wetter stehen.
 - **Eine Datei je Stadt:** Der Browser lädt nur die Vorhersage, die er zeigt.
+- **Keine Besucherzählung:** Das Zählskript von Vercel las bei jedem Start den Speicher des Browsers. Dafür kann nach § 25 TDDDG eine Einwilligung nötig sein. Deshalb habe ich es entfernt, statt ein Cookie-Banner einzubauen.
 - **Bild passt sich an:** Wird es ruckelig, rechnet die Seite mit weniger Bildpunkten.
 - **Eigenes Projekt:** GLBES war zuerst ein Teil des Energie-Dashboards. Er wurde so groß, dass er jetzt für sich steht.
 
