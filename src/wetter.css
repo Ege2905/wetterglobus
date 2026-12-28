@@ -111,7 +111,9 @@
   width: 1.6rem;
   height: 1.5px;
   background: var(--perle);
-  box-shadow: 0 0 6px rgb(7 8 13 / 0.6);
+  box-shadow:
+    0 0 2px rgb(7 8 13 / 0.8),
+    0 0 8px rgb(7 8 13 / 0.75);
   transition:
     transform 0.35s,
     opacity 0.2s;
@@ -147,7 +149,8 @@
   stroke: var(--perle);
   stroke-width: 1.5;
   stroke-linecap: round;
-  filter: drop-shadow(0 0 5px rgb(7 8 13 / 0.7));
+  /* Ein enger Schatten um die Linien reicht auch vor Schnee und hellem Himmel. */
+  filter: drop-shadow(0 0 1px rgb(7 8 13 / 0.8)) drop-shadow(0 0 4px rgb(7 8 13 / 0.75));
   transition: transform 0.25s;
 }
 
@@ -176,32 +179,11 @@
   gap: 0.15rem;
 }
 
-/* Weicher Schatten dahinter, damit sie auch vor hellen Reklamen und hellem Himmel zu sehen sind. */
-.leiste.stadt::before {
-  content: "";
-  position: absolute;
-  top: calc(-1 * var(--oben));
-  left: 0;
-  z-index: -1;
-  width: 15rem;
-  height: calc(20rem + var(--oben));
-  background: radial-gradient(ellipse 100% 100% at 0 30%, rgb(7 8 13 / 0.92), rgb(7 8 13 / 0.75) 40%, transparent 78%);
-  pointer-events: none;
-}
-
 .stadt .zeichen {
   margin: 0 0 0 -0.6rem;
 }
 
-/* Schmal reicht der Text bis fast an die Knöpfe, der Schatten darf ihn nicht verdecken. */
-@media (max-width: 44rem) {
-  .leiste.stadt::before {
-    width: 6.5rem;
-  }
-}
-
-/* Bei offenem Menü lägen sie und ihr Schatten über dessen Text. */
-.stadt:has(.burger[aria-expanded="true"])::before,
+/* Bei offenem Menü lägen sie über dessen Text. */
 .stadt:has(.burger[aria-expanded="true"]) .zeichen {
   display: none;
 }
@@ -423,7 +405,9 @@
 }
 
 .bodenansicht.bunt {
-  background: linear-gradient(to left, rgb(7 8 13 / 0.82), rgb(7 8 13 / 0.6) 20rem, transparent 34rem);
+  background:
+    linear-gradient(to right, rgb(7 8 13 / 0.6), transparent 13rem),
+    linear-gradient(to left, rgb(7 8 13 / 0.82), rgb(7 8 13 / 0.6) 20rem, transparent 34rem);
 }
 
 .weg-geblendet {
