@@ -158,6 +158,17 @@ function zeigeWarnungen(zeit: number | null) {
   );
 }
 
+/** Eine offene Warnung darf bis zum unteren Rand reichen. Wie viel Platz das ist, weiß erst die fertige Seite. */
+function messeWarnung() {
+  const kasten = $("warnungen");
+  kasten.style.removeProperty("--hoehe");
+  if (!kasten.querySelector("[open]")) return;
+  const platz = innerHeight - kasten.getBoundingClientRect().top - 16;
+  kasten.style.setProperty("--hoehe", `${Math.max(48, Math.min(kasten.scrollHeight, platz))}px`);
+}
+$("warnungen").addEventListener("toggle", messeWarnung, true); // `toggle` steigt nicht auf, deshalb `true`.
+addEventListener("resize", messeWarnung);
+
 /** Bei GitHub kommt alle drei Stunden neues Wetter. Fehlt es dreimal, sagt die Seite Bescheid. */
 const zuAlt = (zeit: number) => Date.now() / 1000 - zeit > 10 * STUNDE;
 
