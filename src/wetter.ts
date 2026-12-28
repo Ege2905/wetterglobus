@@ -2,7 +2,6 @@ import "@fontsource-variable/bodoni-moda";
 import "@fontsource-variable/hanken-grotesk";
 import "./style.css";
 import "./wetter.css";
-import { zaehleBesuch } from "./besuche.ts";
 import { codeText, lagen, lageVon, type Lage } from "./daten/lage.ts";
 import { ortsdatei, wetterorte, type Ortswetter, type Vorhersage, type Wetterort, type Ziel } from "./daten/orte.ts";
 import { entfernung, holeStandort, naechster } from "./daten/standort.ts";
@@ -836,4 +835,3 @@ async function starte() {
 }
 
 void starte();
-zaehleBesuch();
