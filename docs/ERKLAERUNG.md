@@ -159,6 +159,8 @@ Auf meinem Rechner dauerte es früher etwa sechs Sekunden, bis der Globus da war
 - **Keine Fehlersuche im Betrieb:** three.js prüft sonst jeden Shader einzeln auf Tippfehler. Das passiert jetzt nur noch beim Entwickeln.
 - **Früher laden:** Die Wetterkarten sind schon unterwegs, während der Rest noch gebaut wird.
 
+**Wenn beim Veröffentlichen eine Datei fehlt:** Jede Version hat eigene Dateinamen. Schaltet Vercel um, passt die Seite manchmal für ein paar Sekunden nicht zu ihren Dateien und erschien dann ohne Gestaltung. `public/nachladen.js` bemerkt das, lässt den Bildschirm dunkel und lädt bis zu viermal neu. Der Zähler dafür hängt am Verlaufseintrag, gespeichert wird nichts. Vercel hat einen eigenen Schutz dafür, der kostet aber Geld.
+
 ## Zwölf Sprachen
 
 Die Seite gibt es auf Deutsch, Englisch, Spanisch, Französisch, Portugiesisch, Türkisch, Russisch, Arabisch, Hindi, Chinesisch, Japanisch und Koreanisch. `src/sprache.ts` entscheidet einmal beim Laden: Zuerst zählt die eigene Wahl aus dem Menü, dann die Liste der Sprachen, die der Browser meistens vom System übernimmt. Passt keine davon, ist die Seite englisch.
