@@ -363,6 +363,10 @@ export class Leben {
   }
 
   /** Muss vor dem eigentlichen Bild laufen. */
+  bereiteVor(renderer: THREE.WebGLRenderer) {
+    return this.schatten.bereiteVor(renderer);
+  }
+
   zeichneSchatten(renderer: THREE.WebGLRenderer) {
     this.schatten.zeichne(renderer);
   }

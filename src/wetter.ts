@@ -25,7 +25,7 @@ import { stadtAus, stadtlink } from "./stadtlink.ts";
 import { verbindeSuche } from "./stadtsuche.ts";
 import { Stundentabelle } from "./stundentabelle.ts";
 import { findeGebiet, type Gebiet } from "./szene/gebiete.ts";
-import { himmelsrichtung } from "./szene/weltkarte.ts";
+import { himmelsrichtung, Weltkarte } from "./szene/weltkarte.ts";
 import { szeneAus, vorlagen } from "./szene/wetterlage.ts";
 import type { Wetterwelt } from "./szene/wetterwelt.ts";
 import { html } from "./svg.ts";
@@ -62,7 +62,7 @@ let tageszeit: Tageszeit | null = null;
 
 /** Name der Stadt, deren Landschaft zu sehen ist. */
 const bildVon = (o: Ziel) => o.bild?.name ?? o.name;
-const imBild = (stadt: string) => bildtext(stadt, welt!.boden.plan(stadt).bild);
+const imBild = (stadt: string) => bildtext(stadt, welt!.plan(stadt).bild);
 
 const zeile = () => vorschau ?? gewaehlt;
 const zeitVon = (i: number) => ort!.beginn + i * STUNDE;
@@ -121,7 +121,7 @@ function zeige() {
       ? t("Gefühlt {0}, Wind {1}", "Feels like {0}, wind {1}", gefuehlt, wind)
       : t("Gefühlt {0}, Wind {1} aus {2}", "Feels like {0}, wind {1} from {2}", gefuehlt, wind, himmelsrichtung(wert("richtung")!));
   $("kleidung").textContent = muster ? "" : kleidungstext(kleidung(ort.werte, i, lageVon(ort, zeit, i) === "eis"), (stunde) => uhrzeit(zeitVon(stunde)) + UHR);
-  $("bodenansicht").classList.toggle("bunt", !!welt?.boden.plan(bildVon(ort)).strasse);
+  $("bodenansicht").classList.toggle("bunt", !!welt?.plan(bildVon(ort)).strasse);
   $("wahrzeichen").textContent = welt && !ort.bild && hatBildtext ? t("Im Bild: {0}", "In the picture: {0}", imBild(ort.name)) : "";
   $("echt").hidden = !muster && i === jetzt && !tageszeit;
   $("echt").textContent = muster || tageszeit ? t("Echtes Wetter zeigen", "Show real weather") : t("Zurück zu jetzt", "Back to now");
@@ -711,7 +711,7 @@ leinwand.addEventListener("pointermove", (e) => {
   const [dx, dy] = [e.clientX - vorher.x, e.clientY - vorher.y];
   gezogen += Math.abs(dx) + Math.abs(dy);
   if (welt?.ansicht === "globus") welt.globus!.drehe(dx, dy);
-  else welt?.boden.schaue(-dx * 0.0022, dy * 0.0022);
+  else welt?.schaue(-dx * 0.0022, dy * 0.0022);
 });
 const loslassen = (e: PointerEvent) => {
   if (e.type === "pointerup" && gezogen < 6 && welt?.ansicht === "globus") {
@@ -734,7 +734,7 @@ leinwand.addEventListener("keydown", (e) => {
   if (e.key in richtung) {
     const [x, y] = richtung[e.key];
     if (globus) welt!.globus!.drehe(x * 60, y * 60);
-    else welt?.boden.schaue(-x * 0.12, y * 0.08);
+    else welt?.schaue(-x * 0.12, y * 0.08);
   } else if (e.key === "-") zoome(1.25);
   else if (e.key === "+") zoome(0.8);
   else if (e.key === "Enter" && globus) zeigePunkt(welt!.globus!.trifft(0, 0));
@@ -766,13 +766,19 @@ starteLogo($("logo") as HTMLCanvasElement, () => !$("globusansicht").classList.c
 /** Mit einem Link in eine Stadt beginnt die Seite gleich dort, sonst am Globus. */
 async function ladeWelt(direkt: Promise<boolean> | null) {
   try {
+    const karte = Weltkarte.lade(); // Lädt, während der Rest noch gebaut wird.
+    karte.catch(() => {});
     const { Wetterwelt } = await import("./szene/wetterwelt.ts");
-    welt = new Wetterwelt(leinwand, (await direkt) ? "boden" : "globus");
+    welt = new Wetterwelt(leinwand, (await direkt) ? "boden" : "globus", karte);
     welt.beiWechsel = zeigeAnsicht;
     welt.beiFehler = (fehler) => {
       console.error(fehler);
       merkeAdresse(ort); // Ohne Globus geht es zurück in die Stadt.
       meldeFehler(t("Der Globus konnte nicht geladen werden.", "The globe could not be loaded."));
+    };
+    welt.beiAusfall = (fehler) => {
+      console.error(fehler);
+      ohneBild();
     };
     leinwand.addEventListener("webglcontextlost", ohneBild);
     const messe = () => {
@@ -780,8 +786,8 @@ async function ladeWelt(direkt: Promise<boolean> | null) {
         const stunden = $("stunden");
         const bild = Math.min($("diagramm").offsetHeight, $("diagrammfach").offsetHeight); // Zugeklappt ist das Fach flach.
         const quer = stunden.offsetWidth > innerWidth * 0.9; // Am Handy liegt die Tabelle über den Diagrammen.
-        welt.boden.verdeckt = (bild + (quer ? stunden.offsetHeight : 0)) / innerHeight;
-        welt.boden.verdecktRechts = quer ? 0 : stunden.offsetWidth / innerWidth;
+        welt.verdeckt = (bild + (quer ? stunden.offsetHeight : 0)) / innerHeight;
+        welt.verdecktRechts = quer ? 0 : stunden.offsetWidth / innerWidth;
       }
     };
     new ResizeObserver(messe).observe($("diagrammfach"));
@@ -791,7 +797,7 @@ async function ladeWelt(direkt: Promise<boolean> | null) {
     welt.nachGlobus = zeichneSchilder;
     zeige();
     zeigeAnsicht(welt.ansicht);
-    welt.holeGlobus();
+    if (welt.ansicht !== "boden") welt.holeGlobus();
   } catch (fehler) {
     console.warn("Die Landschaft kann hier nicht gezeichnet werden.", fehler);
     ohneBild();

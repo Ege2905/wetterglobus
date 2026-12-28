@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Gemeinsam } from "../material.ts";
+import { uebersetze } from "../uebersetzen.ts";
 import type { Lebenslicht } from "./licht.ts";
 
 /**
@@ -70,6 +71,10 @@ export class Schattenbild {
 
   weg(objekt: THREE.Object3D) {
     this.szene.remove(objekt);
+  }
+
+  bereiteVor(renderer: THREE.WebGLRenderer) {
+    return uebersetze(renderer, this.szene, this.kamera, this.bild);
   }
 
   zeichne(renderer: THREE.WebGLRenderer) {

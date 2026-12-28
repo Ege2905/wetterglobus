@@ -149,6 +149,15 @@ Davon speichert das Skript sechs Zeitpunkte im Abstand von drei Stunden, von kur
 - **Ländername:** Vom geklickten Punkt geht ein gedachter Strahl nach Osten. Kreuzt er die Grenze eines Landes ungerade oft, liegt der Punkt darin.
 - **Übergang:** Boden und Globus sind zwei getrennte Szenen. Gewechselt wird mitten in den Wolken, wenn alles weiß ist.
 
+## Warum der Start schnell ist
+
+Auf meinem Rechner dauerte es früher etwa sechs Sekunden, bis der Globus da war. Jetzt sind es ein bis zwei. Das Netz war nicht schuld: Fast vier Sekunden lang übersetzte die Grafikkarte die Shader der Stadtlandschaft, die am Anfang noch niemand sieht. So lange stand die Seite still.
+
+- **Erst der Globus:** Die Landschaft wird erst gebaut, wenn der Globus zu sehen ist, und in kleinen Schritten. Wer sofort losfliegt, bleibt einen Moment länger in den Wolken.
+- **Übersetzen im Hintergrund:** `src/szene/uebersetzen.ts` gibt der Grafikkarte alle Shader auf einmal und wartet, ohne die Seite anzuhalten. In einer Stadt kommt zuerst dran, was dort zu sehen ist.
+- **Keine Fehlersuche im Betrieb:** three.js prüft sonst jeden Shader einzeln auf Tippfehler. Das passiert jetzt nur noch beim Entwickeln.
+- **Früher laden:** Die Wetterkarten sind schon unterwegs, während der Rest noch gebaut wird.
+
 ## Zwölf Sprachen
 
 Die Seite gibt es auf Deutsch, Englisch, Spanisch, Französisch, Portugiesisch, Türkisch, Russisch, Arabisch, Hindi, Chinesisch, Japanisch und Koreanisch. `src/sprache.ts` entscheidet einmal beim Laden: Zuerst zählt die eigene Wahl aus dem Menü, dann die Liste der Sprachen, die der Browser meistens vom System übernimmt. Passt keine davon, ist die Seite englisch.
