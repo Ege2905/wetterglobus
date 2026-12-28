@@ -9,7 +9,7 @@ import { Niederschlag } from "./niederschlag.ts";
 import { baueStrasse } from "./strasse.ts";
 import { baueTal, neuerBoden } from "./tal.ts";
 import { gehhoehe, LANDHOEHE } from "./talform.ts";
-import { bauplaene, bodenarten, Wahrzeichen, wasserfarben } from "./wahrzeichen/index.ts";
+import { bodenarten, Wahrzeichen, wasserfarben } from "./wahrzeichen/index.ts";
 import { vorlagen, type Szenenwetter } from "./wetterlage.ts";
 
 /** Höhe und Richtung der Sonne in Grad. Richtung 0 liegt vor der Kamera. */
@@ -45,7 +45,6 @@ export class Bodenszene {
   private sonnenziel: Sonnenstand = { hoehe: 20, richtung: 0 };
   private sonne: Sonnenstand = { hoehe: 20, richtung: 0 };
   private frisch = true;
-  private vorbereitet = false;
   private dran = false;
   private bewegt = false;
   /** Liegt Wasser vor der Kamera? Sonst braucht es kein Spiegelbild. */
@@ -93,7 +92,8 @@ export class Bodenszene {
     const { wahrzeichen, tal, boden } = this;
     wahrzeichen.setze(name, LANDHOEHE + 4);
     const { plan } = wahrzeichen;
-    tal.objekt.visible = !plan.strasse;
+    tal.objekt.visible = tal.nurDirekt.visible = !plan.strasse;
+    this.strasse.visible = !!plan.strasse;
     this.strasse.material.uniforms.uKreuzung.value = plan.strasse === "shibuya" ? 1 : 0;
     const grund = plan.grund ?? "see";
     const land = wetterorte.find((o) => o.name === name)?.land ?? "Deutschland";
@@ -120,11 +120,6 @@ export class Bodenszene {
     boden.uTief.value.setRGB(...wasserfarben[plan.wasser ?? "klar"]);
     Object.assign(this.blick, { x: 0, y: 0, zx: 0, zy: 0 });
     this.frisch = true;
-  }
-
-  /** Was in einer Stadt zu sehen ist. */
-  plan(name: string) {
-    return bauplaene[name];
   }
 
   /** Wo die Kamera steht: Höhe des Bodens, Augenhöhe darüber und Abstand nach hinten. */
@@ -157,6 +152,11 @@ export class Bodenszene {
   /** Farbe der Wolken von innen, für den Flug nach oben. */
   get helligkeit(): number {
     return 0.05 + 0.75 * strecke(this.sonne.hoehe, -6, 12) * (1 - 0.4 * this.jetzt.grau);
+  }
+
+  /** Übersetzt die Shader im Hintergrund: erst nur, was in dieser Stadt zu sehen ist, später den Rest. */
+  async bereiteVor(renderer: THREE.WebGLRenderer, nurSichtbares: boolean) {
+    await Promise.all([this.bild.bereiteVor(renderer, this.linse.material, nurSichtbares), this.leben.bereiteVor(renderer)]);
   }
 
   /** `flug` hebt die Kamera vom Boden (0) bis in die Wolken (1). */
@@ -244,13 +244,6 @@ export class Bodenszene {
     this.tal.spiegelung.uSpiegelda.value = this.leben.platte.netz.material.uniforms.uSpiegelda.value = spiegelt && !this.wasser ? 1 : 0;
     if (flug < 0.5 && spiegelt && (alles || this.dran)) this.spiegle(renderer);
     else this.tal.nurDirekt.visible = !plan.strasse;
-    if (!this.vorbereitet) {
-      // Übersetzt auch die Shader der Straßen im Hintergrund, sonst stockt der erste Besuch in Tokio oder New York.
-      this.vorbereitet = true;
-      renderer.setRenderTarget(this.spiegelbild);
-      void renderer.compileAsync(this.szene, kamera);
-      renderer.setRenderTarget(null);
-    }
   }
 
   /** Zeichnet die Landschaft von unterhalb der Wasserfläche. Alles unter Wasser wird weggeschnitten. */

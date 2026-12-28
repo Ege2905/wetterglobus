@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { FullScreenQuad, Pass } from "three/examples/jsm/postprocessing/Pass.js";
 import { himmel, wolkendichte } from "./glsl.ts";
 import type { Gemeinsam } from "./material.ts";
+import { uebersetze, uebersetzeFlaechen } from "./uebersetzen.ts";
 
 const ecken = `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 1.0, 1.0); }`;
 
@@ -156,6 +157,14 @@ export class Bild extends Pass {
           gl_FragColor = vec4(max(farbe, 0.0), 1.0);
         }`,
     });
+  }
+
+  /** Übersetzt alle Shader der Landschaft im Hintergrund. */
+  async bereiteVor(renderer: THREE.WebGLRenderer, linse: THREE.Material, nurSichtbares: boolean) {
+    await Promise.all([
+      uebersetze(renderer, this.szene, this.kamera, this.landschaft, nurSichtbares),
+      uebersetzeFlaechen(renderer, [this.wolkenschritt, this.mischung, linse], this.wolken),
+    ]);
   }
 
   override setSize(breite: number, hoehe: number) {
