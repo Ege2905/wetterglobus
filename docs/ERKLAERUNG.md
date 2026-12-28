@@ -109,6 +109,8 @@ In jeder der 420 Städte sind Menschen unterwegs, in den meisten auch Fahrzeuge,
 - **Schatten:** Eine zweite Kamera schaut von oben und malt alle Schatten in ein Bild. Der Boden liest daraus ab, wo es dunkel ist. Schatten und Spiegelbild werden abwechselnd erneuert, das spart Zeit.
 - **Tests:** Jede Stadt wird ohne Bildschirm aufgebaut und läuft zwölf Sekunden. Danach fährt der Verkehr allein weiter, bis jede Ampel zweimal alle Phasen hatte. Der Test schlägt fehl, wenn sich niemand bewegt, wenn sich zwei Fahrzeuge überlappen (auch stehende und solche aus verschiedenen Spuren), wenn eine Spur für immer stillsteht, wenn ein Fußgänger in einem Fahrzeug steckt oder wenn etwas Festes auf der Fahrbahn steht. So fielen am Times Square alte Autos auf, die noch fest zum Bauplan gehörten.
 
+**Für draußen:** Unter dem Wetter steht, was man anziehen sollte, zum Beispiel „Mantel und Mütze, ab 15:00 Uhr Schirm“. `kleidung()` nimmt die gefühlte Temperatur der gezeigten Stunde und schaut zwölf Stunden voraus, ob es regnet oder der UV-Index 3 erreicht. Die Menschen im Bild richten sich nach denselben Werten. Ein Test prüft, dass die Zeile genau dann einen Mantel nennt, wenn im Bild alle einen tragen.
+
 ## Die Landschaft am See
 
 - **Boden:** Ein Netz aus Ringen um die Kamera, vorne eng, hinten weit. Jeder Punkt kennt zwei Höhen, Hügelland und Hochgebirge. Bei Schnee gleitet er von der einen zur anderen.

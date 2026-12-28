@@ -14,6 +14,7 @@ Es gibt keinen eigenen Server. Ein Skript holt die Daten alle drei Stunden bei G
 - Jede Stadt mit eigenem Wahrzeichen, zum Beispiel das Hadrianstor in Antalya, Machu Picchu bei Cusco oder der Uluru bei Alice Springs
 - In jeder Stadt ist etwas los: Menschen gehen spazieren, warten an der Ampel oder fotografieren, dazu Verkehr, Tiere und Boote. In Delhi fahren Tuk-Tuks, in Venedig Gondeln, und bei Nairobi grasen Giraffen
 - Das Wetter ändert das Leben: Bei Regen gehen Schirme auf, bei Kälte kommen Mäntel und Mützen, nachts leuchten Laternen und Scheinwerfer
+- „Für draußen“: Eine Zeile sagt, was man in der Stadt anziehen sollte und ab wann man einen Schirm braucht
 - Passende Landschaft dazu: See, Meer, Wiese, Wüste oder Stadtplatz, mit Bäumen von der Birke bis zum Baobab
 - Amtliche Warnungen des Deutschen Wetterdienstes im Wortlaut, nur für die deutschen Orte
 - Acht Wetterlagen und vier Tageszeiten, in jeder Stadt auch frei wählbar über das Menü
