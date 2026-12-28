@@ -525,6 +525,7 @@ export const bilder: Record<string, string> = {
   Victoria: "Silver clock tower “Little Big Ben”",
   "Port Louis": "Caudan Waterfront below Pieter Both mountain",
   "San Francisco": "Golden Gate Bridge, Alcatraz and Transamerica Pyramid",
+  "New York": "Times Square (Tavuro is fictional)",
   "Los Angeles": "Hollywood Sign, Griffith Observatory and Chinese Theatre",
   "Washington, D.C.": "White House, with the Monument and Capitol behind",
   Chicago: "Skyline with Willis Tower on Lake Michigan",

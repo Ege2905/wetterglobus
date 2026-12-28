@@ -6,7 +6,7 @@ import type { Strasse } from "./index.ts";
 /** Ein Material für alle Gebäude. `aArt` sagt je Fläche, ob sie Fenster hat, spiegelt oder leuchtet. */
 export function baustoff(gemeinsam: Gemeinsam): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    uniforms: { ...gemeinsam, uReklame: { value: null }, uSchein: { value: 0 } },
+    uniforms: { ...gemeinsam, uReklame: { value: null }, uAnzeige: { value: null }, uSchein: { value: 0 } },
     vertexColors: true,
     side: THREE.DoubleSide,
     vertexShader: /* glsl */ `
@@ -24,7 +24,7 @@ export function baustoff(gemeinsam: Gemeinsam): THREE.ShaderMaterial {
       varying vec3 vOrt, vNormale, vFarbe;
       varying float vArt;
       uniform float uSchnee, uNacht, uSchein;
-      uniform sampler2D uReklame;
+      uniform sampler2D uReklame, uAnzeige;
       ${himmel}
       ${beleuchtung}
       void main() {
@@ -42,6 +42,7 @@ export function baustoff(gemeinsam: Gemeinsam): THREE.ShaderMaterial {
           gl_FragColor = vec4(bild * lampe * 1.25 * puls + 0.01, 1.0);
           return;
         }
+        if (art == 7) { gl_FragColor = vec4(texture2D(uAnzeige, vFarbe.xy).rgb * lampe * 1.35 + 0.01, 1.0); return; }
         if (art == 6) {
           // Videowand: Alle paar Sekunden schiebt sich das nächste quadratische Werbebild herein.
           float zeit = uZeit * 0.16 + vFarbe.z;
@@ -96,7 +97,7 @@ export function baustoff(gemeinsam: Gemeinsam): THREE.ShaderMaterial {
   });
 }
 
-type Kachel = { x: number; y: number; b: number; h: number };
+export type Kachel = { x: number; y: number; b: number; h: number };
 const GROSS = 2048;
 /** Aufteilung der Werbebilder: sechs breite, vier quadratische, acht hohe. */
 export const kacheln: Kachel[] = [

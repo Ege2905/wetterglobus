@@ -4,8 +4,8 @@ import { zufallsfolge } from "../material.ts";
 import { seeabstand, standhoehe, type Grund } from "../talform.ts";
 
 export type Farbe = [number, number, number];
-/** Wie eine Fläche aussieht: matt, mit Fenstern, aus Glas, nachts angestrahlt, Leuchtreklame, selbst leuchtend oder Videowand. */
-const arten = { matt: 0, fenster: 1, glas: 2, strahler: 3, reklame: 4, licht: 5, film: 6 } as const;
+/** Wie eine Fläche aussieht: matt, mit Fenstern, aus Glas, nachts angestrahlt, Leuchtreklame, selbst leuchtend, Videowand oder Werbung passend zum Wetter. */
+const arten = { matt: 0, fenster: 1, glas: 2, strahler: 3, reklame: 4, licht: 5, film: 6, anzeige: 7 } as const;
 export type Art = keyof typeof arten;
 export type Stoff = { farbe: Farbe | ((y: number, x: number) => Farbe); art: Art };
 

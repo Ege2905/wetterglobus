@@ -104,7 +104,7 @@ function zeige() {
   const zeit = zeitVon(i);
   const muster = lage && lagen.find(({ id }) => id === lage)!;
   const sonne = tageszeiten.find(({ id }) => id === tageszeit)?.sonne ?? echteSonne();
-  welt?.zeige(muster ? vorlagen[muster.id] : szeneAus(ort, zeit, i), sonne);
+  welt?.zeige(muster ? vorlagen[muster.id] : szeneAus(ort, zeit, i), sonne, muster ? "" : mitEinheit(wert("temperatur"), gradText, ""));
 
   $("wann").classList.toggle("jetzt", !muster && i === jetzt);
   $("wann").textContent = muster ? t("Beispielansicht", "Sample view") : i === jetzt ? t("Jetzt, {0}", "Now, {0}", stundeText(zeit)) : stundeText(zeit);

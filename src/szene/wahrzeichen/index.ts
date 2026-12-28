@@ -2,6 +2,8 @@ import * as THREE from "three";
 import type { Baumart } from "../baeume.ts";
 import type { Gemeinsam } from "../material.ts";
 import type { Grund } from "../talform.ts";
+import type { Szenenwetter } from "../wetterlage.ts";
+import { Anzeige, motivFuer } from "./anzeige.ts";
 import { Bau, type Farbe } from "./bau.ts";
 import { deutschland } from "./deutschland.ts";
 import { baustoff, reklameFuer } from "./material.ts";
@@ -87,10 +89,19 @@ export class Wahrzeichen {
   plan: Bauplan = bauplaene.Berlin;
   /** Höchster Punkt als Blickwinkel, in Bogenmaß. */
   sicht = 0;
+  private anzeige: Anzeige | null = null;
 
   constructor(gemeinsam: Gemeinsam) {
     this.objekt = new THREE.Mesh(new THREE.BufferGeometry(), baustoff(gemeinsam));
     this.objekt.frustumCulled = false;
+  }
+
+  /** Am Times Square wechselt die Werbung mit dem Wetter. */
+  werbe(wetter: Szenenwetter, sonnenhoehe: number, grad: string) {
+    if (this.plan.strasse !== "broadway") return;
+    this.anzeige ??= new Anzeige();
+    this.anzeige.zeige(motivFuer(wetter, sonnenhoehe), grad);
+    (this.objekt.material as THREE.ShaderMaterial).uniforms.uAnzeige.value = this.anzeige.bild;
   }
 
   setze(name: string, augen: number) {

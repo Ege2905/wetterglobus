@@ -26,6 +26,7 @@ Alle drei Stunden holt ein Skript bei GitHub Vorhersage, Warnungen und Weltkarte
 | `src/szene/wahrzeichen/teile.ts` | Größere Bauteile: Moschee, Pagode, Palast, Vulkan, Insel, Boot |
 | `src/szene/wahrzeichen/deutschland.ts`, `europa.ts`, `ostasien.ts` und weitere | Die Baupläne, nach Weltgegend sortiert. In `welt.ts` stehen die ersten Weltstädte |
 | `src/szene/wahrzeichen/material.ts` | Fenster, Licht und Werbung an den Gebäuden |
+| `src/szene/wahrzeichen/anzeige.ts` | Musterwerbung am Times Square, die zum Wetter passt |
 | `src/szene/strasse.ts` | Die Straßen am Times Square und in Shibuya, auch nass und vereist |
 | `src/szene/leben/plan.ts` | Was in welcher Stadt los ist: Fahrzeuge, Kleidung, Tiere, Boote, Pflaster |
 | `src/szene/leben/index.ts` | Baut das Leben einer Stadt auf und bewegt es |
@@ -89,7 +90,7 @@ Es gibt keine fertigen 3D-Modelle. Jede Stadt hat einen Bauplan im Code, der ein
 - **Schauplatz:** Im Bauplan steht auch, was davor liegt: See, Meer, Land oder Platz, dazu Bodenfarbe, Wasserfarbe und Baumart. Alice Springs hat rote Erde ohne Baum, Uyuni eine Salzfläche mit Kakteen.
 - **Nichts doppelt:** Ein Test misst für jede Stadt den Umriss vor dem Himmel, in 48 Spalten. Dann vergleicht er alle Städte miteinander. Sind sich zwei zu ähnlich, schlägt er fehl.
 - **Nur eine Stadt im Speicher:** Erst wenn du eine Stadt wählst, wird sie gebaut und ihre Vorhersage geladen. Auf meinem Rechner dauert das Bauen höchstens eine halbe Sekunde.
-- **Times Square** hat statt des Sees eine Straße. Bei Regen spiegelt sie die Tafeln. Die Werbung male ich im Browser selbst, damit keine echten Marken vorkommen.
+- **Times Square** hat statt des Sees eine Straße. Bei Regen spiegelt sie die Tafeln. Die Werbung male ich im Browser selbst, damit keine echten Marken vorkommen. Zwei Tafeln zeigen die erfundene Marke Tavuro: Schirm bei Regen, Mütze bei Kälte, Sonnenbrille bei Sonne, sonst Schuhe, dazu die aktuelle Temperatur. Das ist ein Muster, mit dem ich zeigen kann, wie Werbung hier aussehen könnte. Echte Werbung wäre erst mit bezahlten Tarifen bei Vercel und Open-Meteo erlaubt.
 - **Videowand:** Der Shader schiebt alle paar Sekunden das nächste gemalte Bild herein. Ein echtes Video gibt es nicht.
 - **Sonnenstand:** Die Höhe der Sonne stimmt, die Richtung nicht immer. Steht sie hoch, scheint sie von hinten auf die Gebäude, sonst sähe man nur dunkle Umrisse.
 

@@ -42,7 +42,7 @@ export class Wetterwelt {
   private linse = new Linse();
   private globuslinse = new Linse();
   private bodenbild: EffectComposer | null = null;
-  private wetter: [Szenenwetter, Sonnenstand] | null = null;
+  private wetter: [wetter: Szenenwetter, sonne: Sonnenstand, grad: string] | null = null;
   private globusbild: EffectComposer | null = null;
   private globusdran = false;
   private laedt: Promise<void> | null = null;
@@ -82,9 +82,10 @@ export class Wetterwelt {
     this.renderer.setAnimationLoop((zeit) => this.zeichne(zeit));
   }
 
-  zeige(wetter: Szenenwetter, sonne: Sonnenstand) {
-    this.wetter = [wetter, sonne];
-    this.boden?.zeige(wetter, sonne);
+  /** `grad` ist die Temperatur als Text, in der Beispielansicht leer. */
+  zeige(wetter: Szenenwetter, sonne: Sonnenstand, grad: string) {
+    this.wetter = [wetter, sonne, grad];
+    this.boden?.zeige(wetter, sonne, grad);
   }
 
   /** Umsehen in der Landschaft. */

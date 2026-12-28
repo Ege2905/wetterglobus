@@ -4,7 +4,8 @@ import {
 } from "./bau.ts";
 import { eiffelturm, gruen, huegel, minarett, pagodendach, rote, schale, zifferblatt, zwiebel } from "./teile.ts";
 import type { Bauplan } from "./index.ts";
-import { kachelFuer } from "./material.ts";
+import { ausschnitt, type Format } from "./anzeige.ts";
+import { kachelFuer, type Kachel } from "./material.ts";
 
 export const welt: Record<string, Bauplan> = {
   London: {
@@ -306,7 +307,7 @@ export const welt: Record<string, Bauplan> = {
       b.stadt("hell", 240, [16, 30], [[20, 340, -760, -400]]);
     },
   },
-  "New York": { bild: "Times Square", strasse: "broadway", baue: timesSquare },
+  "New York": { bild: "Times Square (Tavuro ist erfunden)", strasse: "broadway", baue: timesSquare },
   Toronto: {
     bild: "CN Tower",
     baum: "herbst", wasser: "blau",
@@ -583,13 +584,16 @@ export const welt: Record<string, Bauplan> = {
 
 type Tafelmasse = [breit: number, h: number, x: number, y: number, z: number, dreh: number];
 /** Leuchtende Werbetafel mit Rahmen. */
-function werbetafel(b: Bau, ...[breit, h, x, y, z, dreh]: Tafelmasse) {
+const werbetafel = (b: Bau, ...masse: Tafelmasse) => tafelMit(b, kachelFuer(masse[0] / masse[1], b.zufall()), "reklame", masse);
+/** Tafel der Mustermarke. Ihr Bild wechselt mit dem Wetter. */
+const anzeigentafel = (b: Bau, format: Format, ...masse: Tafelmasse) => tafelMit(b, ausschnitt(format), "anzeige", masse);
+
+function tafelMit(b: Bau, k: Kachel, art: "reklame" | "anzeige", [breit, h, x, y, z, dreh]: Tafelmasse) {
   b.teil(x, y, z, () => {
     b.quader(breit + 0.8, h + 0.8, 0.5, 0, -0.4, -0.4, matt(0.02, 0.02, 0.022));
     // Im Farbwert steht, welche Stelle der gemalten Werbebilder hier hingehört.
-    const k = kachelFuer(breit / h, b.zufall());
     const g = b.scheibe([[-breit / 2, 0], [breit / 2, 0], [breit / 2, h], [-breit / 2, h]], 0.2);
-    b.fuege(g, { farbe: (gy, gx) => [k.x + (gx / breit + 0.5) * k.b, k.y + (gy / h) * k.h, 0], art: "reklame" });
+    b.fuege(g, { farbe: (gy, gx) => [k.x + (gx / breit + 0.5) * k.b, k.y + (gy / h) * k.h, 0], art });
   }, dreh);
 }
 
@@ -729,7 +733,9 @@ function timesSquare(b: Bau) {
           for (const k of teilbar ? [-0.25, 0.25] : [0]) tafel((breit - 3) * (teilbar ? 0.46 : 1), Math.min(th, h - y - 2), front - seite * 0.7, y, mitte + k * (breit - 2), -seite * (Math.PI / 2));
           y += th + 1.6;
         }
-        if (i % 2) tafel(7, 15 + z() * 8, front - seite * 4, 9 + z() * 6, tz - 0.6, 0); // Fahnen quer zur Straße
+        // Fahnen quer zur Straße, die erste sichtbare links gehört der Mustermarke
+        if (i === 3 && seite < 0) anzeigentafel(b, "fahne", 7, 18, front - seite * 4, 11, tz - 0.6, 0);
+        else if (i % 2) tafel(7, 15 + z() * 8, front - seite * 4, 9 + z() * 6, tz - 0.6, 0);
       }
       tz -= breit;
     }
@@ -737,7 +743,8 @@ function timesSquare(b: Bau) {
   // One Times Square: schmaler Turm am Ende, ganz mit Bildschirmen bedeckt
   b.bei(1, -150, () => {
     b.quader(17, 96, 26, 0, 0, 0, fenster(0.3, 0.28, 0.25));
-    [[13, 14], [28, 11], [40, 16], [57, 12], [70, 20]].forEach(([y, h]) => tafel(15.5, h, 0, y, 13.6, 0));
+    [[40, 16], [57, 12], [70, 20]].forEach(([y, h]) => tafel(15.5, h, 0, y, 13.6, 0));
+    anzeigentafel(b, "turm", 15.5, 26.5, 0, 12.5, 13.6, 0);
     tafel(16, 9, 0, 2, 13.7, 0);
     b.quader(12, 7, 14, 0, 96, 0, stahl); b.zylinder(0.6, 0.3, 26, 0, 103, 0, putz, 8); b.kugel(2.6, 0, 118, 0, licht(2.2, 2.4, 3));
   }, { y: 0 });
