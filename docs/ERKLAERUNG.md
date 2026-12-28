@@ -194,6 +194,8 @@ Welche Daten beim Besuch anfallen, steht unter `datenschutz/index.html` und auf 
 
 Das Impressum steht unter `impressum/index.html`, aber ohne Anschrift, denn der Code ist öffentlich und Git vergisst nichts. Die Anschrift liegt als Umgebungsvariable `IMPRESSUM_ANSCHRIFT` in den Einstellungen bei Vercel, zum Beispiel `Musterweg 1, 12345 Musterstadt`. Beim Bauen setzt `skripte/impressum.ts` sie ein. Fehlt sie, wie auf dem eigenen Rechner, entstehen weder die Seite noch die Links dorthin. Nach einer Änderung muss Vercel neu bauen. Öffentlich sichtbar ist die Anschrift auf der Seite trotzdem, Suchmaschinen werden nur gebeten, sie nicht aufzunehmen.
 
+„GLBES unterstützen“ im Menü ist ein einfacher Link zu Ko-fi. Die Seite lädt nichts von dort, deshalb erfährt Ko-fi erst beim Klick etwas über den Besucher, und die Content Security Policy musste sich nicht ändern.
+
 ## Arbeiten mit Branches
 
 `main` ist immer die Version, die online ist. Direkt darauf wird nicht gearbeitet:
