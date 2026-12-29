@@ -29,6 +29,7 @@ export const texte: Record<string, string> = {
   "Privacy": "الخصوصية",
   "Licences": "التراخيص",
   "Code on GitHub": "الشفرة على GitHub",
+  "Electricity globe (in German)": "كرة الكهرباء الأرضية (بالألمانية)",
   "Support GLBES": "ادعم GLBES",
   "A project by": "مشروع من",
   "Weather: ": "الطقس: ",
