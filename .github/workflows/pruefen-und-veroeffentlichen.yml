@@ -5,8 +5,9 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    # Zeiten in UTC. Krumme Minuten, weil zur vollen Stunde viele Aufgaben warten.
-    - cron: "23 1-22/3 * * *"
+    # Jede Stunde, denn GitHub lässt viele Termine aus. Geholt wird trotzdem nur etwa alle drei Stunden, siehe `alter`.
+    # Krumme Minuten, weil zur vollen Stunde viele Aufgaben warten.
+    - cron: "23 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -27,23 +28,28 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      # Bei neuem Code reicht das Wetter, das schon online ist, solange es höchstens eine Stunde alt ist.
-      # Sonst sperrt Open-Meteo uns nach mehreren Änderungen kurz hintereinander. Nach Zeitplan und von Hand wird immer geholt.
+      # Wie alt ist das Wetter, das schon online ist? Open-Meteo erlaubt 10.000 Abrufe am Tag, jeder Lauf braucht 420.
+      # Bei neuem Code reicht es, wenn es höchstens eine Stunde alt ist. Die stündlichen Termine holen erst nach fast drei
+      # Stunden neues und tun sonst nichts. Von Hand wird immer geholt.
       - id: alter
         if: github.ref == 'refs/heads/main'
         run: |
           geholt=0
-          if [ "$GITHUB_EVENT_NAME" = push ]; then
+          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then
             geholt=$(curl -fsS --max-time 20 https://ege2905.github.io/wetterglobus/wetter/orte/berlin.json | jq -r '.geholt // 0') || geholt=0
           fi
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then grenze=160; else grenze=60; fi
           minuten=$(( ($(date +%s) - ${geholt:-0}) / 60 ))
-          if [ "$minuten" -gt 60 ]; then holen=ja; else holen=nein; echo "Das Wetter ist erst $minuten Minuten alt und bleibt online."; fi
+          if [ "$minuten" -gt "$grenze" ]; then holen=ja; else holen=nein; echo "Das Wetter ist erst $minuten Minuten alt und bleibt online."; fi
           echo "holen=$holen" >> "$GITHUB_OUTPUT"
+          if [ "$holen" = nein ] && [ "$GITHUB_EVENT_NAME" = schedule ]; then echo "fertig=ja" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: steps.alter.outputs.fertig != 'ja'
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        if: steps.alter.outputs.fertig != 'ja'
       # Das Wetter wird frisch geholt und nicht im Repo gespeichert, sonst würde es ständig wachsen.
       # Klappt es nicht, bleibt das letzte Wetter online und die Seite meldet irgendwann, dass es veraltet ist.
       - run: npm run wetter
@@ -51,9 +57,13 @@ jobs:
         if: steps.alter.outputs.holen == 'ja'
         continue-on-error: true
       - run: npm run lint
+        if: steps.alter.outputs.fertig != 'ja'
       - run: npm run typecheck
+        if: steps.alter.outputs.fertig != 'ja'
       - run: npm test
+        if: steps.alter.outputs.fertig != 'ja'
       - run: npm run build
+        if: steps.alter.outputs.fertig != 'ja'
       # Zu GitHub Pages gehen nur die Wetterdateien. Die Seite selbst baut Vercel und reicht sie von dort durch (vercel.json).
       - run: mkdir ablage && cp -r public/wetter ablage/
         if: steps.wetter.outcome == 'success'
