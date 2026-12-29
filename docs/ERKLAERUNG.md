@@ -61,6 +61,20 @@ Diese Dateien speichert GitHub nicht im Repository, denn sie wären nach drei St
 
 **Warum nicht jede Stunde für alle?** Open-Meteo zählt jede Stadt als einen Abruf und erlaubt 10.000 am Tag. Alle drei Stunden sind es 8 mal 420, also 3.360. Stündlich wären es 10.080 und damit zu viele. Auch neuer Code löst einen Lauf aus. Der holt das Wetter nur, wenn das gespeicherte älter als eine Stunde ist, sonst wären mehrere Änderungen kurz hintereinander zu viele Abrufe. Ändert sich, was in den Dateien steht, startet man den Lauf einmal von Hand (`workflow_dispatch`), der holt immer.
 
+### Wie aktuell ist das Wetter?
+
+| Was | Wie oft |
+|---|---|
+| Wetter in einer Stadt | Höchstens etwa 30 Minuten alt, durch den Live-Abruf |
+| Wetter am eigenen Standort | Beim Antippen sofort, danach etwa alle 30 Minuten |
+| Globus | Neue Daten geplant alle drei Stunden. Es gibt eine Karte je drei Stunden, gezeigt wird die nächstgelegene, also höchstens anderthalb Stunden neben der Uhrzeit |
+| „Gerade auf der Welt“ | Geplant alle drei Stunden. Die Datei reicht 24 Stunden voraus |
+| Amtliche Warnungen | Geplant alle drei Stunden, kein Live-Abruf |
+
+Alle drei Stunden ist der Plan, nicht die Garantie. GitHub startet kostenlose Zeitpläne oft verspätet oder lässt sie aus. Ende Dezember 2026 lagen zwischen zwei geplanten Läufen 5 bis 11 Stunden. Beim Stadtwetter merkt man das nicht, weil der Browser live nachfragt. Der Globus zeigt weiter die passende Uhrzeit, denn die Karten reichen mindestens zwölf Stunden voraus, sie sind dann nur früher berechnet. Bei den Warnungen fehlt eine neue aber so lange, wie kein Lauf kommt. Nach 10 Stunden weist die Seite darauf hin. Für wichtige Entscheidungen zählt deshalb [dwd.de](https://www.dwd.de/).
+
+Vorhersage und Globus sind berechnetes Wetter, keine Messung. Draußen kann es deshalb anders aussehen.
+
 **Zeitplan wachhalten:** GitHub schaltet Zeitpläne ab, wenn 60 Tage lang kein neuer Code kommt. Deshalb schaltet sich der Ablauf bei jedem Lauf selbst wieder ein.
 
 ## Von der Vorhersage zum Bild
@@ -218,8 +232,8 @@ Das Impressum steht unter `impressum/index.html`, aber ohne Anschrift, denn der 
 
 ## Mögliche Fragen im Gespräch
 
-**Warum fragt die Seite das Wetter nicht live ab?**
-Dann würde jeder Besucher eine Anfrage auslösen, und bei vielen Besuchern wäre das Gratislimit weg. Eine Vorhersage ändert sich nur alle paar Stunden. Vier Abrufe am Tag reichen.
+**Warum fragt die Seite nicht alles live ab?**
+Dann würde jeder Besucher Hunderte Anfragen auslösen, und das Gratislimit wäre schnell weg. Deshalb liegt für alle Städte eine gespeicherte Vorhersage bereit. Live gefragt wird nur für die eine Stadt, die man gerade ansieht, und nur, wenn ihre Daten älter als 30 Minuten sind.
 
 **Ist das Wetter im Bild genau?**
 Die Zahlen sind die der Vorhersage. Das Bild übersetzt sie: Mehr Regen heißt mehr Tropfen, aber man kann keine Millimeter ablesen. Der See selbst ist erfunden.
