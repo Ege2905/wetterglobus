@@ -71,7 +71,7 @@ Diese Dateien speichert GitHub nicht im Repository, denn sie wären nach drei St
 | „Gerade auf der Welt“ | Geplant alle drei Stunden. Die Datei reicht 24 Stunden voraus |
 | Amtliche Warnungen | Geplant alle drei Stunden, kein Live-Abruf |
 
-Alle drei Stunden ist der Plan, nicht die Garantie. GitHub startet kostenlose Zeitpläne oft verspätet oder lässt sie aus. Ende Dezember 2026 lagen zwischen zwei geplanten Läufen 5 bis 11 Stunden. Beim Stadtwetter merkt man das nicht, weil der Browser live nachfragt. Der Globus zeigt weiter die passende Uhrzeit, denn die Karten reichen mindestens zwölf Stunden voraus, sie sind dann nur früher berechnet. Bei den Warnungen fehlt eine neue aber so lange, wie kein Lauf kommt. Nach 10 Stunden weist die Seite darauf hin. Für wichtige Entscheidungen zählt deshalb [dwd.de](https://www.dwd.de/).
+Alle drei Stunden ist der Plan, nicht die Garantie. GitHub startet kostenlose Zeitpläne oft verspätet oder lässt sie aus. Ende Dezember 2026 lagen zwischen zwei geplanten Läufen 5 bis 11 Stunden. Seitdem gibt es jede Stunde einen Termin. Er schaut nur nach, wie alt das gespeicherte Wetter ist, und holt erst nach 160 Minuten neues. Fällt ein Termin aus, springt der nächste ein, und das Limit von Open-Meteo bleibt eingehalten. Beim Stadtwetter merkt man das nicht, weil der Browser live nachfragt. Der Globus zeigt weiter die passende Uhrzeit, denn die Karten reichen mindestens zwölf Stunden voraus, sie sind dann nur früher berechnet. Bei den Warnungen fehlt eine neue aber so lange, wie kein Lauf kommt. Nach 10 Stunden weist die Seite darauf hin. Für wichtige Entscheidungen zählt deshalb [dwd.de](https://www.dwd.de/).
 
 Vorhersage und Globus sind berechnetes Wetter, keine Messung. Draußen kann es deshalb anders aussehen.
 
