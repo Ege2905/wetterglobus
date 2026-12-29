@@ -29,6 +29,7 @@ import { szeneAus, vorlagen } from "./szene/wetterlage.ts";
 import type { Wetterwelt } from "./szene/wetterwelt.ts";
 import { html } from "./svg.ts";
 import { Vorhersagebild } from "./vorhersagebild.ts";
+import { Rollart, Zugtempo } from "./steuerung.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const leinwand = $<HTMLCanvasElement>("landschaft");
@@ -689,6 +690,7 @@ function zoome(faktor: number) {
 
 const finger = new Map<number, { x: number; y: number }>();
 let gezogen = 0;
+const zugtempo = new Zugtempo();
 const spanne = () => {
   const [a, b] = [...finger.values()];
   return Math.hypot(a.x - b.x, a.y - b.y);
@@ -701,7 +703,10 @@ const stelle = (e: PointerEvent): [number, number] => {
 leinwand.addEventListener("pointerdown", (e) => {
   leinwand.setPointerCapture(e.pointerId);
   finger.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  gezogen = finger.size > 1 ? 99 : 0;
+  zugtempo.beginne();
+  // Wer den drehenden Globus antippt, will ihn anhalten und nicht in eine Stadt fliegen.
+  const angehalten = welt?.ansicht === "globus" && welt.globus!.halteAn();
+  gezogen = finger.size > 1 || angehalten ? 99 : 0;
 });
 leinwand.addEventListener("pointermove", (e) => {
   const vorher = finger.get(e.pointerId);
@@ -720,6 +725,7 @@ leinwand.addEventListener("pointermove", (e) => {
   if (finger.size === 2) return zoome(alt / Math.max(1, spanne()));
   const [dx, dy] = [e.clientX - vorher.x, e.clientY - vorher.y];
   gezogen += Math.abs(dx) + Math.abs(dy);
+  zugtempo.merke(dx, dy, e.timeStamp);
   if (welt?.ansicht === "globus") welt.globus!.drehe(dx, dy);
   else welt?.schaue(-dx * 0.0022, dy * 0.0022);
 });
@@ -730,14 +736,32 @@ const loslassen = (e: PointerEvent) => {
     else zeigePunkt(welt.globus!.trifft(...stelle(e)));
   }
   finger.delete(e.pointerId);
+  if (e.type === "pointerup" && !finger.size && gezogen >= 6 && welt?.ansicht === "globus") welt.globus!.wirf(...zugtempo.beim(e.timeStamp));
+  zugtempo.beginne();
 };
 leinwand.addEventListener("pointerup", loslassen);
 leinwand.addEventListener("pointercancel", loslassen);
+const rollart = new Rollart();
 leinwand.addEventListener("wheel", (e) => {
   e.preventDefault();
-  // Manche Mäuse melden Zeilen statt Bildpunkte.
-  zoome(Math.exp(Math.max(-120, Math.min(120, e.deltaY * (e.deltaMode ? 30 : 1))) * 0.0014));
+  const art = rollart.erkenne(e);
+  // Mit zwei Fingern auf dem Touchpad dreht sich der Globus mit. Den Schwung danach liefert schon das Betriebssystem.
+  if (art === "drehen" && welt?.ansicht === "globus") return welt.globus!.drehe(-e.deltaX, -e.deltaY);
+  // Manche Mäuse melden Zeilen statt Bildpunkte. Beim Auseinanderziehen zweier Finger sind die Schritte viel kleiner.
+  const weit = e.deltaY * (e.deltaMode ? 30 : 1) * (e.ctrlKey ? 0.01 : 0.0014);
+  zoome(Math.exp(Math.max(-0.17, Math.min(0.17, weit))));
 }, { passive: false });
+
+// Safari meldet das Auseinanderziehen auf dem Touchpad mit eigenen Ereignissen. Am iPhone zählen schon die Finger oben.
+let spreizung = 1;
+for (const art of ["gesturestart", "gesturechange"]) {
+  leinwand.addEventListener(art, (e) => {
+    e.preventDefault();
+    const { scale } = e as Event & { scale: number };
+    if (art === "gesturechange" && !finger.size) zoome(spreizung / scale);
+    spreizung = scale;
+  }, { passive: false });
+}
 leinwand.addEventListener("keydown", (e) => {
   const richtung: Record<string, [number, number]> = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
   const globus = welt?.ansicht === "globus";

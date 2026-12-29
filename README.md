@@ -35,8 +35,9 @@ Es gibt keinen eigenen Server. Ein Skript holt die Daten alle drei Stunden bei G
 |---|---|
 | Menü oben links | In einer Stadt Wetterlage und Tageszeit wählen, überall Sprache und Einheiten umstellen und Quellen ansehen |
 | Globus unter dem Menü, in der Stadt | Zurück zum Globus |
-| Ziehen oder Pfeiltasten im Bild | Umsehen, auf dem Globus drehen |
-| Mausrad oder zwei Finger | Herauszoomen zum Globus, nah an einer Stadt wieder hinein |
+| Ziehen oder Pfeiltasten im Bild | Umsehen, auf dem Globus drehen. Mit Schwung losgelassen, dreht er sich weiter |
+| Auf dem Touchpad mit zwei Fingern wischen | Globus drehen |
+| Mausrad oder zwei Finger auseinander- und zusammenziehen | Herauszoomen zum Globus, nah an einer Stadt wieder hinein |
 | Klick auf einen Städtenamen | In diese Stadt fliegen |
 | Suchfeld oben rechts, am Handy und in der Stadt hinter der Lupe | Stadt finden, Enter fliegt hin. Von Stadt zu Stadt geht es direkt |
 | Stecknadel | Wetter am eigenen Standort, nach Erlaubnis im Browser |

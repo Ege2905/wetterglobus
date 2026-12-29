@@ -3,6 +3,7 @@ import { weltgrenzen } from "../daten/orte.ts";
 import { zufallsfolge } from "./material.ts";
 import { findeGebiet, type Gebiet } from "./gebiete.ts";
 import type { Bildpunkte, Weltkarte } from "./weltkarte.ts";
+import { laufeAus } from "../steuerung.ts";
 
 export type Schicht = "wolken" | "wind" | "regen" | "temperatur";
 const GRAD = Math.PI / 180;
@@ -56,6 +57,8 @@ export class Globus {
   ueberhoehe = 1;
   private zielabstand = 3.1;
   private blick = { laenge: 10, breite: 45, zl: 10, zb: 45 };
+  /** Womit sich der Globus nach dem Loslassen weiterdreht, in Bildpunkten je Sekunde. */
+  private schwung: [number, number] = [0, 0];
   private karte: Weltkarte;
   private uniforms;
   private wolken: THREE.Mesh;
@@ -110,11 +113,13 @@ export class Globus {
   }
 
   setzeOrt(laenge: number, breite: number) {
+    this.schwung = [0, 0];
     Object.assign(this.blick, { laenge, breite, zl: laenge, zb: breite });
   }
 
   /** Dreht den Globus auf dem kürzesten Weg zu einem Ort. */
   schaueAuf(laenge: number, breite: number) {
+    this.schwung = [0, 0];
     const { blick } = this;
     blick.zl = blick.laenge + ((((laenge - blick.laenge + 180) % 360) + 360) % 360) - 180;
     blick.zb = breite;
@@ -122,9 +127,28 @@ export class Globus {
 
   /** Dreht den Globus. Weit weg dreht er schneller, nah dran feiner. */
   drehe(dx: number, dy: number) {
+    this.schwung = [0, 0];
+    this.rolle(dx, dy);
+  }
+
+  private rolle(dx: number, dy: number) {
     const tempo = 0.075 * (this.abstand - 0.92);
     this.blick.zl -= dx * tempo * 2;
     this.blick.zb = THREE.MathUtils.clamp(this.blick.zb + dy * tempo * 2, -85, 85);
+  }
+
+  /** Lässt den Globus nach dem Loslassen weiterdrehen und langsam auslaufen. */
+  wirf(x: number, y: number) {
+    this.schwung = [x, y];
+  }
+
+  /** Hält den Globus an, wie mit einem Finger auf einer echten Kugel. Meldet, ob er sich noch deutlich gedreht hat. */
+  halteAn(): boolean {
+    const { blick } = this;
+    const drehte = Math.hypot(...this.schwung) > 40;
+    this.schwung = [0, 0];
+    Object.assign(blick, { zl: blick.laenge, zb: blick.breite });
+    return drehte;
   }
 
   /** Faktor über 1 zoomt heraus. Gibt `false` zurück, wenn es nicht näher geht. */
@@ -173,6 +197,12 @@ export class Globus {
 
   bewege(dt: number, ruhig: boolean) {
     const folge = ruhig ? 1 : 1 - Math.exp(-dt * 7);
+    if (ruhig) this.schwung = [0, 0];
+    if (this.schwung[0] || this.schwung[1]) {
+      const [[wx, vx], [wy, vy]] = this.schwung.map((tempo) => laufeAus(tempo, dt));
+      this.schwung = [vx, vy];
+      this.rolle(wx, wy);
+    }
     const { blick } = this;
     blick.laenge += (blick.zl - blick.laenge) * folge;
     blick.breite += (blick.zb - blick.breite) * folge;
