@@ -1,4 +1,5 @@
 import type { Wetterort } from "./daten/orte.ts";
+import { temperaturIn, type Ueberblick } from "./daten/ueberblick.ts";
 import { gradText } from "./einheiten.ts";
 import { stadtname } from "./namen.ts";
 import type { Globus } from "./szene/globus.ts";
@@ -51,15 +52,29 @@ export class Globusschilder {
   private landpunkte = new Map<string, boolean>();
   private stand = "";
 
-  constructor(huelle: HTMLElement, globus: Globus, karte: Weltkarte, orte: Wetterort[]) {
+  constructor(huelle: HTMLElement, globus: Globus, karte: Weltkarte, orte: Wetterort[], ueberblick: Ueberblick | null) {
     this.huelle = huelle;
     this.globus = globus;
     this.karte = karte;
     this.staedte = schildfolge(orte).map((ort) => {
-      const grad = html("b", {}, this.grad(ort.laenge, ort.breite));
+      const grad = html("b", {});
       return this.neu(ort.laenge, ort.breite, ort, html("span", { class: "stadt" }, html("i", {}), html("bdi", {}, stadtname(ort.name)), " ", grad));
     });
+    this.setzeTemperaturen(ueberblick);
+  }
+
+  /**
+   * Schreibt an jede Stadt die Temperatur aus ihrer eigenen Vorhersage, dann steht unten dieselbe Zahl.
+   * Die Weltkarte ist dafür zu grob: Ihre Werte sind Mittel über viele Kilometer, mit Bergen und Meer.
+   */
+  setzeTemperaturen(ueberblick: Ueberblick | null) {
+    const jetzt = Date.now() / 1000;
+    for (const { ort, element, laenge, breite } of this.staedte) {
+      const genau = ueberblick && temperaturIn(ueberblick, ort!.name, jetzt);
+      element.querySelector("b")!.textContent = genau === null ? this.grad(laenge, breite) : gradText(genau);
+    }
     this.messe(this.staedte);
+    this.ordneNeu();
   }
 
   private grad = (laenge: number, breite: number) => gradText(this.karte.wetterBei(laenge, breite).temperatur);

@@ -40,8 +40,8 @@ function zeile({ art, ort, temperatur }: Ereignis, fliege: (ort: Wetterort) => v
 /** So lange steht eine Zeile dort, wo nur für eine Platz ist. */
 const WECHSEL = 6000;
 
-/** Füllt den Kasten und hält ihn aktuell. `geaendert` läuft, wenn er danach anders aussieht. */
-export function zeigeGerade(kasten: HTMLElement, fliege: (ort: Wetterort) => void, geaendert: () => void) {
+/** Füllt den Kasten und hält ihn aktuell. `geaendert` läuft, wenn er danach anders aussieht, `beiStand` bei jeder Prüfung. */
+export function zeigeGerade(kasten: HTMLElement, fliege: (ort: Wetterort) => void, geaendert: () => void, beiStand: (ueberblick: Ueberblick | null) => void) {
   const liste = kasten.querySelector("ul")!;
   let ueberblick: Ueberblick | null = null;
   let geholt = 0;
@@ -51,7 +51,7 @@ export function zeigeGerade(kasten: HTMLElement, fliege: (ort: Wetterort) => voi
     // Neue Daten gibt es alle drei Stunden. Fehlen sie, bleibt der Kasten leer und unsichtbar.
     if (Date.now() / 1000 - geholt > 3 * STUNDE) {
       try {
-        const antwort = await fetch("./wetter/ueberblick.json", { cache: "no-cache" });
+        const antwort = await fetch("./wetter/ueberblick.json", { cache: "no-cache", signal: AbortSignal.timeout(8000) });
         if (!antwort.ok) throw new Error(`Überblick: Status ${antwort.status}`);
         ueberblick = (await antwort.json()) as Ueberblick;
         geholt = Date.now() / 1000;
@@ -59,6 +59,7 @@ export function zeigeGerade(kasten: HTMLElement, fliege: (ort: Wetterort) => voi
         console.warn("Kein Überblick über die Städte.", fehler);
       }
     }
+    beiStand(ueberblick);
     if (kasten.contains(document.activeElement)) return; // Nichts unter den Fingern wegziehen.
     const ereignisse = ueberblick ? waehleEreignisse(ueberblick, wetterorte, Date.now() / 1000) : [];
     const neu = JSON.stringify(ereignisse);

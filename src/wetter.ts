@@ -12,6 +12,7 @@ import { merke } from "./gemerkt.ts";
 import { datumUhrzeit, eine, ganz, ortszeit, stundeText as kartenzeit, UHR } from "./format.ts";
 import { kleidung, kleidungstext } from "./daten/kleidung.ts";
 import { zeigeGerade } from "./gerade.ts";
+import type { Ueberblick } from "./daten/ueberblick.ts";
 import { Globusschilder } from "./globusschilder.ts";
 import { sonnenstand } from "./szene/rechnen.ts";
 import type { Sonnenstand } from "./szene/bodenszene.ts";
@@ -50,6 +51,8 @@ type Tageszeit = (typeof tageszeiten)[number]["id"];
 let ort: Ortswetter | null = null;
 let welt: Wetterwelt | null = null;
 let schilder: Globusschilder | null = null;
+/** Das Wetter aller Städte. `undefined`, solange es lädt, und `null`, wenn es fehlt. */
+let ueberblick: Ueberblick | null | undefined;
 /** Alle Zeiten am Boden sind Ortszeit der gewählten Stadt. */
 let { stundeText, uhrzeit, wochentagKurz } = ortszeit("Europe/Berlin");
 /** Zeile der aktuellen Stunde, die fest gewählte und die unter der Maus. */
@@ -487,7 +490,8 @@ zeigeSchichten();
 function zeichneSchilder() {
   if (!welt?.globus || !welt.karte) return;
   if (!schilder) {
-    schilder = new Globusschilder($("schilder"), welt.globus, welt.karte, wetterorte);
+    if (ueberblick === undefined) return;
+    schilder = new Globusschilder($("schilder"), welt.globus, welt.karte, wetterorte, ueberblick);
     schilder.zahlen = an.has("temperatur");
   }
   schilder.zeichne();
@@ -660,7 +664,11 @@ function zeigeAnsicht(ansicht: "boden" | "globus" | null) {
   );
   folgeAdresse(); // Vielleicht wurde während des Flugs „Zurück“ gedrückt.
   if (ansicht === "globus" && welt?.karte) {
-    if (!geradeLaeuft) zeigeGerade($("gerade"), geheZu, () => schilder?.ordneNeu());
+    if (!geradeLaeuft)
+      zeigeGerade($("gerade"), geheZu, () => schilder?.ordneNeu(), (stand) => {
+        ueberblick = stand;
+        schilder?.setzeTemperaturen(stand);
+      });
     geradeLaeuft = true;
     zeigeKartenstand();
     if (!$("punkt").childElementCount) {
