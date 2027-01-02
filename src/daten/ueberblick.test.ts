@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Vorhersage, Wetterort } from "./orte.ts";
-import { baueUeberblick, besonderes, waehleEreignisse } from "./ueberblick.ts";
+import { baueUeberblick, besonderes, temperaturIn, waehleEreignisse } from "./ueberblick.ts";
 import { STUNDE } from "./zeit.ts";
 
 const mittag = Date.parse("2026-03-20T12:00:00Z") / 1000;
@@ -17,8 +17,17 @@ describe("Überblick", () => {
     frueh.werte.temperatur = Array.from({ length: 170 }, (_, i) => i + 0.4);
     const { beginn, staedte } = baueUeberblick(orte.slice(0, 2), [frueh, spaet]);
     expect(beginn).toBe(mittag);
-    expect(staedte.Mittag.temperatur.slice(0, 2)).toEqual([1, 2]);
+    expect(staedte.Mittag.temperatur.slice(0, 2)).toEqual([1.4, 2.4]);
     expect(staedte.Mittag.code).toHaveLength(24);
+  });
+
+  it("nennt für das Schild die Temperatur der laufenden Stunde, genau wie in der Stadt", () => {
+    const stadt = vorhersage(mittag, 0, 0);
+    stadt.werte.temperatur = Array.from({ length: 170 }, (_, i) => i - 48.4);
+    const daten = baueUeberblick(orte.slice(0, 1), [stadt]);
+    expect([0, 59, 60].map((minuten) => temperaturIn(daten, "Mittag", mittag + minuten * 60))).toEqual([-48.4, -48.4, -47.4]);
+    // Ohne passenden Wert nimmt das Schild die Weltkarte.
+    expect([temperaturIn(daten, "Mittag", mittag + 30 * STUNDE), temperaturIn(daten, "Mittag", mittag - 1), temperaturIn(daten, "Fehlt", mittag)]).toEqual([null, null, null]);
   });
 
   it("erkennt besonderes Wetter", () => {

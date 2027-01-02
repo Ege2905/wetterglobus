@@ -3,8 +3,8 @@ import type { Vorhersage, Wetterort } from "./orte.ts";
 import { STUNDE } from "./zeit.ts";
 
 /**
- * Das Wetter aller Städte in einer kleinen Datei. Daraus wählt der Globus, was gerade auf der Welt passiert.
- * Für jede Stadt stehen hier nur Wettercode, Temperatur und Wind, gerundet, für einen Tag ab `beginn`.
+ * Das Wetter aller Städte in einer kleinen Datei. Daraus nimmt der Globus die Gradzahlen an den Städten
+ * und was gerade auf der Welt passiert. Für jede Stadt stehen hier nur Wettercode, Temperatur und Wind für einen Tag ab `beginn`.
  */
 export type Ueberblick = { beginn: number; staedte: Record<string, { code: Werte; temperatur: Werte; wind: Werte }> };
 type Werte = (number | null)[];
@@ -16,11 +16,19 @@ export function baueUeberblick(orte: Wetterort[], vorhersagen: Pick<Vorhersage, 
   const beginn = Math.max(...vorhersagen.map((v) => v.beginn));
   const staedte = vorhersagen.map(({ beginn: ab, werte }, i) => {
     const erste = (beginn - ab) / STUNDE;
-    const kurz = (reihe: Werte) => reihe.slice(erste, erste + STUNDEN).map((wert) => wert && Math.round(wert));
-    return [orte[i].name, { code: kurz(werte.code), temperatur: kurz(werte.temperatur), wind: kurz(werte.wind) }];
+    const kurz = (reihe: Werte) => reihe.slice(erste, erste + STUNDEN);
+    const ganz = (reihe: Werte) => kurz(reihe).map((wert) => wert && Math.round(wert));
+    // Die Temperatur bleibt genau. Zweimal gerundet stünde bei °F manchmal ein Grad mehr oder weniger da als in der Stadt.
+    return [orte[i].name, { code: ganz(werte.code), temperatur: kurz(werte.temperatur), wind: ganz(werte.wind) }];
   });
   return { beginn, staedte: Object.fromEntries(staedte) };
 }
+
+const stundeIn = ({ beginn }: Ueberblick, zeit: number) => Math.floor((zeit - beginn) / STUNDE);
+
+/** Die Temperatur einer Stadt zu dieser Zeit, derselbe Wert wie in ihrer Vorhersage. */
+export const temperaturIn = (ueberblick: Ueberblick, name: string, zeit: number): number | null =>
+  ueberblick.staedte[name]?.temperatur[stundeIn(ueberblick, zeit)] ?? null;
 
 export type Ereignisart = "gewitter" | "starkschnee" | "schnee" | "eisregen" | "starkregen" | "sturm" | "nebel" | "aufgang" | "untergang" | "heiss" | "kalt";
 export type Ereignis = { art: Ereignisart; ort: Wetterort; temperatur: number };
@@ -50,8 +58,9 @@ function sonnenereignis(ort: Wetterort, code: number, zeit: number): Ereignisart
  * Wählt bis zu drei Ereignisse in drei verschiedenen Städten: besonderes Wetter, die Sonne am Horizont
  * und den heißesten oder kältesten Ort. Jede Stunde kommt etwas anderes an die Reihe.
  */
-export function waehleEreignisse({ beginn, staedte }: Ueberblick, orte: Wetterort[], zeit: number): Ereignis[] {
-  const nummer = Math.floor((zeit - beginn) / STUNDE);
+export function waehleEreignisse(ueberblick: Ueberblick, orte: Wetterort[], zeit: number): Ereignis[] {
+  const { staedte } = ueberblick;
+  const nummer = stundeIn(ueberblick, zeit);
   const stunde = Math.floor(zeit / STUNDE);
   const lage = orte.flatMap((ort) => {
     const werte = staedte[ort.name];
